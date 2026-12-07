@@ -1,8 +1,8 @@
-# Isla design canvas: backup and generator
+# Isla - OSS (design canvas): backup and generator
 
-The main design canvas for Isla is the private Claude Design canvas
+The main design canvas for Isla is the private Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796676272-fe0c` on 2026-12-07, and the
+looks; this folder is its backup, taken from version `1796677879-b325` on 2026-12-07, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
 - `project/canvas.json`: the index, 49 boards on 6 pages (Cover, Tokens, Components, Island, Panel,
