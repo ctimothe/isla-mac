@@ -1,251 +1,485 @@
 {
- "v": 3,
- "createdOnFiles": {
-  "v": 1,
-  "at": "2026-12-07T21:05:00Z"
- },
- "title": "Isla — Design canvas",
- "launch": {
-  "view": "canvas",
-  "page": "cover"
- },
- "pages": [
-  {
-   "id": "cover",
-   "name": "1 · Cover"
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-07T21:05:00Z"
   },
-  {
-   "id": "tokens",
-   "name": "2 · Tokens"
+  "title": "Isla — Design canvas",
+  "launch": {
+    "view": "canvas",
+    "page": "cover"
   },
-  {
-   "id": "components",
-   "name": "3 · Components"
+  "pages": [
+    {
+      "id": "cover",
+      "name": "1 · Cover"
+    },
+    {
+      "id": "tokens",
+      "name": "2 · Tokens"
+    },
+    {
+      "id": "components",
+      "name": "3 · Components"
+    },
+    {
+      "id": "island",
+      "name": "4 · Island"
+    },
+    {
+      "id": "panel",
+      "name": "5 · Panel"
+    },
+    {
+      "id": "lock",
+      "name": "6 · Lock screen"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 960,
+      "page": "cover",
+      "title": "Isla · Cover"
+    },
+    "TokensColour.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1246,
+      "page": "tokens",
+      "title": "Colour"
+    },
+    "TokensType.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1060,
+      "page": "tokens",
+      "title": "Type"
+    },
+    "TokensShape.dc.html": {
+      "x": 0,
+      "y": 1366,
+      "w": 1440,
+      "h": 1945,
+      "page": "tokens",
+      "title": "Shape and size"
+    },
+    "TokensMotion.dc.html": {
+      "x": 1520,
+      "y": 1366,
+      "w": 1440,
+      "h": 1189,
+      "page": "tokens",
+      "title": "Motion"
+    },
+    "CompGlyphs.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1180,
+      "page": "components",
+      "title": "Glyphs"
+    },
+    "CompControls.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 800,
+      "page": "components",
+      "title": "Controls"
+    },
+    "CompRows.dc.html": {
+      "x": 1520,
+      "y": 920,
+      "w": 1440,
+      "h": 1000,
+      "page": "components",
+      "title": "Rows and cards"
+    },
+    "IslandResting.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Resting in the notch"
+    },
+    "IslandMusic.dc.html": {
+      "x": 720,
+      "y": 0,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Music, compact"
+    },
+    "IslandShelf.dc.html": {
+      "x": 1440,
+      "y": 0,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Shelf, compact"
+    },
+    "IslandCharging.dc.html": {
+      "x": 2160,
+      "y": 0,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Charger connected"
+    },
+    "IslandVolume.dc.html": {
+      "x": 0,
+      "y": 340,
+      "w": 640,
+      "h": 260,
+      "page": "island",
+      "title": "Volume pop-up"
+    },
+    "IslandHeadphones.dc.html": {
+      "x": 720,
+      "y": 340,
+      "w": 640,
+      "h": 250,
+      "page": "island",
+      "title": "Headphones connected"
+    },
+    "IslandBubble.dc.html": {
+      "x": 1440,
+      "y": 340,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Music with a bubble"
+    },
+    "PanelMusic.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 760,
+      "h": 340,
+      "page": "panel",
+      "title": "Music"
+    },
+    "PanelShelf.dc.html": {
+      "x": 840,
+      "y": 0,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Shelf"
+    },
+    "PanelClipboard.dc.html": {
+      "x": 1680,
+      "y": 0,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Clipboard"
+    },
+    "PanelTranslate.dc.html": {
+      "x": 2520,
+      "y": 0,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Translate"
+    },
+    "PanelLyrics.dc.html": {
+      "x": 0,
+      "y": 562,
+      "w": 760,
+      "h": 526,
+      "page": "panel",
+      "title": "Lyrics stage"
+    },
+    "PanelSettings.dc.html": {
+      "x": 840,
+      "y": 562,
+      "w": 760,
+      "h": 526,
+      "page": "panel",
+      "title": "Settings"
+    },
+    "LockBanner.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 214,
+      "page": "lock",
+      "title": "Banner"
+    },
+    "LockCard.dc.html": {
+      "x": 720,
+      "y": 0,
+      "w": 640,
+      "h": 456,
+      "page": "lock",
+      "title": "Card · Standard · Solid"
+    },
+    "LiveTimer.dc.html": {
+      "x": 0,
+      "y": 680,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Timer, compact"
+    },
+    "LiveStopwatch.dc.html": {
+      "x": 720,
+      "y": 680,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Stopwatch, compact"
+    },
+    "LiveMicrophone.dc.html": {
+      "x": 1440,
+      "y": 680,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Microphone in use"
+    },
+    "LiveCamera.dc.html": {
+      "x": 2160,
+      "y": 680,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Camera in use"
+    },
+    "LiveDownloads.dc.html": {
+      "x": 2880,
+      "y": 680,
+      "w": 640,
+      "h": 220,
+      "page": "island",
+      "title": "Downloads"
+    },
+    "LiveTimerControls.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 640,
+      "h": 270,
+      "page": "island",
+      "title": "Timer controls"
+    },
+    "LiveMicrophoneControls.dc.html": {
+      "x": 720,
+      "y": 1020,
+      "w": 640,
+      "h": 270,
+      "page": "island",
+      "title": "Microphone controls"
+    },
+    "LiveTimerDone.dc.html": {
+      "x": 1440,
+      "y": 1020,
+      "w": 640,
+      "h": 260,
+      "page": "island",
+      "title": "Timer done"
+    },
+    "AlertUpdate.dc.html": {
+      "x": 0,
+      "y": 1410,
+      "w": 640,
+      "h": 300,
+      "page": "island",
+      "title": "Alert · Update ready"
+    },
+    "AlertNewTrack.dc.html": {
+      "x": 720,
+      "y": 1410,
+      "w": 640,
+      "h": 260,
+      "page": "island",
+      "title": "Alert · New track"
+    },
+    "AlertBatteryLow.dc.html": {
+      "x": 1440,
+      "y": 1410,
+      "w": 640,
+      "h": 273,
+      "page": "island",
+      "title": "Alert · Battery low"
+    },
+    "AlertBatteryFull.dc.html": {
+      "x": 2160,
+      "y": 1410,
+      "w": 640,
+      "h": 268,
+      "page": "island",
+      "title": "Alert · Full battery"
+    },
+    "PanelMusicEmpty.dc.html": {
+      "x": 0,
+      "y": 1208,
+      "w": 760,
+      "h": 340,
+      "page": "panel",
+      "title": "Music, nothing playing"
+    },
+    "PanelShelfEmpty.dc.html": {
+      "x": 840,
+      "y": 1208,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Shelf, empty"
+    },
+    "PanelClipboardEmpty.dc.html": {
+      "x": 1680,
+      "y": 1208,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Clipboard, empty"
+    },
+    "PanelClipboardConfirm.dc.html": {
+      "x": 2520,
+      "y": 1208,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Clipboard, clear history"
+    },
+    "PanelTranslateHistory.dc.html": {
+      "x": 0,
+      "y": 1770,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Translate, history"
+    },
+    "PanelLyricsEditor.dc.html": {
+      "x": 840,
+      "y": 1770,
+      "w": 760,
+      "h": 470,
+      "page": "panel",
+      "title": "Lyrics editor"
+    },
+    "PanelDrop.dc.html": {
+      "x": 1680,
+      "y": 1770,
+      "w": 760,
+      "h": 302,
+      "page": "panel",
+      "title": "Drop surface"
+    },
+    "PanelWelcome.dc.html": {
+      "x": 2520,
+      "y": 1770,
+      "w": 760,
+      "h": 334,
+      "page": "panel",
+      "title": "Welcome (first launch)"
+    },
+    "LockCardAutomatic.dc.html": {
+      "x": 0,
+      "y": 576,
+      "w": 640,
+      "h": 388,
+      "page": "lock",
+      "title": "Card · Compact · Automatic (default)"
+    },
+    "LockCardTinted.dc.html": {
+      "x": 720,
+      "y": 576,
+      "w": 640,
+      "h": 388,
+      "page": "lock",
+      "title": "Card · Compact · Tinted"
+    },
+    "LockCardClear.dc.html": {
+      "x": 1440,
+      "y": 576,
+      "w": 640,
+      "h": 388,
+      "page": "lock",
+      "title": "Card · Compact · Clear"
+    },
+    "LockCardSolid.dc.html": {
+      "x": 2160,
+      "y": 576,
+      "w": 640,
+      "h": 388,
+      "page": "lock",
+      "title": "Card · Compact · Solid"
+    },
+    "LockCardLyrics.dc.html": {
+      "x": 0,
+      "y": 1084,
+      "w": 640,
+      "h": 452,
+      "page": "lock",
+      "title": "Card · Lyrics pane"
+    },
+    "LockCardOutput.dc.html": {
+      "x": 720,
+      "y": 1084,
+      "w": 640,
+      "h": 452,
+      "page": "lock",
+      "title": "Card · Output pane"
+    }
   },
-  {
-   "id": "island",
-   "name": "4 · Island"
-  },
-  {
-   "id": "panel",
-   "name": "5 · Panel"
-  },
-  {
-   "id": "lock",
-   "name": "6 · Lock screen"
-  }
- ],
- "boards": {
-  "Main.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 960,
-   "page": "cover",
-   "title": "Isla · Cover"
-  },
-  "TokensColour.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 1246,
-   "page": "tokens",
-   "title": "Colour"
-  },
-  "TokensType.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 1060,
-   "page": "tokens",
-   "title": "Type"
-  },
-  "TokensShape.dc.html": {
-   "x": 0,
-   "y": 1366,
-   "w": 1440,
-   "h": 1945,
-   "page": "tokens",
-   "title": "Shape and size"
-  },
-  "TokensMotion.dc.html": {
-   "x": 1520,
-   "y": 1366,
-   "w": 1440,
-   "h": 1189,
-   "page": "tokens",
-   "title": "Motion"
-  },
-  "CompGlyphs.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 1440,
-   "h": 1180,
-   "page": "components",
-   "title": "Glyphs"
-  },
-  "CompControls.dc.html": {
-   "x": 1520,
-   "y": 0,
-   "w": 1440,
-   "h": 800,
-   "page": "components",
-   "title": "Controls"
-  },
-  "CompRows.dc.html": {
-   "x": 1520,
-   "y": 920,
-   "w": 1440,
-   "h": 1000,
-   "page": "components",
-   "title": "Rows and cards"
-  },
-  "IslandResting.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 640,
-   "h": 220,
-   "page": "island",
-   "title": "Resting in the notch"
-  },
-  "IslandMusic.dc.html": {
-   "x": 720,
-   "y": 0,
-   "w": 640,
-   "h": 220,
-   "page": "island",
-   "title": "Music, compact"
-  },
-  "IslandShelf.dc.html": {
-   "x": 1440,
-   "y": 0,
-   "w": 640,
-   "h": 220,
-   "page": "island",
-   "title": "Shelf, compact"
-  },
-  "IslandCharging.dc.html": {
-   "x": 2160,
-   "y": 0,
-   "w": 640,
-   "h": 220,
-   "page": "island",
-   "title": "Charger connected"
-  },
-  "IslandVolume.dc.html": {
-   "x": 0,
-   "y": 340,
-   "w": 640,
-   "h": 260,
-   "page": "island",
-   "title": "Volume pop-up"
-  },
-  "IslandHeadphones.dc.html": {
-   "x": 720,
-   "y": 340,
-   "w": 640,
-   "h": 250,
-   "page": "island",
-   "title": "Headphones connected"
-  },
-  "IslandBubble.dc.html": {
-   "x": 1440,
-   "y": 340,
-   "w": 640,
-   "h": 220,
-   "page": "island",
-   "title": "Music with a bubble"
-  },
-  "PanelMusic.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 760,
-   "h": 340,
-   "page": "panel",
-   "title": "Music"
-  },
-  "PanelShelf.dc.html": {
-   "x": 840,
-   "y": 0,
-   "w": 760,
-   "h": 442,
-   "page": "panel",
-   "title": "Shelf"
-  },
-  "PanelClipboard.dc.html": {
-   "x": 1680,
-   "y": 0,
-   "w": 760,
-   "h": 442,
-   "page": "panel",
-   "title": "Clipboard"
-  },
-  "PanelTranslate.dc.html": {
-   "x": 2520,
-   "y": 0,
-   "w": 760,
-   "h": 442,
-   "page": "panel",
-   "title": "Translate"
-  },
-  "PanelLyrics.dc.html": {
-   "x": 0,
-   "y": 562,
-   "w": 760,
-   "h": 526,
-   "page": "panel",
-   "title": "Lyrics stage"
-  },
-  "PanelSettings.dc.html": {
-   "x": 840,
-   "y": 562,
-   "w": 760,
-   "h": 526,
-   "page": "panel",
-   "title": "Settings"
-  },
-  "LockBanner.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 640,
-   "h": 214,
-   "page": "lock",
-   "title": "Banner"
-  },
-  "LockCard.dc.html": {
-   "x": 720,
-   "y": 0,
-   "w": 640,
-   "h": 456,
-   "page": "lock",
-   "title": "Card"
-  }
- },
- "order": [
-  "Main.dc.html",
-  "TokensColour.dc.html",
-  "TokensType.dc.html",
-  "TokensShape.dc.html",
-  "TokensMotion.dc.html",
-  "CompGlyphs.dc.html",
-  "CompControls.dc.html",
-  "CompRows.dc.html",
-  "IslandResting.dc.html",
-  "IslandMusic.dc.html",
-  "IslandShelf.dc.html",
-  "IslandCharging.dc.html",
-  "IslandVolume.dc.html",
-  "IslandHeadphones.dc.html",
-  "IslandBubble.dc.html",
-  "PanelMusic.dc.html",
-  "PanelShelf.dc.html",
-  "PanelClipboard.dc.html",
-  "PanelTranslate.dc.html",
-  "PanelLyrics.dc.html",
-  "PanelSettings.dc.html",
-  "LockBanner.dc.html",
-  "LockCard.dc.html"
- ],
- "notes": {},
- "designSystems": []
+  "order": [
+    "Main.dc.html",
+    "TokensColour.dc.html",
+    "TokensType.dc.html",
+    "TokensShape.dc.html",
+    "TokensMotion.dc.html",
+    "CompGlyphs.dc.html",
+    "CompControls.dc.html",
+    "CompRows.dc.html",
+    "IslandResting.dc.html",
+    "IslandMusic.dc.html",
+    "IslandShelf.dc.html",
+    "IslandCharging.dc.html",
+    "IslandVolume.dc.html",
+    "IslandHeadphones.dc.html",
+    "IslandBubble.dc.html",
+    "PanelMusic.dc.html",
+    "PanelShelf.dc.html",
+    "PanelClipboard.dc.html",
+    "PanelTranslate.dc.html",
+    "PanelLyrics.dc.html",
+    "PanelSettings.dc.html",
+    "LockBanner.dc.html",
+    "LockCard.dc.html",
+    "LiveTimer.dc.html",
+    "LiveStopwatch.dc.html",
+    "LiveMicrophone.dc.html",
+    "LiveCamera.dc.html",
+    "LiveDownloads.dc.html",
+    "LiveTimerControls.dc.html",
+    "LiveMicrophoneControls.dc.html",
+    "LiveTimerDone.dc.html",
+    "AlertUpdate.dc.html",
+    "AlertNewTrack.dc.html",
+    "AlertBatteryLow.dc.html",
+    "AlertBatteryFull.dc.html",
+    "PanelMusicEmpty.dc.html",
+    "PanelShelfEmpty.dc.html",
+    "PanelClipboardEmpty.dc.html",
+    "PanelClipboardConfirm.dc.html",
+    "PanelTranslateHistory.dc.html",
+    "PanelLyricsEditor.dc.html",
+    "PanelDrop.dc.html",
+    "PanelWelcome.dc.html",
+    "LockCardAutomatic.dc.html",
+    "LockCardTinted.dc.html",
+    "LockCardClear.dc.html",
+    "LockCardSolid.dc.html",
+    "LockCardLyrics.dc.html",
+    "LockCardOutput.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
 }

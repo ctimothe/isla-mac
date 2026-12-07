@@ -2,10 +2,10 @@
 
 The main design canvas for Isla is the private Claude Design canvas
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796675430-4a56` on 2026-12-07, and the
+looks; this folder is its backup, taken from version `1796676272-fe0c` on 2026-12-07, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
-- `project/canvas.json`: the index, 23 boards on 6 pages (Cover, Tokens, Components, Island, Panel,
+- `project/canvas.json`: the index, 49 boards on 6 pages (Cover, Tokens, Components, Island, Panel,
   Lock screen), their positions and titles.
 - `project/*.dc.html`: one file per board, the whole source.
 - `generator/`: the Python that wrote every board. Each value is copied from `Sources/IslaKit`
@@ -18,11 +18,11 @@ generator that drew it from the code at `27e2e39` (release 0.5.0).
 ## Keeping it current
 
 When a change moves a token, a layout constant or a glyph recipe, change the matching value in
-`generator/`, run the four builders, and republish the boards that changed to the canvas:
+`generator/`, run the builders (`b_more.py` also rebuilds the screens from `b_screens.py`), and republish the boards that changed to the canvas:
 
 ```bash
 cd docs/design/isla-canvas/generator
-python3 b_tokens.py && python3 b_tokens2.py && python3 b_comp.py && python3 b_screens.py
+python3 b_tokens.py && python3 b_tokens2.py && python3 b_comp.py && python3 b_more.py
 ```
 
 Sample text on the screen boards (song titles, file names, clipboard entries) is illustrative.
