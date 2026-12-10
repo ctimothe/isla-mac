@@ -86,8 +86,9 @@ enum AmbientActivity: Equatable {
 
     /// What a click on the alert opens besides folding it (spec §5.2): Battery
     /// Low opens Battery settings while Low Power Mode is off, now or as the
-    /// alert arrived; with it on there is nothing left to do. Isla does not
-    /// switch the mode itself: that needs an administrator.
+    /// alert arrived; with it on there is nothing left to do. With Low Power
+    /// Mode from the Alert approved the controller tries `pmset` first and
+    /// opens this only if that fails (`LowPowerApproval`).
     func clickOpens(lowPowerModeNow: Bool) -> URL? {
         guard case .batteryLow(_, let atArrival) = self, !atArrival, !lowPowerModeNow else { return nil }
         return Self.batterySettingsURL

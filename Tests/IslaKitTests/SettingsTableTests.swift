@@ -104,7 +104,7 @@ final class SettingsTableTests: XCTestCase {
             // R5 (spec §12) turns Volume and Brightness on: last in "The island shows", off by default.
             // 2026-11-14 (plan islandcn-activities): the battery alerts sit
             // with the charger, Microphone and Camera and Downloads after New Tracks.
-            .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .fullBattery,
+            .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .lowPowerFromAlert, .fullBattery,
                        .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
                        // The shortcuts joined General in the design target.
                        .shortcutOpenPanel, .shortcutClipboard, .shortcutLyrics, .shortcutTranslate],
@@ -402,8 +402,8 @@ final class SettingsTableTests: XCTestCase {
 
         // Visible in General, last in "The island shows", and nowhere else.
         XCTAssertEqual(
-            Array(SettingsTable.rows(for: .general, context: SettingsContext()).prefix(12)),
-            [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .fullBattery,
+            Array(SettingsTable.rows(for: .general, context: SettingsContext()).prefix(13)),
+            [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .lowPowerFromAlert, .fullBattery,
              .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness]
         )
         for section in SettingsSection.allCases where section != .general {
@@ -723,8 +723,11 @@ final class SettingsTableTests: XCTestCase {
         let blocks = SettingsTable.blocks(for: .general)
         XCTAssertTrue(blocks.contains(.header("The island shows")))
         // R5 added Volume and Brightness to the group (spec §12).
+        // Low Power Mode from the Alert put the battery rows in a group of
+        // their own, under which its footnote sits.
+        XCTAssertTrue(blocks.contains(.group([.charging, .lowBattery, .lowPowerFromAlert])))
         XCTAssertTrue(blocks.contains(.group([
-            .charging, .lowBattery, .fullBattery, .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
+            .fullBattery, .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
         ])))
         LabLocalization.use("ru")
         XCTAssertEqual(SettingsRowID.charging.title, "Подключение зарядки", "spec §19.14")

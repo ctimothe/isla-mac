@@ -205,6 +205,7 @@ extension NotchContentView {
                 lyrics: vm.lyrics,
                 media: vm.media,
                 localLyrics: vm.localLyricsLibrary,
+                lowPower: vm.lowPower,
                 onLyricsVisibilityChanged: vm.lyricsCoordinator.refreshVisibility,
                 importLocalLyrics: { vm.chooseLocalLyricsFile(from: .settings) },
                 lyricsNotice: vm.lyricsNotice?.origin == .settings ? vm.lyricsNotice?.text : nil,

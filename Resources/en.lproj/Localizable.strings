@@ -612,6 +612,15 @@
 "Click to open Battery settings." = "Click to open Battery settings.";
 "Low Power Mode is on." = "Low Power Mode is on.";
 "Low Battery Warning" = "Low Battery Warning";
+"Low Power Mode from the Alert" = "Low Power Mode from the Alert";
+"Click to turn on Low Power Mode." = "Click to turn on Low Power Mode.";
+"Approved. A click on the Low Battery alert now turns Low Power Mode on." = "Approved. A click on the Low Battery alert now turns Low Power Mode on.";
+"Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Not approved, so the alert opens Battery settings instead. Switch it on to ask again.";
+"Still approved: the permission was not removed. Switch it off to try again." = "Still approved: the permission was not removed. Switch it off to try again.";
+"Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings.";
+"Isla: allow the Low Battery alert to turn on Low Power Mode." = "Isla: allow the Low Battery alert to turn on Low Power Mode.";
+"Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: stop the Low Battery alert from turning on Low Power Mode.";
+"Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission.";
 "Fully Charged" = "Fully Charged";
 "Microphone and Camera" = "Microphone and Camera";
 "Downloads" = "Downloads";

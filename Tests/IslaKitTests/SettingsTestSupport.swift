@@ -31,7 +31,7 @@ enum SettingsFixture {
         )
         return SettingsPane(
             shelf: stores.shelf, screenshotVault: stores.screenshotVault, lyrics: lyricStore,
-            media: stores.media, localLyrics: stores.localLyricsLibrary, privacy: stores.privacy,
+            media: stores.media, localLyrics: stores.localLyricsLibrary, lowPower: stores.lowPower, privacy: stores.privacy,
             hotKeys: HotKeyCenter(defaults: isolated.suite, registrar: { _, _ in nil }),
             updates: updates ?? UpdateCheck(fetch: { _ in throw URLError(.notConnectedToInternet) }),
             // Never the live one: a button a test presses must not start a download.

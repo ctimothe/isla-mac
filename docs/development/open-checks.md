@@ -442,6 +442,22 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   yellow in about half a second, the rings stop, the line reads "Low Power
   Mode is on." Russian: the line wraps inside the box. Reduce Motion: no
   ring. Full Battery: "100% Battery" and the green pill, no ring.
+- **LPM-SUDO** Low Power Mode from the Alert. In Settings › General switch
+  the row on: macOS's own administrator dialog shows the prompt
+  "Isla: allow the Low Battery alert to turn on Low Power Mode." (its own
+  first line names osascript); the switch waits
+  at half strength. Approve: the row stays on with "Approved. …", and
+  `ls -l /etc/sudoers.d/isla-lowpowermode` is `-r--r----- root wheel` holding
+  the one line for your account. On battery at 20 % or below, Battery Low
+  reads "Click to turn on Low Power Mode."; click it: no password, Low Power
+  Mode turns on (`pmset -g | grep lowpowermode` is 1; plugging in turns it
+  off again), the pill turns yellow,
+  the line reads "Low Power Mode is on." and the alert folds about 2.6 s
+  after the click. Switch the row off and approve: the file is gone, and
+  the next Battery Low opens Battery settings. Cancel paths: cancel the
+  first dialog (row back off, "Not approved, …"); with the row on, cancel the
+  removal dialog (row stays on, "Still approved: …"). Delete the file by hand
+  with the row on and relaunch Isla: the row is off, with no dialog.
 - **IC-H2** On battery, Battery Low at 20 % and at 10 %; on power, Full Battery
   once at 100 % and not again until the charge has fallen below 95 %.
 

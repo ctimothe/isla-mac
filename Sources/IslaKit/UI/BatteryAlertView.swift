@@ -79,6 +79,9 @@ struct BatteryAlertView: View {
     let size: CGSize
     let notchHeight: CGFloat
     let reduceMotion: Bool
+    /// Low Power Mode from the Alert is approved (`LowPowerApproval`): a
+    /// click turns the mode on instead of opening Battery settings.
+    var clickTurnsItOn = false
     /// Low Power Mode now. Reading it needs no privilege; a test or the lab
     /// passes its own.
     var readLowPowerMode: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
@@ -94,6 +97,7 @@ struct BatteryAlertView: View {
 
     init(
         activity: AmbientActivity, size: CGSize, notchHeight: CGFloat, reduceMotion: Bool,
+        clickTurnsItOn: Bool = false,
         readLowPowerMode: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
         frozenElapsedForTests: TimeInterval? = nil
     ) {
@@ -101,6 +105,7 @@ struct BatteryAlertView: View {
         self.size = size
         self.notchHeight = notchHeight
         self.reduceMotion = reduceMotion
+        self.clickTurnsItOn = clickTurnsItOn
         self.readLowPowerMode = readLowPowerMode
         self.frozenElapsedForTests = frozenElapsedForTests
         if case .batteryLow(_, let on) = activity {
@@ -134,9 +139,11 @@ struct BatteryAlertView: View {
 
     /// The line under the title: what a click does, or that there is nothing
     /// left to do.
-    static func detail(for activity: AmbientActivity, lowPowerMode: Bool) -> String {
+    static func detail(for activity: AmbientActivity, lowPowerMode: Bool, clickTurnsItOn: Bool = false) -> String {
         switch activity {
-        case .batteryLow: return lowPowerMode ? localized("Low Power Mode is on.") : localized("Click to open Battery settings.")
+        case .batteryLow:
+            if lowPowerMode { return localized("Low Power Mode is on.") }
+            return clickTurnsItOn ? localized("Click to turn on Low Power Mode.") : localized("Click to open Battery settings.")
         default: return localized("You can unplug the charger.")
         }
     }
@@ -152,7 +159,7 @@ struct BatteryAlertView: View {
                 .frame(width: textWidth, alignment: .leading)
                 .islandBaseline(layout.titleBaseline(notchHeight: notchHeight))
                 .offset(x: layout.textLeading)
-            Text(Self.detail(for: activity, lowPowerMode: lowPowerMode))
+            Text(Self.detail(for: activity, lowPowerMode: lowPowerMode, clickTurnsItOn: clickTurnsItOn))
                 .islandFont(BatteryAlertLayout.detailSize, weight: .medium)
                 .foregroundStyle(Color.white.opacity(BatteryAlertLayout.detailOpacity))
                 .lineLimit(BatteryAlertLayout.detailLineLimit)

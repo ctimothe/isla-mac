@@ -150,7 +150,7 @@ The island shows exactly one activity, the highest-ranked one standing
 | 1 | Locked (§12) | compact | while locked | shakes (`RefusalShake`) |
 | 2 | Files dragged to the notch (§9) | drop surface | while the drag is over it | — (the drop decides) |
 | 3 | Volume or brightness (§14) | alert | 1.5 s after the last press | folds it |
-| 4 | Battery Low; Timer Done | alert | 5 s; 10 s with the Glass sound | folds it; Battery Low also opens Battery settings while Low Power Mode is off |
+| 4 | Battery Low; Timer Done | alert | 5 s; 10 s with the Glass sound | folds it; Battery Low also turns Low Power Mode on (with Low Power Mode from the Alert approved) or opens Battery settings, while the mode is off |
 | 5 | A confirmation: "Lyrics imported", "Copied", "Added to Shelf" | compact alert | 1.5 s | folds it |
 | 6 | Headphones connected | alert | 4 s | folds it |
 | 7 | Charging (MagSafe or USB-C) | compact alert | 3 s | folds it |
@@ -286,17 +286,24 @@ the alerts' lines are 0.55.
   once through 10 %; plugging in resets both (`BatteryAlerts`). It takes the
   Medium shape, 336 × 120 at radii 24 / 36, and the iPhone's words and
   indicator inside Isla's box: "18% Battery", 14 semibold at 0.86, then
-  "Click to open Battery settings." at 11 medium, 0.55, up to three lines;
+  what a click does at 11 medium, 0.55, up to three lines ("Click to turn on
+  Low Power Mode." with Low Power Mode from the Alert approved, else "Click to
+  open Battery settings.");
   at right the iOS 26 pill measured from 60 fps footage (`BatteryPill`): a
   stadium 1.51 : 1 at 40 pt, #2D0F0F, the body #861F25 to #7B1D23, the bar
   #FF4450. One ring every 2.0 s, starting 0.7 s after it arrives: born as
   the bar's outline, a circle by 1.18 s, 1.36 bar-heights in radius, gone by
-  1.78 s, while the bar flashes to #FE979F (`BatteryPulse`). A click folds
-  it and opens System Settings › Battery. When Low Power Mode is on (as it
-  arrives, or while it shows: Isla reads the mode, which needs no
-  privilege) the pill turns yellow (#FDBD38, the battery black) in 0.5 s,
-  the rings stop, the line reads "Low Power Mode is on." and a click only
-  folds it. Isla never switches the mode itself. Under Reduce Motion there
+  1.78 s, while the bar flashes to #FE979F (`BatteryPulse`). A click, with
+  Low Power Mode from the Alert approved (§13), runs
+  `sudo -n /usr/bin/pmset -b lowpowermode 1` off the main actor with a 5 s
+  limit (`LowPowerApproval`; `-n` can never prompt); the alert stays, turns
+  yellow on the system's own power-state notification and folds 2.6 s after
+  the click (`NotchController.lowPowerFoldDelay`, board `PlayBatteryLow`).
+  With the row off, or if `pmset` fails, the click folds the alert and opens
+  System Settings › Battery. When Low Power Mode is on (as it arrives, or
+  while it shows: Isla reads the mode, which needs no privilege) the pill
+  turns yellow (#FDBD38, the battery black) in 0.5 s, the rings stop, the
+  line reads "Low Power Mode is on." and a click only folds it. Under Reduce Motion there
   is no pulse: the pill stands still, and the yellow comes at once.
 - **Full Battery** fires once when the charge reaches 100 % on power, and not
   again until it falls below 95 %. Optimized charging holding at 80 % is not
@@ -792,11 +799,39 @@ section that continues below that edge fades out into the inset over 28 pt
 
 - **General**: Launch at Login, Open on Hover (and its delay), Swipe to Open
   and Close, Panel Width; "The island shows": Charger Connected, Low Battery
-  Warning, Fully Charged (battery rows only on a Mac with a battery),
+  Warning, Low Power Mode from the Alert (with its footnote, below), Fully
+  Charged (battery rows only on a Mac with a battery),
   Headphones, New Tracks, Microphone and Camera, Downloads, Volume and
   Brightness, and the Accessibility state when that needs it; Keyboard
   Shortcuts: the four hot keys, each recordable or clearable (a shortcut field
   takes the keyboard only while it records).
+- **Low Power Mode from the Alert** (off) lets a click on Battery Low turn Low
+  Power Mode on (`LowPowerApproval`, board `SettingsLowPowerApproval`). macOS
+  lets only root switch the mode, so switching the row on asks once through
+  macOS's own administrator dialog (`osascript`'s `do shell script … with
+  administrator privileges`; Isla never sees the password), which runs one
+  script: write the rule to a `mktemp` file, check it with
+  `/usr/sbin/visudo -cf`, install it as `/etc/sudoers.d/isla-lowpowermode`
+  root:wheel 0440, remove the temporary file. The rule is one line, for the
+  signed-in user and one command with exactly these arguments:
+  `<user> ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1`. It can turn
+  the mode on, never off and never anything else; `-b` is the battery's
+  profile, so the mode ends by itself on the charger, as the iPhone's does,
+  rather than staying on with nothing in Isla to turn it off. macOS's dialog
+  names `osascript`, the process that asks, so the prompt begins "Isla:". A user name that is not
+  `^[a-z_][a-z0-9_.-]*$` is refused before anything runs. The row is on
+  while the file exists: a cancelled dialog or a failed install puts it back
+  off, with the footnote "Not approved, so the alert opens Battery settings
+  instead." A file that `sudo -n -l /usr/bin/pmset -b lowpowermode 1` does not
+  take (another rule after it asks for a password) keeps the row on with
+  "Approved, but macOS still asks for a password, …", so switching it off can
+  remove the file; the click then opens Battery settings. A click whose
+  `sudo -n` fails is checked the same way. While the dialog is up the switch waits on at half strength.
+  Switching it off removes the file with one more dialog; cancelled, the row
+  stays on and says the permission was not removed. At launch a row left on
+  whose file is gone goes off without a word (a slow `sudo` never counts as
+  a missing file). Removing Isla does not remove
+  the rule: `sudo rm /etc/sudoers.d/isla-lowpowermode` does.
 - **Music**, one scroll: the Now Playing reader's state and Try Again;
   Automation state; Music Only; the players found on this Mac; Output Button
   and Lyric Band; Lyrics (Show Lyrics, Word Karaoke, Show next line early, Lyric
@@ -933,6 +968,11 @@ On the Mac but outside Isla, each opt-in:
   the first scan asks for the folder.
 - **Volume and Brightness** (off) needs Accessibility and changes system volume
   and brightness.
+- **Low Power Mode from the Alert** (off) installs a sudoers rule,
+  `/etc/sudoers.d/isla-lowpowermode`, after one administrator approval, so a
+  click on Battery Low can run `/usr/bin/pmset -b lowpowermode 1` and nothing
+  else (§13). It changes a system-wide setting. Switching the row off removes
+  the rule; removing Isla does not (`sudo rm /etc/sudoers.d/isla-lowpowermode`).
 - **Output** in the player and on the lock card switches the system's default
   output and its volume. On by default, because the controls only read until
   the person moves them.

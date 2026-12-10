@@ -122,6 +122,9 @@ final class NotchController {
     var alertQueue = IslandAlertQueue()
 
     var ambientWork: DispatchWorkItem?
+    /// A click on Battery Low is turning Low Power Mode on: a second click
+    /// meanwhile is not a second `pmset`.
+    var lowPowerClickInFlight = false
     var hudFoldWork: DispatchWorkItem?
     /// How long the pop-up stays after the last press. `Theme.hudLinger`; a
     /// test shortens it rather than wait a second and a half.

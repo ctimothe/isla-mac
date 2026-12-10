@@ -28,6 +28,9 @@ struct SettingsPane: View {
     /// and Try Again only call into it.
     let media: MediaController
     @ObservedObject var localLyrics: LocalLyricsLibrary
+    /// Low Power Mode from the Alert: its switch shows what macOS answered,
+    /// never what was pressed.
+    @ObservedObject var lowPower: LowPowerApproval
     var onLyricsVisibilityChanged: () -> Void = {}
     var importLocalLyrics: () -> Void = {}
     /// Why the last Import LRC…, Add Lyrics Folder… or Rescan from here did
@@ -400,6 +403,7 @@ struct SettingsPane: View {
         c.volumeKeysRefused = keysRefused && flag(.volumeAndBrightness)
         c.opensOnHover = flag(.openOnHover)
         c.launchNote = LaunchAtLogin.note(launchAtLogin)
+        c.lowPowerNote = LowPowerApproval.footnote(isOn: lowPower.isOn, note: lowPower.note)
         c.offersLoginItems = launchAtLogin.offersLoginItems
         c.followingYourMac = followingYourMacLine
         c.clipboardHistoryOn = flag(.clipboardHistory)
@@ -640,6 +644,17 @@ struct SettingsPane: View {
             )
         case .charging, .headphones, .newTracks, .lowBattery, .fullBattery, .recording, .downloads:
             switchRow(row, isOn: flagBinding(row))
+        case .lowPowerFromAlert:
+            // Flipping it brings macOS's own administrator dialog (spec §13);
+            // the switch waits in the on position at half strength until the
+            // answer, and then shows what the answer left (board
+            // `SettingsLowPowerApproval`).
+            switchRow(row, isOn: Binding(
+                get: { lowPower.isOn || lowPower.isAsking },
+                set: { wants in Task { await lowPower.set(wants) } }
+            ))
+            .disabled(lowPower.isAsking)
+            .opacity(lowPower.isAsking ? 0.5 : 1)
         case .volumeAndBrightness:
             // Off until chosen. Turning it on asks macOS for Accessibility —
             // the prompt, once, from here and from nowhere else — and the

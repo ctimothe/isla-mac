@@ -43,7 +43,7 @@ final class MediaClockTests: XCTestCase {
         let stores = isolated.stores
         let pane = SettingsPane(
             shelf: stores.shelf, screenshotVault: stores.screenshotVault, lyrics: stores.lyrics,
-            media: stores.media, localLyrics: stores.localLyricsLibrary, privacy: stores.privacy,
+            media: stores.media, localLyrics: stores.localLyricsLibrary, lowPower: stores.lowPower, privacy: stores.privacy,
             hotKeys: HotKeyCenter(defaults: isolated.suite, registrar: { _, _ in nil }),
             updates: UpdateCheck(fetch: { _ in throw URLError(.notConnectedToInternet) })
         )

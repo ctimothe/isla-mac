@@ -300,11 +300,16 @@ extension NotchController {
             // 2026-11-14 S5): the click is the obvious next step, and the
             // island folds either way.
             let reveal = vm.confirmation?.revealsFile
-            // Battery Low's click opens Battery settings as it folds (spec
-            // §5.6), unless Low Power Mode is already on.
+            // Battery Low's click turns Low Power Mode on where the row in
+            // Settings › General has been approved, else opens Battery
+            // settings as it folds (spec §5.6), unless the mode is already on.
             var opens: URL?
             if case .ambient(let ambient) = vm.activity {
                 opens = ambient.clickOpens(lowPowerModeNow: ProcessInfo.processInfo.isLowPowerModeEnabled)
+            }
+            if let opens, case .ambient(let clicked) = vm.activity, stores.lowPower.clickTurnsItOn {
+                turnOnLowPowerMode(for: clicked, otherwiseOpening: opens)
+                return
             }
             foldAlert()
             if let reveal { Self.revealDownload(named: reveal) }

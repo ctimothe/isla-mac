@@ -55,6 +55,39 @@ extension NotchController {
         promoteWaitingAlert()
     }
 
+    /// How long Battery Low stays after its click turned Low Power Mode on,
+    /// so the pill can turn yellow and say so before it folds
+    /// (`PlayBatteryLow`: about 2.6 s from the click).
+    nonisolated static let lowPowerFoldDelay: TimeInterval = 2.6
+
+    /// Battery Low was clicked with Low Power Mode from the Alert on (spec
+    /// §5.6): the alert stays while `sudo -n pmset` runs off the main actor,
+    /// turns yellow on the system's own notification and folds a moment
+    /// later. If `pmset` fails it folds at once and opens Battery settings, as
+    /// with the row off, so the click always does something.
+    ///
+    /// Only the alert that was clicked is folded: if another took the island
+    /// while `pmset` ran (a charger, a timer's end), it keeps its own hold.
+    func turnOnLowPowerMode(for clicked: AmbientActivity, otherwiseOpening fallback: URL) {
+        guard !lowPowerClickInFlight else { return }
+        lowPowerClickInFlight = true
+        ambientWork?.cancel()
+        ambientWork = nil
+        let lowPower = stores.lowPower
+        Task { @MainActor [weak self] in
+            let turnedOn = await lowPower.turnOnLowPowerMode()
+            guard let self else { return }
+            self.lowPowerClickInFlight = false
+            let stillShowing = self.viewModel?.ambient == clicked
+            if turnedOn {
+                if stillShowing { self.scheduleAmbientFold(after: Self.lowPowerFoldDelay) }
+            } else {
+                if stillShowing { self.foldAlert() }
+                NSWorkspace.shared.open(fallback)
+            }
+        }
+    }
+
     /// The drag is over — dropped, sent to AirDrop or taken away. The drop
     /// surface comes off what it was laid over (spec §19.7): a panel the drag
     /// opened folds back into the island, where the Shelf now shows as live,

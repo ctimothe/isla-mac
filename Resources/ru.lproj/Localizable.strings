@@ -618,6 +618,15 @@
 "Click to open Battery settings." = "Нажмите, чтобы открыть настройки аккумулятора.";
 "Low Power Mode is on." = "Режим энергосбережения включен.";
 "Low Battery Warning" = "Предупреждение о низком заряде";
+"Low Power Mode from the Alert" = "Энергосбережение из предупреждения";
+"Click to turn on Low Power Mode." = "Нажмите, чтобы включить режим энергосбережения.";
+"Approved. A click on the Low Battery alert now turns Low Power Mode on." = "Разрешено. Нажатие на предупреждение о низком заряде теперь включает режим энергосбережения.";
+"Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Не разрешено, поэтому предупреждение открывает настройки аккумулятора. Включите снова, чтобы запросить ещё раз.";
+"Still approved: the permission was not removed. Switch it off to try again." = "Разрешение не снято. Выключите снова, чтобы повторить попытку.";
+"Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Чтобы предупреждение включало режим энергосбережения, один раз нужно разрешение администратора. До тех пор оно открывает настройки аккумулятора.";
+"Isla: allow the Low Battery alert to turn on Low Power Mode." = "Isla: разрешить предупреждению о низком заряде включать режим энергосбережения.";
+"Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: запретить предупреждению о низком заряде включать режим энергосбережения.";
+"Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Разрешено, но macOS всё ещё просит пароль, поэтому предупреждение открывает настройки аккумулятора. Выключите, чтобы снять разрешение.";
 "Fully Charged" = "Полная зарядка";
 "Microphone and Camera" = "Микрофон и камера";
 "Downloads" = "Загрузки";

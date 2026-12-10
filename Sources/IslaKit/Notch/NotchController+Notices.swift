@@ -257,7 +257,7 @@ extension NotchController {
     /// pill, asks again a second later (`ambientRecheck`). One work item at a
     /// time, always in `ambientWork`, so a lock, a dark display or an open
     /// cancels the whole chain with one call.
-    private func scheduleAmbientFold(after delay: TimeInterval) {
+    func scheduleAmbientFold(after delay: TimeInterval) {
         let work = DispatchWorkItem { [weak self] in
             guard let self, let vm = self.viewModel, vm.ambient != nil else { return }
             if let wait = Self.ambientRecheck(pointerInside: self.pointer.isInside) {

@@ -109,7 +109,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     case launchAtLogin, openLoginItems, openOnHover, hoverDelay, swipeToOpen, panelWidth
     case charging, headphones, newTracks, volumeAndBrightness, accessibilityPermission
     // The island shows, added 2026-11-14 (plan `2026-11-14-islandcn-activities`)
-    case lowBattery, fullBattery, recording, downloads
+    case lowBattery, lowPowerFromAlert, fullBattery, recording, downloads
     // Tools: Clipboard
     case clipboardHistory, includeImages, keepPinned
     // Privacy
@@ -156,7 +156,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     var kind: Kind {
         switch self {
         case .launchAtLogin, .openOnHover, .swipeToOpen, .charging, .headphones, .newTracks, .volumeAndBrightness,
-             .lowBattery, .fullBattery, .recording, .downloads,
+             .lowBattery, .lowPowerFromAlert, .fullBattery, .recording, .downloads,
              .clipboardHistory, .includeImages, .keepPinned, .coverClipboard, .coverTranslate, .hideFromRecording,
              .musicOnly, .volumeAndOutput, .lyricBand, .showLyrics, .wordKaraoke, .translateLyrics,
              .lookUpLyricsOnline, .showOnLockScreen, .restAsBanner, .translateOnline, .keepHistory, .speakButton,
@@ -205,6 +205,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .headphones: return localized("Headphones Connecting")
         case .newTracks: return localized("New Tracks")
         case .lowBattery: return localized("Low Battery Warning")
+        case .lowPowerFromAlert: return localized("Low Power Mode from the Alert")
         case .fullBattery: return localized("Fully Charged")
         case .recording: return localized("Microphone and Camera")
         case .downloads: return localized("Downloads")
@@ -316,6 +317,8 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .headphones: return NotchViewModel.headphonesKey
         case .newTracks: return NotchViewModel.newTracksKey
         case .lowBattery: return NotchViewModel.lowBatteryKey
+        // Written by `LowPowerApproval` alone, once macOS has answered.
+        case .lowPowerFromAlert: return LowPowerApproval.key
         case .fullBattery: return NotchViewModel.fullBatteryKey
         case .recording: return NotchViewModel.recordingKey
         case .downloads: return NotchViewModel.downloadsKey
@@ -363,6 +366,9 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .charging, .headphones, .newTracks: return .on
         // The battery's own alerts read only IOKit, like the charger: on.
         case .lowBattery, .fullBattery: return .on
+        // It installs a sudoers rule and switches a system-wide setting:
+        // off until chosen, and listed in spec §17 (AGENTS.md).
+        case .lowPowerFromAlert: return .off
         // Both watch other apps — which one has the microphone, what lands in
         // Downloads — and Downloads asks macOS for the folder: off until
         // chosen (CLAUDE.md, hard constraints; checklist, Scope divergence).
@@ -469,6 +475,9 @@ struct SettingsContext: Equatable {
     var volumeKeysRefused = false
     var opensOnHover = false
     var launchNote: String? = nil
+    /// The line under Low Power Mode from the Alert: what switching it on
+    /// asks, or what the last answer was (`LowPowerApproval.footnote`).
+    var lowPowerNote = LowPowerApproval.footnote(isOn: false, note: nil)
     var offersLoginItems = false
     var followingYourMac: String? = nil
     // Privacy
@@ -554,8 +563,15 @@ enum SettingsTable {
 
         blocks.append(.header(localized("The island shows")))
         var shows: [SettingsRowID] = []
-        // Only on a Mac with a battery to report on.
-        if c.hasBattery { shows += [.charging, .lowBattery, .fullBattery] }
+        // Only on a Mac with a battery to report on. Low Power Mode from the
+        // Alert sits under the alert it acts for, with its own footnote
+        // (board `SettingsLowPowerApproval`), so the battery rows are a group
+        // of their own.
+        if c.hasBattery {
+            blocks.append(.group([.charging, .lowBattery, .lowPowerFromAlert]))
+            blocks.append(.footnote(c.lowPowerNote))
+            shows.append(.fullBattery)
+        }
         shows += [.headphones, .newTracks, .recording, .downloads]
         if c.offersVolumeAndBrightness { shows.append(.volumeAndBrightness) }
         blocks.append(.group(shows))

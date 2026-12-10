@@ -131,7 +131,7 @@ final class SettingsPaneTests: XCTestCase {
         // the row is not there to count, which is correct and not a missing switch.
         let expected: [SettingsSection: [String]] = [
             .general: ["Launch at Login", "Open on Hover", "Swipe to Open and Close"]
-                + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Warning", "Fully Charged"] : [])
+                + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Warning", "Low Power Mode from the Alert", "Fully Charged"] : [])
                 // Volume and Brightness joined in R5 (spec §12), off by default;
                 // Microphone and Camera and Downloads on 2026-11-14, off by default.
                 + ["Headphones Connecting", "New Tracks", "Microphone and Camera", "Downloads", "Volume and Brightness"],

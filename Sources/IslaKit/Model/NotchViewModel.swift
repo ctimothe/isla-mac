@@ -658,6 +658,9 @@ final class NotchViewModel: ObservableObject {
     let lyricsCoordinator: LyricsCoordinator
     /// Shared by every pane that shows something worth not showing.
     let privacy: PrivacyMode
+    /// Low Power Mode from the Alert, read by Battery Low's line and by
+    /// Settings › General.
+    var lowPower: LowPowerApproval { stores.lowPower }
     /// The colour the cover lends the island's equalizer (spec §3.4). The
     /// fallback until a cover has been read, and for none. The presented
     /// song's, so the bars recolour in the swap rather than a step after it.

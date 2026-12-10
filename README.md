@@ -88,6 +88,16 @@ Isla keeps no web cache and no cookies from any of these requests.
 Microphone and Camera and Downloads (both off by default) only look at what
 other apps do on this Mac; nothing from them leaves it.
 
+Low Power Mode from the Alert (Settings → General, off by default) changes a
+system-wide setting: after you approve it once as an administrator, Isla
+installs a one-line sudoers rule, `/etc/sudoers.d/isla-lowpowermode`, that
+lets your account run `/usr/bin/pmset -b lowpowermode 1` and nothing else, so
+a click on the Low Battery alert can turn Low Power Mode on (on battery
+only; it ends when you plug in). macOS's dialog names osascript, the helper
+that asks for you. Switching the
+row off removes the rule. Deleting Isla does not; to remove it by hand:
+`sudo rm /etc/sudoers.d/isla-lowpowermode`.
+
 Spotify tokens are stored in a file readable only by your user account in
 `~/Library/Application Support/Isla`. Signed builds use the Keychain instead.
 macOS asks before Isla controls Music or Spotify through Apple Events, the
