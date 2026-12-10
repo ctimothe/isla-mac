@@ -482,6 +482,11 @@ final class NotchViewModel: ObservableObject {
     /// anywhere else is not Clipboard's to answer (R-10).
     let clipboardClear = ClipboardClearConfirmation()
 
+    /// Fires when Clipboard History is switched, which is a defaults write no
+    /// store publishes: the Clipboard page's height depends on it
+    /// (`clipboardPage`), and the controller re-cuts the rects on it.
+    let clipboardHistoryChanged = PassthroughSubject<Void, Never>()
+
     /// Edit Lyrics, from the header's More menu or from a state's button: the
     /// session the editor sheet is open on. Held here and not in `MediaPane`
     /// because two places ask for it and only the pane draws the sheet.

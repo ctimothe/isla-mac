@@ -841,6 +841,10 @@ final class NotchController {
             .merge(with: vm.$isDropTargeted.removeDuplicates().map { _ in () })
             .merge(with: vm.$isShowingWelcome.removeDuplicates().map { _ in () })
             .merge(with: vm.media.$track.map { $0 == nil }.removeDuplicates().map { _ in () })
+            // The Shelf and Clipboard are short while empty
+            // (`SurfaceLayout.PageFill`): the first file kept or entry copied
+            // while the page is open grows the outline, and the rects with it.
+            .merge(with: vm.pageFillChanges)
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
                     guard let self else { return }

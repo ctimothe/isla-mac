@@ -111,7 +111,10 @@ final class OpenFromAWiderIslandTests: XCTestCase {
         }
         XCTAssertEqual(
             asked,
-            SurfaceLayout.bodySize(for: .tray, bodyWidth: vm.geometry.expandedSize.width, notch: vm.geometry.notchSize)
+            // This model's Shelf is empty, which is the page's short size.
+            SurfaceLayout.bodySize(
+                for: .tray, bodyWidth: vm.geometry.expandedSize.width, notch: vm.geometry.notchSize, fill: .empty
+            )
         )
         XCTAssertFalse(vm.isPinnedOpen)
     }

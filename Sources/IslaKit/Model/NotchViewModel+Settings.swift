@@ -86,6 +86,24 @@ extension NotchViewModel {
         // Pinned Items on, the file follows the now-empty history).
         if !enabled { clipboard.clearAll() }
         stores.refreshClipboardPolling(settingChanged: true)
+        // Off and on are two different empty pages, and two different heights.
+        objectWillChange.send()
+        clipboardHistoryChanged.send()
+    }
+
+    /// Whatever can change a page's height, as one signal for the controller:
+    /// the Shelf or the history gaining its first entry or losing its last, a
+    /// refusal of the pasteboard beginning or ending, and the history switch.
+    /// Announced before the stores take the value, like every `@Published`,
+    /// so the controller acts a pass later.
+    var pageFillChanges: AnyPublisher<Void, Never> {
+        Publishers.MergeMany(
+            shelf.$items.map(\.isEmpty).removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            clipboard.$items.map(\.isEmpty).removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            clipboard.$access.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            clipboardHistoryChanged.eraseToAnyPublisher()
+        )
+        .eraseToAnyPublisher()
     }
 
     /// The screenshot switch decides polling too, once history is off.

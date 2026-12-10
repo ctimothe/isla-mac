@@ -89,7 +89,7 @@ struct ClipboardPane: View {
 
     var body: some View {
         content
-            .frame(width: bodyWidth, height: ClipboardLayout.contentHeight, alignment: .topLeading)
+            .frame(width: bodyWidth, height: contentHeight, alignment: .topLeading)
             // Don't Allow stops the poll, and a stopped poll cannot notice the
             // switch going back to Allow. Looking at Clipboard is the moment a
             // user back from System Settings expects history to resume, so the
@@ -106,13 +106,25 @@ struct ClipboardPane: View {
     // MARK: - By state
 
     private var showsAlert: Bool {
-        // Only while something wants the pasteboard: with history and
-        // clipboard screenshots both off nothing is lost to the refusal,
-        // and a failure nobody is affected by is not worth the space.
-        clipboard.access == .denied && NotchStores.clipboardShouldPoll(
-            history: historyEnabled,
-            images: NotchViewModel.saveClipboardImagesEnabled
+        ClipboardLayout.Page.isReadingBlocked(
+            access: clipboard.access, historyEnabled: historyEnabled,
+            savesImages: NotchViewModel.saveClipboardImagesEnabled
         )
+    }
+
+    /// The same decision the panel's height is made from
+    /// (`NotchViewModel.clipboardPage`), so the content is never drawn for a
+    /// different size than the outline has.
+    private var page: ClipboardLayout.Page {
+        .resolve(hasItems: !clipboard.items.isEmpty, historyEnabled: historyEnabled, readingBlocked: showsAlert)
+    }
+
+    private var contentHeight: CGFloat {
+        switch page.fill {
+        case .full: return ClipboardLayout.contentHeight
+        case .empty: return SurfaceLayout.emptyPageContentHeight
+        case .emptyWithAction: return SurfaceLayout.emptyActionPageContentHeight
+        }
     }
 
     private var listing: ClipboardBrowser.Listing {
@@ -124,6 +136,36 @@ struct ClipboardPane: View {
 
     @ViewBuilder
     private var content: some View {
+        switch page {
+        case .list: entries
+        case .empty:
+            EmptyPage(
+                glyph: .clipboardListFilled, title: localized("Clipboard History"),
+                line: localized("Copied text and images will appear here.")
+            )
+        case .historyOff:
+            // An empty list with history off is not "nothing copied yet",
+            // and saying which one it is saves a hunt; the way back on is
+            // under the sentence.
+            EmptyPage(
+                glyph: .clipboardListFilled, title: localized("Clipboard History"),
+                line: localized("Clipboard history is off in Settings."),
+                action: .init(title: localized("Turn On"), perform: turnOnHistory)
+            )
+        case .blocked:
+            // Nothing was kept before the refusal, so there is no list for
+            // the inline bar to sit over: the page says it and offers the one
+            // way out.
+            EmptyPage(
+                glyph: .clipboardListFilled, title: localized("Clipboard History"),
+                line: localized("macOS is not letting Isla read what you copy, so nothing new is kept."),
+                action: .init(title: localized("Open Privacy Settings"), perform: Self.openPrivacySettings)
+            )
+        }
+    }
+
+    @ViewBuilder
+    private var entries: some View {
         let alert = showsAlert
         let confirming = clear.isAsking && !clipboard.items.isEmpty
         let viewport = ClipboardLayout.viewport(bodyWidth: bodyWidth, showsAlert: alert, confirming: confirming)
@@ -135,17 +177,11 @@ struct ClipboardPane: View {
             ClipboardKindControl(selection: $browser.filter, bodyWidth: bodyWidth)
                 .placedAt(ClipboardHeader.filter(bodyWidth: bodyWidth))
             if alert { deniedAlert }
-            if clipboard.items.isEmpty {
-                emptyState(in: viewport)
-            } else if listing.items.isEmpty {
-                if listing.isSearch {
-                    noResults(in: viewport)
-                } else if let title = browser.filter.emptyTitle {
-                    // Entries exist, but none of the chosen kind.
-                    kindEmpty(title: title, symbol: browser.filter.symbol, in: viewport)
-                } else {
-                    emptyState(in: viewport)
-                }
+            if listing.items.isEmpty, listing.isSearch {
+                noResults(in: viewport)
+            } else if listing.items.isEmpty, let title = browser.filter.emptyTitle {
+                // Entries exist, but none of the chosen kind.
+                kindEmpty(title: title, symbol: browser.filter.symbol, in: viewport)
             } else if browser.filter == .images, !listing.isSearch {
                 imageGrid(listing.items, viewport: viewport)
             } else {
@@ -275,43 +311,7 @@ struct ClipboardPane: View {
         .placedAt(viewport, alignment: .topLeading)
     }
 
-    // MARK: - Empty, history off, no results (§9.3, §9.4)
-
-    /// The words say what lands here, in one sentence under the glyph (owner,
-    /// 2026-10-25: an empty state is a glyph and a sentence). Concealed copies,
-    /// which is what password managers mark theirs as, are still skipped
-    /// before they are read; the sentence no longer spells that out, and the
-    /// glyph is drawing (F-036, M-08).
-    private func emptyState(in frame: CGRect) -> some View {
-        VStack(spacing: 6) {
-            GlyphImage(.clipboard, pointSize: 26)
-                .foregroundStyle(Theme.tertiary)
-                .accessibilityHidden(true)
-                .padding(.bottom, 4)
-            if historyEnabled {
-                Text(localized("Copied text and images will appear here."))
-                    .islandFont(.body, weight: .regular)
-                    .foregroundStyle(Theme.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                // An empty list with history off is not "nothing copied yet",
-                // and saying which one it is saves a hunt. The way back on
-                // sits under the sentence.
-                Text(localized("Clipboard History"))
-                    .islandFont(.subhead, weight: .semibold)
-                    .foregroundStyle(.white)
-                Text(localized("Clipboard history is off in Settings."))
-                    .islandFont(.body, weight: .regular)
-                    .foregroundStyle(Theme.secondary)
-                Button(localized("Turn On"), action: turnOnHistory)
-                    .buttonStyle(ToolbarPushButtonStyle())
-                    .padding(.top, 6)
-            }
-        }
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 16)
-        .placedAt(frame, alignment: .center)
-    }
+    // MARK: - A kind with nothing, no results (§9.3, §9.4)
 
     /// A filter with nothing of its kind (`ClipFilter.emptyTitle`): the kind's own
     /// symbol, "No Links", and a line saying copies of that kind will land here.

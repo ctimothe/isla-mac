@@ -346,14 +346,31 @@ surface and every road to it.
   side by side in that fixed order (`Surface.pages`). Under every page, four
   dots (`PageDots`) say where you are; a click on a dot turns to its page.
   The order never changes and no page is ever missing: Music with no song
-  shows Nothing Playing, an empty Shelf shows one line.
+  shows Nothing Playing, an empty Shelf and an empty Clipboard show the
+  empty page (below).
 - **Below the pages.** The lyric stage (from Music), Settings (from the gear)
   and the two presented surfaces (the drop surface, the welcome) carry no dots
   and do not page.
 - **Sizes.** The player has its own height; Shelf, Clipboard and Translate
-  share one (`SurfaceLayout.toolPageHeight`), so turning between them moves
-  only the content; the stage and Settings are 400 pt tall at a 38 pt notch.
-  Heights move with the notch's height (`SurfaceLayout.y`).
+  share one (`SurfaceLayout.toolPageHeight`, 316 with the dots), so turning
+  between them moves only the content; the stage and Settings are 400 pt tall
+  at a 38 pt notch. Heights move with the notch's height (`SurfaceLayout.y`).
+- **The empty page.** The Shelf with no file and Clipboard with nothing to
+  list are one pattern (`EmptyPage`): the page's filled glyph at 30 (white
+  0.35), a title (13 semibold, 0.85) and one line (12, 0.55), centred, in a
+  panel **196** tall, dots included. Where there is one thing to do the pill
+  (24 tall) stands under the line and the panel is **212**. Shelf: "Nothing on
+  the Shelf" / "Drop files here to keep them handy."; Clipboard: "Clipboard
+  History" / "Copied text and images will appear here.", with history off the
+  line "Clipboard history is off in Settings." and Turn On, and with macOS
+  refusing the pasteboard before anything was kept the refusal's sentence and
+  Open Privacy Settings. No search row or filter is drawn over nothing to
+  search. The heights are a `SurfaceLayout.PageFill` the model reads from the
+  page's own contents (`NotchViewModel.pageFill(of:)`, `clipboardPage`), so
+  the outline springs between 196/212 and 316 when the first file is kept or
+  copied or the last removed, and the controller re-cuts its rects on the
+  same signal (`pageFillChanges`). The window is still cut once for the
+  tallest body (§3); only the outline and the rects change.
 - **The header row** is the notch's height and holds the page's identity on
   the left (the playing app's icon and name on Music; a glyph and title
   elsewhere, the title left out when it would not fit beside the notch) and
@@ -668,8 +685,9 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   the pasteboard there.
 - **Paste from Other Apps.** Isla follows macOS's per-app pasteboard privacy:
   under Ask it reads once per copy and never twice; under Don't Allow the page
-  says so and offers Open Privacy Settings.
-- The page: a search field and a kind filter (All, Text, Links, Images), rows
+  says so and offers Open Privacy Settings: as a bar over the list when
+  entries were kept before the refusal, and as the empty page when none were.
+- The page (with entries; with none it is the empty page, §6): a search field and a kind filter (All, Text, Links, Images), rows
   with their age or "Pinned", and row menus (Pin, Paste, Paste as Plain Text,
   Translate, Clear Everything…). A row click copies and shows "Copied"; only
   Return closes.

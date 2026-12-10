@@ -171,6 +171,33 @@ enum SurfaceLayout {
     /// otherwise sit on the dots.
     static let pageDotsBand: CGFloat = 16
 
+    /// How much of its height a page uses (spec §19.7, §19.8). The Shelf and
+    /// Clipboard are the two pages that can be empty, and an empty one is not
+    /// a smaller list: it is the one pattern of glyph, title and line
+    /// (`EmptyPage`), which drawn in the 316 pt panel of a full list floated
+    /// in a hall with nothing around it. The window is still cut once for the
+    /// tallest body and never resized; only the outline and the rects follow
+    /// this, as they follow the surface.
+    enum PageFill: Equatable {
+        /// The page's own height: the list, the grid, the cards.
+        case full
+        /// The empty pattern: 196 tall in all, dots included.
+        case empty
+        /// The empty pattern with its one action under the line (Turn On,
+        /// Open Privacy Settings): 212 tall in all.
+        case emptyWithAction
+    }
+
+    /// The panel's whole height with the empty pattern, and with an action
+    /// under it, at a 38 pt notch (boards `PanelShelfEmpty`, `PanelClipboardOff`).
+    static let emptyPageHeight: CGFloat = 196
+    static let emptyActionPageHeight: CGFloat = 212
+
+    /// The content under the header row and over the dots' band in each, on
+    /// any notch: the heights less the reference notch and the band.
+    static let emptyPageContentHeight: CGFloat = emptyPageHeight - referenceNotchHeight - pageDotsBand
+    static let emptyActionPageContentHeight: CGFloat = emptyActionPageHeight - referenceNotchHeight - pageDotsBand
+
     /// The band's share of `surface`'s height: the band on a page, nothing
     /// anywhere else.
     static func dotsBand(for surface: NotchViewModel.Surface) -> CGFloat {
@@ -205,14 +232,17 @@ enum SurfaceLayout {
     /// travel between them, so the outline's width and height move in step
     /// with the content. A rubber band past an end keeps the end page's size.
     static func travelSize(
-        pages: [NotchViewModel.Surface], position: CGFloat, bodyWidth: CGFloat, notch: CGSize
+        pages: [NotchViewModel.Surface], position: CGFloat, bodyWidth: CGFloat, notch: CGSize,
+        fill: (NotchViewModel.Surface) -> PageFill = { _ in .full }
     ) -> CGSize {
         let last = pages.count - 1
         let clamped = min(max(position, 0), CGFloat(last))
         let lower = min(Int(clamped.rounded(.down)), last)
-        let leaving = bodySize(for: pages[lower], bodyWidth: bodyWidth, notch: notch)
+        let leaving = bodySize(for: pages[lower], bodyWidth: bodyWidth, notch: notch, fill: fill(pages[lower]))
         guard lower < last else { return leaving }
-        let arriving = bodySize(for: pages[lower + 1], bodyWidth: bodyWidth, notch: notch)
+        let arriving = bodySize(
+            for: pages[lower + 1], bodyWidth: bodyWidth, notch: notch, fill: fill(pages[lower + 1])
+        )
         let fraction = clamped - CGFloat(lower)
         return CGSize(
             width: leaving.width + (arriving.width - leaving.width) * fraction,
@@ -220,12 +250,21 @@ enum SurfaceLayout {
         )
     }
 
+    /// - Parameter fill: how much of its height the page uses. Only the Shelf
+    ///   and Clipboard answer to it; every other surface has the one size.
     static func bodySize(
-        for surface: NotchViewModel.Surface, bodyWidth bw: CGFloat, notch: CGSize
+        for surface: NotchViewModel.Surface, bodyWidth bw: CGFloat, notch: CGSize, fill: PageFill = .full
     ) -> CGSize {
         let h = notch.height
         let floor = notch.width + widthPastTheNotch
         let band = dotsBand(for: surface)
+        // The empty pattern's heights are whole-panel numbers (dots band
+        // included), moved with the notch like every other height.
+        if fill != .full, surface == .tray || surface == .clipboard {
+            let total = fill == .empty ? emptyPageHeight : emptyActionPageHeight
+            let width = surface == .tray ? max(bw, ShelfLayout.bodyWidth(notchWidth: notch.width)) : bw
+            return CGSize(width: width, height: y(total, notchHeight: h))
+        }
         switch surface {
         case .player:
             return CGSize(

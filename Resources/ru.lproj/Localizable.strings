@@ -567,7 +567,8 @@
 /* Activities first: the surfaces that replaced the tabs (spec §19.6–§19.8). */
 "Favorite" = "В избранное";
 "Remove from Favorites" = "Убрать из избранного";
-"Drop files here to keep them handy." = "Перетащите сюда файлы, чтобы они были под рукой.";
+"Nothing on the Shelf" = "Полка пуста";
+"Drop files here to keep them handy." ="Перетащите сюда файлы, чтобы они были под рукой.";
 "Click the island to open what’s playing." = "Нажмите на остров, чтобы открыть то, что играет.";
 "Swipe sideways for the Shelf, Clipboard and Translate." = "Смахните в сторону, чтобы открыть полку, буфер обмена и перевод.";
 "Pages" = "Страницы";

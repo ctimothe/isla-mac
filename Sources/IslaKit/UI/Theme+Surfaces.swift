@@ -267,8 +267,15 @@ extension Theme {
     static let shelfDropWellResting = Color.white.opacity(0.07)
     static let shelfDropCaptionLit: Double = 0.75
     static let shelfDropCaptionResting: Double = 0.55
-    /// The empty tray's line, white 0.55.
-    static let shelfEmptyLineOpacity: Double = 0.55
+    /// The empty page (`EmptyPage`): the glyph white 0.35, the title 0.85 and
+    /// the line 0.55. The glyph is decoration and the board's 0.35 is under
+    /// the 0.50 floor of readable text, so it rises to that floor under
+    /// Increase Contrast, where a faint drawing would vanish.
+    static let emptyPageTitleOpacity: Double = 0.85
+    static let emptyPageLineOpacity: Double = 0.55
+    static func emptyPageGlyphOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? tertiaryOpacity(increaseContrast: true) : 0.35
+    }
 
     // MARK: - Pages (spec §19.16)
 

@@ -301,7 +301,8 @@ extension NotchController {
                     // The body the *new* surface asks for: `vm.openBodySize`
                     // still reads the old one inside this sink.
                     let size = SurfaceLayout.bodySize(
-                        for: surface, bodyWidth: vm.geometry.expandedSize.width, notch: vm.geometry.notchSize
+                        for: surface, bodyWidth: vm.geometry.expandedSize.width, notch: vm.geometry.notchSize,
+                        fill: vm.pageFill(of: surface)
                     )
                     self.updateShelfZone(open: vm.isOpen && surface == .tray, size: size, surface: surface)
                 }

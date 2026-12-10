@@ -8,6 +8,51 @@ import SwiftUI
 /// rendering anything. The header — the glyph, "Clipboard" and Tools — is the
 /// shell's.
 enum ClipboardLayout {
+    // MARK: - Which page it is (§19.8)
+
+    /// What the Clipboard page is showing, as far as its size goes. One
+    /// decision for the view and for the panel's height, so the outline can
+    /// never be a size the content was not drawn for.
+    enum Page: Equatable {
+        /// Entries, with the search and the Kind filter over them.
+        case list
+        /// Nothing copied yet: the empty pattern, no search row.
+        case empty
+        /// History is off: the empty pattern and Turn On.
+        case historyOff
+        /// macOS refuses the pasteboard and nothing has been kept: the empty
+        /// pattern and Open Privacy Settings. With entries kept before the
+        /// refusal it is an inline bar over the list instead (`.list`).
+        case blocked
+
+        var fill: SurfaceLayout.PageFill {
+            switch self {
+            case .list: return .full
+            case .empty: return .empty
+            case .historyOff, .blocked: return .emptyWithAction
+            }
+        }
+
+        /// Whether the search row and the filter are drawn: not over a page
+        /// with nothing to search.
+        var hasControls: Bool { self == .list }
+
+        /// - Parameter readingBlocked: macOS refuses the read and something
+        ///   still wants it (`isReadingBlocked`).
+        static func resolve(hasItems: Bool, historyEnabled: Bool, readingBlocked: Bool) -> Page {
+            guard !hasItems else { return .list }
+            if !historyEnabled { return .historyOff }
+            return readingBlocked ? .blocked : .empty
+        }
+
+        /// Only while something wants the pasteboard: with history and
+        /// clipboard screenshots both off nothing is lost to the refusal, and
+        /// a failure nobody is affected by is not worth the space.
+        @MainActor static func isReadingBlocked(access: ClipboardAccess, historyEnabled: Bool, savesImages: Bool) -> Bool {
+            access == .denied && NotchStores.clipboardShouldPoll(history: historyEnabled, images: savesImages)
+        }
+    }
+
     // MARK: - Rows (§19.8)
 
     /// Rows from y 84 on a 34 pitch, x 16 to `bw − 16`, radius 7: each 30

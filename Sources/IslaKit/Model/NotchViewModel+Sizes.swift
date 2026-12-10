@@ -34,7 +34,34 @@ extension NotchViewModel {
 
     /// One surface's open body on this display.
     func openSize(of surface: Surface) -> CGSize {
-        SurfaceLayout.bodySize(for: surface, bodyWidth: geometry.expandedSize.width, notch: geometry.notchSize)
+        SurfaceLayout.bodySize(
+            for: surface, bodyWidth: geometry.expandedSize.width, notch: geometry.notchSize,
+            fill: pageFill(of: surface)
+        )
+    }
+
+    /// What the Clipboard page is showing now (`ClipboardLayout.Page`): the
+    /// view draws from the same decision, so the outline is the size the
+    /// content was drawn for.
+    var clipboardPage: ClipboardLayout.Page {
+        // The standard defaults, as the pane's own switch and the poll read it.
+        let history = Self.clipboardHistoryEnabled
+        return .resolve(
+            hasItems: !clipboard.items.isEmpty, historyEnabled: history,
+            readingBlocked: ClipboardLayout.Page.isReadingBlocked(
+                access: clipboard.access, historyEnabled: history, savesImages: Self.saveClipboardImagesEnabled
+            )
+        )
+    }
+
+    /// How much of its height a surface uses: the Shelf and Clipboard are
+    /// short while they are empty (`SurfaceLayout.PageFill`).
+    func pageFill(of surface: Surface) -> SurfaceLayout.PageFill {
+        switch surface {
+        case .tray: return shelf.items.isEmpty ? .empty : .full
+        case .clipboard: return clipboardPage.fill
+        default: return .full
+        }
     }
 
     /// The leg the pages are on, while what is presented is a page: the drop
@@ -49,7 +76,7 @@ extension NotchViewModel {
         guard let leg = travellingLeg else { return openBodySize }
         return SurfaceLayout.travelSize(
             pages: leg.strip.pages, position: leg.drawnPosition,
-            bodyWidth: geometry.expandedSize.width, notch: geometry.notchSize
+            bodyWidth: geometry.expandedSize.width, notch: geometry.notchSize, fill: pageFill(of:)
         )
     }
 
