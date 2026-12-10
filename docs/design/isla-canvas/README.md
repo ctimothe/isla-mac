@@ -2,7 +2,7 @@
 
 The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796896659-1166` on 2026-12-10, and the
+looks; this folder is its backup, taken from version `1796897130-8f5b` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
 - `project/canvas.json`: the index, 79 boards on 7 pages (Cover, Tokens, Components, Island, Panel,
@@ -47,15 +47,15 @@ its change ships.
 - Small text never goes under 0.50: labels at 0.40 and advice at 0.45 become 0.55 (Headphones'
   "Connected", the player's times, Timer done, the battery alerts).
 - Battery Low's advice may run to three lines, which the Russian string needs.
-- The two Play boards on page 4 (`b_play.py`) run the battery alerts in motion, in the iPhone's
-  layout and by Apple's Live Activities guidance: one line at the notch's height, the notch plus 180
-  as Charging already is, words in the left wing, the level and the battery in the right. "Low
-  Battery" sends two red rings out of the battery; a click turns on Low Power Mode (words change, red
-  to yellow, gone after 2.2 s). "Full Battery" follows the Charging alert, since the iPhone has none
-  for a full battery. The app shows both as boxes under the notch (336 x 120 and 306 x 108) with a
-  line of advice, says "Battery Low", and has no click. The static alert boards still show the box.
-  Open: whether Isla may switch Low Power Mode without an admin password; if not, the click opens
-  Battery settings.
+- The two Play boards on page 4 (`b_play.py`) run the battery alerts in motion. The layout is the
+  static boards' (the box under the notch); the motion follows the iPhone's island and Apple's Live
+  Activities guidance: the extending transition with a small overshoot, words coming into focus,
+  two red rings leaving the battery on Battery Low (the iOS 26 radar pulse), the level running up
+  once on Full Battery, nothing animating past 2 s. A click on Battery Low turns on Low Power Mode
+  (red to yellow, "Low Power Mode is on.", gone after 2.2 s). The app has a critically damped
+  spring, a level that blinks once a second, and no click. Timings are matched from descriptions,
+  not measured from a recording. Open: whether Isla may switch Low Power Mode without an admin
+  password; if not, the click opens Battery settings.
 - Update ready: Install is solid in the accent; the app tints it at 0.22 like Later.
 - Welcome: three gestures at 13 pt and a 32 pt Get Started; shortcuts and the privacy line move to
   Settings.
