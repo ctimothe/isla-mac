@@ -881,6 +881,11 @@ these are what ship.
   waits `Theme.closeShapeDelay` (0.03 s). Content inside a surface keeps
   critically damped curves (`Theme.criticallyDampedSprings`): `paneIn`,
   `paneOut`, `swapOut` (0.08 s), `swapIn` (0.20 s after it), `contentAnimation`.
+  Content replaced inside a shape that stays (a header's title on a page
+  change, the gear and the close, a song's title and artist for the next
+  song's) is replaced with a blur, not cross-faded (`ContentSwap`, Apple's
+  default for Live Activities): the old blurs out over 0.14 s, the new comes
+  into focus from 6 pt over 0.22 s, 0.16 s late. Reduce Motion: a fade.
 - **The pop-up and the new-track alert**: `Theme.hudSpring` (0.3 / 1.0).
 - **Lyrics**: lines scroll on `Theme.lyricScroll` (0.42 / 0.86, the one
   overshoot inside content: a song carries momentum); the caption turns on

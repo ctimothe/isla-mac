@@ -132,6 +132,21 @@ final class MotionValuesTests: XCTestCase {
                        "the pill's content is a compact activity's")
     }
 
+    /// Content replaced inside a shape that stays is replaced with a blur, as
+    /// the canvas's motion sheet draws it: out quickly, in from 6 pt once the
+    /// shape is most of the way, 0.16 s late (spec §19.3).
+    func testContentReplacedInsideAShapeBlursOutThenIn() {
+        XCTAssertEqual(ContentSwap.gone(reduceMotion: false),
+                       IslandArrival(opacity: 0, blur: 6, scale: CGSize(width: 1, height: 1), anchor: .center),
+                       "nothing stretches: no scale, only focus and opacity")
+        XCTAssertEqual(ContentSwap.inDelay, 0.16)
+        XCTAssertLessThan(ContentSwap.outDuration, ContentSwap.inDelay,
+                          "the old content is gone before the new starts, so two are never legible at once")
+        XCTAssertLessThanOrEqual(ContentSwap.inDelay + ContentSwap.inDuration, 0.5,
+                                 "in by the time the outline's spring has settled")
+        XCTAssertEqual(ContentSwap.gone(reduceMotion: true).blur, 0, "Reduce Motion: a plain fade")
+    }
+
     /// Reduce Motion still means no spring at all, which no damping value fixes.
     func testReduceMotionReplacesTheSpringEntirely() {
         let reduced = String(describing: Theme.open(reduceMotion: true))

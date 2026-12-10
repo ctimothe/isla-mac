@@ -365,7 +365,7 @@ extension NotchContentView {
                     .placedAt(SurfaceHeaderLayout.title(
                         bodyWidth: size.width, notchWidth: notch.width, notchHeight: notch.height
                     ))
-                    .transition(.opacity)
+                    .transition(Theme.contentSwap(reduceMotion: reduceMotion))
             }
         case .player, .stage:
             // Which app the sound comes from — Spotify, Music, Telegram, a
@@ -376,12 +376,12 @@ extension NotchContentView {
             let room = SurfaceHeaderLayout.title(bodyWidth: size.width, notchWidth: notch.width, notchHeight: notch.height)
             SurfaceHeaderTitle(glyph: source.glyph, title: source.title, showsName: source.showsName(room: room.width))
                 .placedAt(room)
-                .transition(.opacity)
+                .transition(Theme.contentSwap(reduceMotion: reduceMotion))
         case .tray:
             let count = vm.shelf.items.count
             HeaderGlyphView(glyph: .symbol("tray.full.fill"))
                 .placedAt(SurfaceHeaderLayout.trayGlyph(notchHeight: notch.height))
-                .transition(.opacity)
+                .transition(Theme.contentSwap(reduceMotion: reduceMotion))
             if ShelfHeader.showsCount(itemCount: count) {
                 Text(count, format: .number)
                     .font(.system(size: ShelfLayout.headerCountSize, weight: .semibold).monospacedDigit())
@@ -392,7 +392,7 @@ extension NotchContentView {
                         bodyWidth: size.width, notchWidth: notch.width, notchHeight: notch.height
                     ))
                     .accessibilityLabel(ShelfHeader.countText(count))
-                    .transition(.opacity)
+                    .transition(Theme.contentSwap(reduceMotion: reduceMotion))
             }
         case .drop, .welcome:
             EmptyView()
@@ -408,7 +408,7 @@ extension NotchContentView {
                 let width = ShelfRemoveAllButton.width()
                 ShelfRemoveAllButton { vm.askToRemoveAll() }
                     .placedAt(SurfaceHeaderLayout.removeAll(bodyWidth: size.width, width: width, notchHeight: notch.height))
-                    .transition(.opacity)
+                    .transition(Theme.contentSwap(reduceMotion: reduceMotion))
             }
             gearButton.placedAt(gear)
         case .translate:
@@ -417,7 +417,7 @@ extension NotchContentView {
                     symbol: "clock.arrow.circlepath", label: localized("History"), isOn: vm.translateShowsHistory
                 ) { vm.translateShowsHistory.toggle() }
                 .placedAt(SurfaceHeaderLayout.history(bodyWidth: size.width, notchHeight: notch.height))
-                .transition(.opacity)
+                .transition(Theme.contentSwap(reduceMotion: reduceMotion))
             }
             gearButton.placedAt(gear)
         case .player, .stage, .clipboard, .settings:
@@ -436,7 +436,7 @@ extension NotchContentView {
         return HeaderToolButton(symbol: gear.symbol, label: gear.label, badge: gear.badge) {
             withAnimation(Theme.island(reduceMotion: reduceMotion)) { vm.pressGear() }
         }
-        .transition(.opacity)
+        .transition(Theme.contentSwap(reduceMotion: reduceMotion))
     }
 
     /// - Parameter morph: the namespace the cover and the equalizer travel in,

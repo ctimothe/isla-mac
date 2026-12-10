@@ -14,10 +14,10 @@ extension View {
                                    animation: Theme.trackSwap(reduceMotion: reduceMotion)))
     }
 
-    /// The same swap for words: a crossfade, in the same transaction as the
-    /// cover's.
+    /// The same swap for words, replaced with a blur (`ContentSwap`) rather
+    /// than cross-faded, so two titles are never legible over each other.
     func trackSwapText(_ key: String?, reduceMotion: Bool) -> some View {
-        modifier(TrackSwapModifier(key: key, transition: .opacity,
+        modifier(TrackSwapModifier(key: key, transition: Theme.contentSwap(reduceMotion: reduceMotion),
                                    animation: Theme.trackSwap(reduceMotion: reduceMotion)))
     }
 }
