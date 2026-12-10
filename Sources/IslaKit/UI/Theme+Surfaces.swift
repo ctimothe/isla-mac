@@ -120,8 +120,9 @@ extension Theme {
     /// The sung line's sweep: the part sung at 0.82, the rest at 0.45.
     static let playerSungOpacity: Double = 0.82
     static let playerUnsungOpacity: Double = 0.45
-    /// The times either side of the bar: SF Pro Rounded 11 medium at 0.40.
-    static let playerTimeOpacity: Double = 0.40
+    /// The times either side of the bar: SF Pro Rounded 11 medium at 0.55 (it
+    /// was 0.40: small text never goes under 0.50).
+    static let playerTimeOpacity: Double = 0.55
     /// The progress bar's track and fill.
     static let playerTrackOpacity: Double = 0.15
     static let playerFillOpacity: Double = 0.50

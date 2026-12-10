@@ -272,6 +272,9 @@ a three-step scale (design canvas, 2026-12-10): **Small** 306 × 108 at radii
 18 / 36 (Headphones, Full Battery, Timer Done), **Medium** 336 × 120 at
 24 / 36 (the live controls of §5.4, Battery Low) and **Large** 336 × 158 at
 24 / 36 (Update ready). The volume pop-up and the new track keep their own.
+Small text on the island and in the player never goes under 0.50 opacity:
+the labels ("Connected", "Done", the player's elapsed and remaining times) and
+the alerts' lines are 0.55.
 
 - **Battery Low** fires on battery once as the charge falls through 20 % and
   once through 10 %; plugging in resets both (`BatteryAlerts`). It takes the

@@ -33,6 +33,9 @@ enum LiveActivityLayout {
     static let controlsShape = ExpandedAlertShape.batteryLow
     /// Timer Done, the Full Battery card's size.
     static let doneShape = ExpandedAlertShape.batteryFull
+    /// Timer Done's "Done", 11 medium at 0.55 (it was 0.45: small text never
+    /// goes under 0.50), the weight the battery alerts' line has.
+    static let doneLabelOpacity: Double = 0.55
 
     static func bodySize(_ live: LiveActivity, expanded: Bool, notchSize: CGSize, bodyWidth: CGFloat) -> CGSize {
         if expanded, live.hasControls { return controlsShape.bodySize(notchSize: notchSize, bodyWidth: bodyWidth) }
@@ -421,7 +424,7 @@ struct TimerDoneView: View {
                     .foregroundStyle(Color.white.opacity(0.86))
                 Text(localized("Done"))
                     .islandFont(11, weight: .medium)
-                    .foregroundStyle(Color.white.opacity(0.45))
+                    .foregroundStyle(Color.white.opacity(LiveActivityLayout.doneLabelOpacity))
             }
             Spacer(minLength: 8)
             Text(IslandTimerCenter.format(duration, roundingUp: true))

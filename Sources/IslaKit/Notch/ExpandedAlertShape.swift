@@ -111,9 +111,10 @@ enum HeadphonesAlertLayout {
     /// "Connected" and the name both start at x 102.4.
     static var textLeading: CGFloat { shape.x(102.4) }
 
-    /// "Connected", 13 medium, white 0.40, baseline 60.5.
+    /// "Connected", 13 medium, white 0.55 (it was 0.40: small text never goes
+    /// under 0.50), baseline 60.5.
     static let connectedSize: CGFloat = 13
-    static let connectedOpacity: Double = 0.40
+    static let connectedOpacity: Double = 0.55
     static func connectedBaseline(notchHeight: CGFloat) -> CGFloat { shape.y(60.5, notchHeight: notchHeight) }
 
     /// The name, 15 regular, white 0.82, baseline 81.5.

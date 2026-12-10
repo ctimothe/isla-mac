@@ -199,7 +199,7 @@ final class ExpandedAlertLayoutTests: XCTestCase {
         }
         XCTAssertEqual(HeadphonesAlertLayout.glyphOpacity, 0.85)
         XCTAssertEqual(HeadphonesAlertLayout.connectedSize, 13)
-        XCTAssertEqual(HeadphonesAlertLayout.connectedOpacity, 0.40)
+        XCTAssertEqual(HeadphonesAlertLayout.connectedOpacity, 0.55)
         XCTAssertEqual(HeadphonesAlertLayout.nameSize, 15)
         XCTAssertEqual(HeadphonesAlertLayout.nameOpacity, 0.82)
     }
