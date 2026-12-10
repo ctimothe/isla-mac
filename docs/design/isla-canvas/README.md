@@ -2,10 +2,10 @@
 
 The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796903131-207f` on 2026-12-10, and the
+looks; this folder is its backup, taken from version `1796905783-8934` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
-- `project/canvas.json`: the index, 108 boards on 8 pages (Cover, Tokens, Components, Island, Panel,
+- `project/canvas.json`: the index, 110 boards on 8 pages (Cover, Tokens, Components, Island, Panel,
   Lock screen, Before and after, Motion), their positions and titles. Island and Panel hold every
   state of every surface, one row per page of the panel, then the six Settings sections with their
   whole forms. Before and after pairs each board the design target changed with release 0.5.0's,
@@ -52,6 +52,16 @@ Since 2026-12-10 the canvas shows the design target, and these boards differ fro
 Each one says so in its caption ("Design target, ahead of release 0.5.0"). Delete a line here when
 its change ships.
 
+- Charger connected follows Apple's own Charging island, measured from a full-size iPhone screenshot
+  (`../research/apple-island-battery-alert-motion.md`, "The Charging island"): "Charging" 15 medium in
+  white (the app: 14 regular at 0.88); the level 15 semibold in 85 255 171 (14 regular in 48 209 88);
+  a battery 33 x 17.33 at radius 6.33 with a 2 x 6.33 cap 1.67 away, the level 95 254 150 to
+  99 254 64 and the rest 61 106 77 (28 x 16 at radius 6, cap 2 x 6 at 1.5, the tint and the tint at
+  0.30); the bolt as tall as the body with a 1.73 pt cut, as the status bar draws it (white at 10 on
+  black at 12). Apple's island draws no bolt, and the bolt's drawing stays Hugeicons' flash. The
+  wings grow from 90 to 100 (`compactChargingExtension` 180 to 200), because "100%" at these sizes
+  needs 94 pt of the right wing; that number is derived here and wants a look on hardware. The
+  levels for red at 20% or below and for the white, holding battery are not measured from Apple.
 - Expanded shapes follow a three-step scale: Small 306 x 108 at 18 / 36 (Headphones, Full Battery,
   Timer done), Medium 336 x 120 at 24 / 36 (controls, Battery Low), Large 336 x 158 at 24 / 36
   (Update ready). The app has 305.5 x 108, 370.3 x 95, 325.4 x 113, 335.4 x 120 and 335.4 x 158.
@@ -100,6 +110,13 @@ its change ships.
 - Welcome in Russian: each of the three lines may wrap to two.
 - The lock card has three styles; Tinted is gone. The Standard card shows the next lyric line under
   the sung one.
+
+## Corrected on 2026-12-10
+
+The compact boards (Music, Shelf, Charging, the bubble, the cover's hero, the two Play boards that
+start compact) drew the wings' contents 8.67 pt too far in: `CompactIslandLayout` measures from the
+shape's edge, shoulders included, and the generator had added the shoulder a second time. The cover
+now sits 17.3 from the shape's edge, 8.63 from the island's visible edge, as the app draws it.
 
 ## Not drawn yet
 

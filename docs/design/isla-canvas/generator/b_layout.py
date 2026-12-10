@@ -33,6 +33,7 @@ def place(page, rows, x0=0, y0=0, gap=120, col=None, interactive=False):
 if not any(p['id'] == 'motion' for p in c['pages']): c['pages'].append({'id': 'motion', 'name': '8 · Motion'})
 
 # 4 · Island: the rows above the alerts keep their places; alerts and the battery get a row each
+place('island', [['IslandResting', 'IslandMusic', 'IslandShelf', 'IslandCharging']], y0=0, col=720)
 ALERT_Y = 1410
 y = place('island', [
     ['AlertUpdate', 'AlertUpdateDownloading', 'AlertUpdateInstalling', 'AlertUpdateRu', 'AlertNewTrack'],

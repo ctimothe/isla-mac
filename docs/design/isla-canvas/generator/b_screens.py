@@ -19,19 +19,30 @@ c = []
 c.append(board('IslandResting.dc.html', 'Resting in the notch', 640, 150, NOTCH, 38, 0, 12.67, '',
   'Nothing playing, nothing held: the island is the notch. Its bottom corners are 12.67, larger than the hardware\'s, so the curve stays inside the cutout.'))
 cw = NOTCH + 70 + 2*8.67
-inner = ab(8.67+17.3, 8, 22, 22, cover_well(22, 5, 13)) + ab(cw-8.67-19.3-18, 10, 18, 18, eq())
+inner = ab(17.3, 8, 22, 22, cover_well(22, 5, 13)) + ab(cw-19.3-18, 10, 18, 18, eq())
 INNER_COMPACT_MUSIC, COMPACT_MUSIC_W = inner, cw
 c.append(board('IslandMusic.dc.html', 'Music, compact', 640, 150, cw, 38, 8.67, 12.67, inner,
   'A track plays: the cover (22 at radius 5) in the left wing, the equalizer in the right. The notch plus 70, split between the wings.'))
 sw = NOTCH + 75 + 2*8.67
-inner = ab(8.67+17.3, 9, 26, 20, G('trayFullFilled', 20), 'display: flex; align-items: center; justify-content: center') + T(sw-8.67-18.3-10, 25, 16, '3', 600)
+inner = ab(17.3, 9, 26, 20, G('trayFullFilled', 20), 'display: flex; align-items: center; justify-content: center') + T(sw-18.3-10, 25, 16, '3', 600)
 c.append(board('IslandShelf.dc.html', 'Shelf, compact', 640, 150, sw, 38, 8.67, 12.67, inner,
   'The Shelf holds files and nothing plays: the tray in the left wing, the count, 16, in the right. The notch plus 75.'))
-chw = NOTCH + 180 + 2*8.67
-inner = T(8.67+18.5, 24, 14, 'Charging', 500, .88) + ab(chw-8.67-19.3-31.5, 11, 31.5, 16, battery(.8, bolt=True)) + \
-  ab(chw-8.67-19.3-31.5-6-40, 24-0.86*14, 40, 14, '80%', 'font-size: 14px; line-height: 1; font-weight: 500; color: #30D158; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')
+CH_EXT = 200   # Apple's sizes need 94 pt of the right wing at 100%, so the wings grow from 90 to 100
+chw = NOTCH + CH_EXT + 2*8.67
+bx = chw - 19.3 - APPLE_BATTERY_W
+inner = T(18.5, 24.3, 15, 'Charging', 500, 1) + ab(bx, (38-17.33)/2, APPLE_BATTERY_W, 17.33, apple_battery()) + \
+  ab(bx-6-44, 24.3-0.86*15, 44, 15, '24%', f'font-size: 15px; line-height: 1; font-weight: 600; letter-spacing: {trk(15)}px; color: {APPLE_CHARGE["text"]}; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')
 c.append(board('IslandCharging.dc.html', 'Charger connected', 640, 150, chw, 38, 8.67, 12.67, inner,
-  '"Charging" at 14, 0.88 in the left wing. Right: the level and the battery in charging green (48 209 88), track at 0.30. While charging, the bolt lies over the body: white 10 on black 12. The notch plus 180.'))
+  'Apple\'s own Charging island, measured at 3× from an iPhone screenshot, on Isla\'s notch. "Charging" 15 medium, white, from 18.5. The level 15 semibold in 85 255 171, then 6 pt, then the battery: 33 × 17.33 at radius 6.33, the level 95 254 150 to 99 254 64, the rest and the 2 × 6.33 cap in 61 106 77, ending 19.3 from the right. The bolt is the status bar\'s, as tall as the body and cut out by 1.73; Apple\'s island draws none. The notch plus 200. Design target, ahead of release 0.5.0.'))
+# The same activity as release 0.5.0 draws it (ChargingActivityView, IslandBattery, BatteryBolt), for "Before and after".
+import build as _build, os as _os
+_out = _build.OUT; _build.OUT = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'before') + '/'
+chw0 = NOTCH + 180 + 2*8.67
+inner0 = T(18.5, 24, 14, 'Charging', 400, .88) + ab(chw0-19.3-31.5, 11, 31.5, 16, battery(.24, bolt=True)) + \
+  ab(chw0-19.3-31.5-6-40, 24-0.86*14, 40, 14, '24%', 'font-size: 14px; line-height: 1; font-weight: 400; color: #30D158; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')
+board('IslandCharging.dc.html', 'Charger connected', 640, 150, chw0, 38, 8.67, 12.67, inner0,
+  'Release 0.5.0: "Charging" 14 regular at 0.88 from 18.5; the level 14 regular in the charging green (48 209 88); a battery 28 × 16 at radius 6 with a 2 × 6 cap, its track the green at 0.30; the bolt white at 10 on black at 12. The notch plus 180.')
+_build.OUT = _out
 vw, vh = 245.4, 103
 inner = T(34, 58, 15, 'Volume', 500, .90) + ab(35.5, 72.5, 22, 16, G('audioOutput', 18), 'display: flex; align-items: center; justify-content: center') + \
   ab(69.5, 76.5, 107, 8, '', f'border-radius: 4px; background: {W(.18)}; overflow: hidden') + ab(69.5, 76.5, 107*.62, 8, '', f'border-radius: 4px; background: {W(.92)}') + \
@@ -44,7 +55,7 @@ c.append(board('IslandHeadphones.dc.html', 'Headphones connected', 640, 193, hw,
   'Headphones connect: the device glyph at 0.85, "Connected" 13 at 0.55 and the name 15 at 0.82, on the Small shape, 306 × 108 at 18 / 36. Design target, ahead of release 0.5.0. The app draws 370.3 × 95 at 20 / 38 with the label at 0.40.'))
 # bubble: music island plus a second live activity waiting
 bw_ = 58
-inner = ab(8.67+17.3, 8, 22, 22, cover_well(22, 5, 13)) + ab(cw-8.67-19.3-18, 10, 18, 18, eq())
+inner = ab(17.3, 8, 22, 22, cover_well(22, 5, 13)) + ab(cw-19.3-18, 10, 18, 18, eq())
 x0 = (640 - cw)/2
 bub = f'''<div style="position: absolute; left: {x0+cw+16-8.67:.2f}px; top: 0">{island(bw_+2*8.67, 38, 8.67, 14, label="bubble")}<div style="position: absolute; left: 8.67px; top: 0; width: {bw_}px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 5px">{G("timer", 16)}<span style="font-size: 13px; font-weight: 600">4</span></div></div>'''
 d = desk(640, 150, cw, 38, 8.67, 12.67, inner, 'Music with a bubble'); body = d[:-6] + bub + '</div>'

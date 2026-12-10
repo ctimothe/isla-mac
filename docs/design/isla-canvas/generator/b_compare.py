@@ -12,6 +12,7 @@ PAIRS = [  # (before file, after file, name)
  ('PanelClipboardEmpty', 'PanelClipboardEmpty', 'Clipboard, empty'), ('PanelLyricsEditor', 'PanelLyricsEditor', 'Lyrics editor'),
  ('PanelSettings', 'PanelSettings', 'Settings'), ('LockCard', 'LockCard', 'Lock card, Standard'),
  ('LockCardTinted', 'LockCardAutomatic', 'Lock card: Tinted folds into Automatic'),
+ ('IslandCharging', 'IslandCharging', 'Charger connected'),
 ]
 def size(path):
     w, h = re.search(r'width: (\d+)px; min-height: (\d+)px', open(path).read()).groups()

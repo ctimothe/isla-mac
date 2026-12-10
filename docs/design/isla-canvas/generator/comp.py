@@ -1,4 +1,5 @@
 from build import *
+from glyphs import H
 W = lambda o: f'rgba(255,255,255,{o})'
 def ab(x, y, w, h, inner='', style=''):
     return f'<div style="position: absolute; left: {x:.2f}px; top: {y:.2f}px; width: {w:.2f}px; height: {h:.2f}px; {style}">{inner}</div>'
@@ -32,6 +33,27 @@ def battery(level=.8, color='#30D158', bolt=False):
         mark = ('<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">' + G('bolt', 14.5, '#000') + '</div>'
                 '<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">' + G('bolt', 12, '#fff') + '</div>')
     return f'<div style="display: flex; align-items: center; gap: 1.5px"><div style="width: 28px; height: 16px; border-radius: 6px; background: {track}; overflow: hidden; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: {level*100}%; background: {color}"></div>{mark}</div><div style="width: 2px; height: 6px; border-radius: 1.5px; background: {track}"></div></div>'
+# Apple's own Charging island, measured at 3x from an iPhone screenshot (research/apple-island-battery-alert-motion.md,
+# "The Charging island"): the label SF 15 medium in white, the level SF 15 semibold in 85 255 171, 6 pt, then this battery.
+# Body 33 x 17.33 at radius 6.33; the level runs 95 254 150 to 99 254 64 left to right (9 pt wide at 24%); the rest of the
+# body and the cap, 2 x 6.33 at radius 1 and 1.67 away, are 61 106 77. Apple's island draws no bolt. The bolt here is the
+# status bar's, measured on the same phone: as tall as the body, centred on it, cut out of the battery by a tenth of the
+# body's height (1.73 pt here). Its drawing is Hugeicons' flash, as every Isla glyph is; Apple's own bolt is narrower.
+APPLE_CHARGE = {'text': 'rgb(85,255,171)', 'level': 'linear-gradient(90deg, rgb(95,254,150), rgb(99,254,64))', 'track': 'rgb(61,106,77)'}
+APPLE_BATTERY_W = 33 + 1.67 + 2
+def apple_battery(level_w=9.0, bolt=True, cut='#000'):
+    bw, bh = 33, 17.33
+    mark = ''
+    if bolt:
+        d = H['flash'][0][1]
+        size = bh / 20.1 * 24          # the flash's ink is 20.1 of its 24 units tall
+        sw = 2 * 1.73 / (size / 24)    # the cut, in the drawing's units
+        mark = (f'<svg width="{size:.2f}" height="{size:.2f}" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; left: {(bw-size)/2:.2f}px; top: {(bh-size)/2:.2f}px; overflow: visible">'
+                f'<path d="{d}" fill="{cut}" stroke="{cut}" stroke-width="{sw:.2f}" stroke-linejoin="round"/><path d="{d}" fill="#fff"/></svg>')
+    return (f'<div style="position: relative; display: flex; align-items: center; gap: 1.67px; height: {bh}px">'
+            f'<div style="position: relative; width: {bw}px; height: {bh}px; border-radius: 6.33px; background: {APPLE_CHARGE["track"]}; overflow: hidden">'
+            f'<div style="position: absolute; left: 0; top: 0; bottom: 0; width: {level_w}px; background: {APPLE_CHARGE["level"]}"></div></div>'
+            f'<div style="width: 2px; height: 6.33px; border-radius: 1px; background: {APPLE_CHARGE["track"]}"></div>{mark}</div>')
 def tile(name, info, glyph='documentText', selected=False):
     sel = f'background: {W(.15)};' if selected else ''
     return f'''<div style="position: relative; width: 80px; height: 94px; border-radius: 16px; {sel}">

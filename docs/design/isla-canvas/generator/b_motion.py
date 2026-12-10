@@ -95,7 +95,7 @@ def eq_live(side=18):
     return f'<div style="width: {side}px; height: {side}px; display: flex; align-items: center; justify-content: space-between">' + ''.join(
         f'<span class="eqb" style="width: 2.2px; height: {h}px; border-radius: 1.1px; background: rgba(255,255,255,0.9); animation-delay: {-0.13*i:.2f}s"></span>' for i, h in enumerate(hs)) + '</div>'
 cw = S.COMPACT_MUSIC_W
-def compact_inner(c): return ab(8.67+17.3, 8, 22, 22, cover(22, 5, *c)) + ab(cw-8.67-19.3-18, 10, 18, 18, eq_live())
+def compact_inner(c): return ab(17.3, 8, 22, 22, cover(22, 5, *c)) + ab(cw-19.3-18, 10, 18, 18, eq_live())
 vw, vh = 245.4, 103
 def peek_inner(title, artist, c): return T(34, 58, 15, title, 500, .90) + ab(34, 70.5, 20, 20, cover(20, 5, *c)) + T(64, 85, 13, artist, 500, .55) + ab(vw-34.5-18, 80.5-9, 18, 18, eq_live())
 st = {'idle': (185, 38, 0.01, 12.67), 'a': (255, 38, 8.67, 12.67), 'peek': (208, 103, 18.67, 22.67), 'b': (255, 38, 8.67, 12.67)}

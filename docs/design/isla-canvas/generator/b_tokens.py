@@ -28,8 +28,8 @@ cw = 185 + 70 + 2*8.67
 hero = f'''<div style="position: relative; height: 170px; border-radius: 18px; overflow: hidden; {wallpaper()}">
 <div style="position: absolute; left: 0; right: 0; top: 0; height: 38px; background: rgba(0,0,0,0.18)"></div>
 <div style="position: absolute; left: calc(50% - {cw/2:.2f}px); top: 0">{island(cw, 38, 8.67, 12.67, label="Isla, compact music island")}
-<div style="position: absolute; left: {8.67+17.3:.2f}px; top: 8px; width: 22px; height: 22px; border-radius: 5px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center">{G("music", 14, op=0.3)}</div>
-<div style="position: absolute; right: {8.67+19.3:.2f}px; top: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: space-between">{''.join(f'<div style="width: 2.2px; height: {h}px; border-radius: 1.1px; background: #fff"></div>' for h in (6,12,16,9,14,7))}</div>
+<div style="position: absolute; left: {17.3:.2f}px; top: 8px; width: 22px; height: 22px; border-radius: 5px; background: rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: center">{G("music", 14, op=0.3)}</div>
+<div style="position: absolute; right: {19.3:.2f}px; top: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: space-between">{''.join(f'<div style="width: 2.2px; height: {h}px; border-radius: 1.1px; background: #fff"></div>' for h in (6,12,16,9,14,7))}</div>
 </div></div>'''
 body = f'''<div style="padding: 56px 64px; display: flex; flex-direction: column; gap: 32px">
 <div style="display: flex; gap: 48px; align-items: flex-start">

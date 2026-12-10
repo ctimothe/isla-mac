@@ -136,7 +136,7 @@
       "x": 2160,
       "y": 0,
       "w": 640,
-      "h": 220,
+      "h": 271,
       "page": "island",
       "title": "Charger connected"
     },
@@ -912,6 +912,22 @@
       "h": 433,
       "page": "compare",
       "title": "After · Lock card: Tinted folds into Automatic"
+    },
+    "BeforeIslandCharging.dc.html": {
+      "x": 0,
+      "y": 7137,
+      "w": 640,
+      "h": 237,
+      "page": "compare",
+      "title": "Before (0.5.0) · Charger connected"
+    },
+    "AfterIslandCharging.dc.html": {
+      "x": 840,
+      "y": 7137,
+      "w": 640,
+      "h": 271,
+      "page": "compare",
+      "title": "After · Charger connected"
     }
   },
   "order": [
@@ -1022,7 +1038,9 @@
     "BeforeLockCard.dc.html",
     "AfterLockCard.dc.html",
     "BeforeLockCardTinted.dc.html",
-    "AfterLockCardAutomatic.dc.html"
+    "AfterLockCardAutomatic.dc.html",
+    "BeforeIslandCharging.dc.html",
+    "AfterIslandCharging.dc.html"
   ],
   "notes": {},
   "designSystems": []
