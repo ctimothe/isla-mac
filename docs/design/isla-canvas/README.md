@@ -2,7 +2,7 @@
 
 The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796905783-8934` on 2026-12-10, and the
+looks; this folder is its backup, taken from version `1796929652-04b3` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
 - `project/canvas.json`: the index, 110 boards on 8 pages (Cover, Tokens, Components, Island, Panel,
@@ -81,8 +81,9 @@ its change ships.
   island.
 - A click on Battery Low turns Low Power Mode on (owner's decision, 2026-12-10: administrator
   approval once). New: the row "Low Power Mode from the Alert" in Settings › General, off by
-  default; switching it on asks macOS for an administrator once (a small privileged helper, or a
-  sudoers rule for `pmset -a lowpowermode`); until it is approved, and whenever the helper fails,
+  default; switching it on asks macOS for an administrator once, which installs a one-line sudoers
+  rule for `/usr/bin/pmset -a lowpowermode 1` (owner's choice, 2026-12-10, over a privileged
+  helper); switching it off removes the rule; until it is approved, and whenever the rule fails,
   the click opens System Settings › Battery. Boards: Battery low, Battery low before approval,
   Battery low with Low Power Mode on, Approving Low Power Mode. It is a system-wide setting, so it
   belongs in spec §17 and the README's Privacy table when built.
