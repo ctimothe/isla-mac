@@ -357,38 +357,35 @@ struct ClipboardPane: View {
     // MARK: - Denied (§9.4)
 
     /// Paste from Other Apps set to Don't Allow (J-001), as an inline alert
-    /// above the list: the warning orange at 0.12 with a 0.35 ring, the raised
-    /// hand, the sentence and the way to fix it. The failure belongs to this
-    /// surface and to nothing else; Settings carries no second banner for it.
+    /// under the search row: the warning orange at 0.14, the raised hand, the
+    /// sentence and the way to fix it, drawn as `PanelClipboardBlocked`. The
+    /// failure belongs to this surface and to nothing else; Settings carries
+    /// no second banner for it.
     private var deniedAlert: some View {
         let frame = CGRect(
-            x: ClipboardLayout.listOrigin.x, y: ClipboardLayout.listOrigin.y,
+            x: ClipboardLayout.listOrigin.x, y: ClipboardLayout.alertTop,
             width: ClipboardLayout.rowWidth(bodyWidth: bodyWidth), height: ClipboardLayout.alertHeight
         )
-        return HStack(spacing: 10) {
-            GlyphImage(.hand, pointSize: 14)
+        return HStack(spacing: 8) {
+            GlyphImage(.hand, pointSize: ClipboardLayout.alertMarkSize)
                 .foregroundStyle(Theme.warning)
-                .frame(width: 20)
                 .accessibilityHidden(true)
             Text(localized("macOS is not letting Isla read what you copy, so nothing new is kept."))
-                .islandFont(.body, weight: .regular)
-                .foregroundStyle(.white)
+                .islandFont(12, weight: .medium)
+                .foregroundStyle(.white.opacity(ClipboardLayout.alertTextOpacity))
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
             Button(localized("Open Privacy Settings")) { Self.openPrivacySettings() }
-                .buttonStyle(ToolbarPushButtonStyle())
+                .buttonStyle(OfferButtonStyle(horizontalPadding: 12, fixedHeight: ClipboardLayout.alertButtonHeight))
                 .fixedSize()
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 10)
+        .padding(.trailing, 6)
         .frame(width: frame.width, height: frame.height)
         .background(
             RoundedRectangle(cornerRadius: ClipboardLayout.alertRadius, style: .continuous)
                 .fill(Theme.warning.opacity(ClipboardLayout.alertFillOpacity))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: ClipboardLayout.alertRadius, style: .continuous)
-                .strokeBorder(Theme.warning.opacity(ClipboardLayout.alertRingOpacity), lineWidth: 0.5)
         )
         .offset(x: frame.minX, y: frame.minY)
     }

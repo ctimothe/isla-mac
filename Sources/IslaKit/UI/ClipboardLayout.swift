@@ -100,7 +100,7 @@ enum ClipboardLayout {
     /// denied-access alert above it the list starts below the alert, and while
     /// Clear History is being asked the question's bar takes the foot.
     static func viewport(bodyWidth: CGFloat, showsAlert: Bool = false, confirming: Bool = false) -> CGRect {
-        let top = listOrigin.y + (showsAlert ? alertHeight + alertGap : 0)
+        let top = showsAlert ? alertTop + alertHeight + alertGap : listOrigin.y
         let bottom = confirming ? confirmBar(bodyWidth: bodyWidth).minY : contentHeight - bottomInset
         return CGRect(x: listOrigin.x, y: top, width: rowWidth(bodyWidth: bodyWidth), height: max(0, bottom - top))
     }
@@ -121,12 +121,18 @@ enum ClipboardLayout {
 
     // MARK: - Denied (§9.4)
 
-    /// The inline alert: `bw − 32` × 44 at the list's origin, radius 9, the list 8 below it.
-    static let alertHeight: CGFloat = 44
+    /// The inline alert (`PanelClipboardBlocked`): `bw − 32` × 40 from body y
+    /// 82, just under the search row, radius 9, the list 8 below it. Warning
+    /// orange at 0.14 with no ring, the 16 pt mark, the sentence at 12 medium
+    /// and the pill 24 tall.
+    static let alertTop: CGFloat = 82 - SurfaceLayout.referenceNotchHeight
+    static let alertHeight: CGFloat = 40
     static let alertGap: CGFloat = 8
     static let alertRadius: CGFloat = 9
-    static let alertFillOpacity: Double = 0.12
-    static let alertRingOpacity: Double = 0.35
+    static let alertFillOpacity: Double = 0.14
+    static let alertTextOpacity: Double = 0.9
+    static let alertMarkSize: CGFloat = 16
+    static let alertButtonHeight: CGFloat = 24
 
     // MARK: - The Images grid (§9.2)
 

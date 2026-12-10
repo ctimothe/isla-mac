@@ -690,8 +690,10 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   the pasteboard there.
 - **Paste from Other Apps.** Isla follows macOS's per-app pasteboard privacy:
   under Ask it reads once per copy and never twice; under Don't Allow the page
-  says so and offers Open Privacy Settings: as a bar over the list when
-  entries were kept before the refusal, and as the empty page when none were.
+  says so and offers Open Privacy Settings: as a bar under the search row when
+  entries were kept before the refusal (40 tall from body y 82, warning orange
+  at 0.14 with no ring, the raised hand at 16, the sentence at 12 medium, a
+  24 pt pill; the list starts 8 below it), and as the empty page when none were.
 - The page (with entries; with none it is the empty page, §6): a search field and a kind filter (All, Text, Links, Images), rows
   with their age or "Pinned", and row menus (Pin, Paste, Paste as Plain Text,
   Translate, Clear Everything…). A row click copies and shows "Copied"; only
