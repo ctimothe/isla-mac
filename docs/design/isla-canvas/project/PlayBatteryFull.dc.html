@@ -12,69 +12,68 @@
 body{margin:0}
 a{color:#8AB4FF}a:hover{color:#B5D0FF}
 
-.desk{position:relative;width:640px;height:230px;overflow:hidden;background:linear-gradient(180deg,#F2745A 0%,#3F8F5B 55%,#6F7BE8 100%)}
+.desk{position:relative;width:640px;height:150px;overflow:hidden;background:linear-gradient(180deg,#F2745A 0%,#3F8F5B 55%,#6F7BE8 100%)}
 .bar{position:absolute;left:0;right:0;top:0;height:38px;background:rgba(0,0,0,0.22)}
 .isl{--t:48,209,88;position:absolute;top:0;left:50%;width:185px;height:38px;margin-left:-92.5px;background:#000;border-radius:0 0 12.67px 12.67px;cursor:pointer;
-  transition:width .55s cubic-bezier(0.22, 1, 0.36, 1),height .55s cubic-bezier(0.22, 1, 0.36, 1),margin-left .55s cubic-bezier(0.22, 1, 0.36, 1),border-radius .55s cubic-bezier(0.22, 1, 0.36, 1),filter .4s}
-.isl.open{width:270px;height:108px;margin-left:-135.0px;border-radius:0 0 36px 36px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.22))}
+  transition:width .5s cubic-bezier(0.3, 1.3, 0.5, 1),margin-left .5s cubic-bezier(0.3, 1.3, 0.5, 1)}
+.isl.open{width:365px;margin-left:-182.5px}
 .isl.lpm{--t:255,214,10}
-.sh{position:absolute;top:0;width:18px;height:18px;opacity:0;transition:opacity .3s}
-.sh.l{left:-18px;background:radial-gradient(circle at 0 100%,transparent 17.5px,#000 18px)}
-.sh.r{right:-18px;background:radial-gradient(circle at 100% 100%,transparent 17.5px,#000 18px)}
-.open .sh{opacity:1}
+.isl:active{transform:scale(.985);transform-origin:50% 0}
+.sh{position:absolute;top:0;width:8.67px;height:8.67px}
+.sh.l{left:-8.67px;background:radial-gradient(circle at 0 100%,transparent 8.17px,#000 8.67px)}
+.sh.r{right:-8.67px;background:radial-gradient(circle at 100% 100%,transparent 8.17px,#000 8.67px)}
 .clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
-.content{position:absolute;left:0;top:0;width:270px;height:108px;opacity:0;filter:blur(6px);transform:scale(.96);transform-origin:50% 0;transition:opacity .18s,filter .2s,transform .2s}
-.open .content{opacity:1;filter:blur(0);transform:scale(1);transition:opacity .25s .14s,filter .3s .14s,transform .4s cubic-bezier(0.22, 1, 0.36, 1) .14s}
-.ttl{position:absolute;white-space:nowrap;font-size:14px;line-height:1;font-weight:600;color:rgba(255,255,255,0.86)}
-.pct{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;margin-left:8px;color:rgb(var(--t));transition:color .35s}
-.adv{position:absolute;font-size:11px;line-height:13px;font-weight:500;color:rgba(255,255,255,0.55)}
-.cap{position:absolute;border-radius:999px;background:rgba(var(--t),0.20);transition:background-color .35s}
-.body{position:absolute;border-radius:10px;background:rgba(var(--t),0.4);transition:background-color .35s}
-.nub{position:absolute;border-radius:1.5px;background:rgba(var(--t),0.4);transition:background-color .35s}
-.lvl{position:absolute;border-radius:4px;width:0;background:linear-gradient(90deg,rgba(var(--t),0.82),rgb(var(--t)));transition:width .25s}
-.open .lvl{width:34px;transition:width .8s cubic-bezier(0.2,0.8,0.2,1) .4s}
-@keyframes glow{0%{transform:scale(1);filter:brightness(1)}45%{transform:scale(1.07);filter:brightness(1.35)}100%{transform:scale(1);filter:brightness(1)}}
-.open .ind{animation:glow .6s ease-out 1.25s 1}
-.open .lvl{width:34px;transition:width .85s cubic-bezier(0.2,0.8,0.2,1) .4s}
+.wing{position:absolute;top:0;height:38px;opacity:0;filter:blur(5px);transform:scale(.92);transition:opacity .15s,filter .15s,transform .15s}
+.wing.l{left:0;width:110px;transform-origin:100% 50%}
+.wing.r{right:0;width:110px;transform-origin:0 50%}
+.open .wing{opacity:1;filter:blur(0);transform:scale(1);transition:opacity .25s .16s,filter .3s .16s,transform .4s cubic-bezier(0.3, 1.3, 0.5, 1) .16s}
+.lbl{position:absolute;left:18.5px;top:11.96px;font-size:14px;line-height:1;font-weight:500;white-space:nowrap;color:rgba(255,255,255,0.88);transition:opacity .25s}
+.lbl.off{opacity:0}
+.pct{position:absolute;right:56.8px;top:11.96px;font-size:14px;line-height:1;font-weight:500;font-variant-numeric:tabular-nums;color:rgb(var(--t));transition:color .35s}
+.bat{position:absolute;right:19.3px;top:11px;width:31.5px;height:16px}
+.bat .b{position:absolute;left:0;top:0;width:28px;height:16px;border-radius:6px;background:rgba(var(--t),0.30);overflow:hidden;transition:background-color .35s}
+.bat .c{position:absolute;left:29.5px;top:5px;width:2px;height:6px;border-radius:1.5px;background:rgba(var(--t),0.30);transition:background-color .35s}
+.bat .v{position:absolute;left:0;top:0;bottom:0;width:100%;background:rgb(var(--t));transition:background-color .35s}
+.ring{position:absolute;right:26.8px;top:11px;width:16px;height:16px;border-radius:50%;border:1.5px solid rgb(var(--t));opacity:0;pointer-events:none}
+
 .ctl{display:flex;align-items:center;gap:12px;padding:12px 20px 0}
 .btn{height:28px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,0.14);color:#fff;font:600 12px/28px inherit;font-family:inherit;cursor:pointer}
 .btn:active{transform:scale(.97)}
 .hint{font-size:12px;color:#AEAEB2}
-@media (prefers-reduced-motion: reduce){.isl,.content,.lvl,.sh{transition-duration:.01s!important;transition-delay:0s!important}.open .lvl{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.isl,.wing{transition:opacity .2s!important;filter:none!important;transform:none!important}.open .ring{animation:none!important}}
 
 </style>
 </helmet>
-<div style="width: 640px; min-height: 400px; box-sizing: border-box; background: #0E0E10; color: #F2F2F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif; position: relative; overflow: hidden">
+<div style="width: 640px; min-height: 330px; box-sizing: border-box; background: #0E0E10; color: #F2F2F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif; position: relative; overflow: hidden">
 <div class="desk"><div class="bar"></div>
 <div class="{{cls}}" onClick="{{press}}" role="button" aria-label="Full battery, in motion"><div class="sh l"></div><div class="sh r"></div>
-<div class="clip"><div class="content"><div class="ttl" style="left: 22px; top: 52.6px">Full Battery<span class="pct">{{pct}}</span></div>
-<div class="adv" style="left: 22px; top: 70.1px; width: 150px">You can unplug the charger.</div>
-<div class="ind" style="position: absolute; left: 178.5px; top: 45.5px; width: 75px; height: 45px"><div class="cap" style="inset: 0"></div><div class="body" style="left: 13px; top: 10.5px; width: 44px; height: 24px"></div><div class="nub" style="left: 59px; top: 18.5px; width: 3px; height: 8px"></div><div class="lvl" style="left: 18px; top: 15.5px; height: 14px"></div></div></div></div></div></div>
+<div class="clip"><div class="wing l"><div class="lbl">Full Battery</div></div>
+<div class="wing r"><div class="pct">100%</div><div class="bat"><div class="b"><div class="v"></div></div><div class="c"></div></div></div></div></div></div>
 <div class="ctl"><button type="button" class="btn" onClick="{{play}}">Replay</button><span class="hint">Click the alert to dismiss it. Click the notch to play again.</span></div>
-<div style="padding: 12px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">Press Play. The island grows from the notch on the 0.40 critically damped spring, the level fills while the number counts from 96 to 100 %, and the battery glows once as it lands; after 5 s it folds back. Design target, ahead of release 0.5.0: the app has the spring and the 5 s hold, with the level drawn full from the start.</div>
+<div style="padding: 12px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">The iPhone has no alert for a full battery; this one follows its Charging alert, which Isla's own Charging activity already matches: the notch plus 180 at the notch's height, "Full Battery" in the left wing, 100 % and a full battery in green in the right, no second line. It extends with the same small overshoot and folds back after 5 s. Design target, ahead of release 0.5.0, where this alert is a 306 x 108 box under the notch.</div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":400}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":330}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { open: false, lpm: false, pct: 96 }; this.timers = []; }
+  constructor(props) { super(props); this.state = { open: false, lpm: false }; this.timers = []; }
   componentDidMount() { this.play(); }
   componentWillUnmount() { this.clear(); }
   clear() { this.timers.forEach(clearTimeout); this.timers = []; }
   later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
   play() {
     this.clear();
-    this.setState({ open: false, lpm: false, pct: 96 });
+    this.setState({ open: false, lpm: false });
     this.later(500, () => this.setState({ open: true }));
-    [97, 98, 99, 100].forEach((v, i) => this.later(500 + 480 + i * 190, () => this.setState({ pct: v })));
     this.later(500 + 5000, () => this.setState({ open: false }));
   }
   press() {
     if (!this.state.open) { this.play(); return; }
-    this.setState({ open: false }); this.clear();
+    this.clear(); this.setState({ open: false });
   }
   renderVals() {
     const s = this.state;
-    return { cls: 'isl' + (s.open ? ' open' : '') + (s.lpm ? ' lpm' : ''), pct: s.pct + '%', lpm: s.lpm, notLpm: !s.lpm,
+    return { cls: 'isl' + (s.open ? ' open' : '') + (s.lpm ? ' lpm' : ''),
+             lblA: 'lbl' + (s.lpm ? ' off' : ''), lblB: 'lbl' + (s.lpm ? '' : ' off'),
              play: () => this.play(), press: () => this.press() };
   }
 }
