@@ -444,16 +444,22 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   ring. Full Battery: "100% Battery" and the green pill, no ring.
 - **LPM-SUDO** Low Power Mode from the Alert. In Settings › General switch
   the row on: macOS's own administrator dialog shows the prompt
-  "Isla: allow the Low Battery alert to turn on Low Power Mode." (its own
+  "Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to
+  turn it off on the charger." (its own
   first line names osascript); the switch waits
   at half strength. Approve: the row stays on with "Approved. …", and
   `ls -l /etc/sudoers.d/isla-lowpowermode` is `-r--r----- root wheel` holding
-  the one line for your account. On battery at 20 % or below, Battery Low
+  the one line for your account with both commands. On battery at 20 % or below, Battery Low
   reads "Click to turn on Low Power Mode."; click it: no password, Low Power
-  Mode turns on (`pmset -g | grep lowpowermode` is 1; plugging in turns it
-  off again), the pill turns yellow,
-  the line reads "Low Power Mode is on." and the alert folds about 2.6 s
-  after the click. Switch the row off and approve: the file is gone, and
+  Mode turns on (`pmset -g | grep lowpowermode` is 1), the pill turns
+  yellow, the line reads "Low Power Mode is on." and the alert folds about
+  2.6 s after the click. Plug in the charger: within a second or two
+  `pmset -g custom` shows the Battery Power `lowpowermode 0`, with no
+  prompt. Then set System Settings › Battery › Low Power Mode to "Only on
+  Battery" yourself, unplug, plug in: Isla leaves it on. Click Battery Low
+  once more (mode off), quit Isla while on battery, plug in, relaunch: the
+  mode goes off at launch. From 0.5.0.6's rule: the row reads "Approved for
+  turning it on only. …"; switching it off and on installs the new rule. Switch the row off and approve: the file is gone, and
   the next Battery Low opens Battery settings. Cancel paths: cancel the
   first dialog (row back off, "Not approved, …"); with the row on, cancel the
   removal dialog (row stays on, "Still approved: …"). Delete the file by hand

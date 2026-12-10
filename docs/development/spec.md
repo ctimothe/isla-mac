@@ -302,7 +302,18 @@ the alerts' lines are 0.55.
   With the row off, or if `pmset` fails, the click folds the alert and opens
   System Settings › Battery; after a failed `pmset` only while the alert is
   still on the island, so a lock or another alert meanwhile opens nothing. A
-  failure whose rule file is gone turns the row back off. When Low Power Mode
+  failure whose rule file is gone turns the row back off. Before `pmset`
+  the click reads the battery's setting without privilege (`pmset -g
+  custom`, the Battery Power section's `lowpowermode`); only if it was 0 and
+  the click turned it on does Isla remember so (`island.lowPowerTurnedOnByIsla`
+  in Isla's defaults, kept across a restart). At the next arrival of the
+  power adapter (`AmbientWatch.onExternalPowerArrived`, every arrival, a
+  dock's dropout included), and at launch on the adapter, Isla runs
+  `sudo -n /usr/bin/pmset -b lowpowermode 0` with the same 5 s limit and
+  forgets it; a failure keeps it for the next plug-in, with no prompt and
+  nothing shown. Like the iPhone's, the alert's Low Power Mode is not a
+  lasting change. A mode the owner set himself, or one Isla could not read,
+  is never remembered and never turned off. When Low Power Mode
   is on (as it arrives, or while it shows: Isla reads the mode, which needs
   no privilege) the pill turns yellow (#FDBD38, the battery black) in 0.5 s,
   the rings stop, the line reads "Low Power Mode is on." and a click only
@@ -822,24 +833,32 @@ section that continues below that edge fades out into the inset over 28 pt
   script: write the rule to a `mktemp` file, check it with
   `/usr/sbin/visudo -cf`, install it as `/etc/sudoers.d/isla-lowpowermode`
   root:wheel 0440, remove the temporary file. The rule is one line, for the
-  signed-in user and one command with exactly these arguments:
-  `<user> ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1`. It can turn
-  the mode on, never off and never anything else; `-b` is the battery's
-  profile, so the mode ends by itself on the charger, as the iPhone's does,
-  rather than staying on with nothing in Isla to turn it off. macOS's dialog
+  signed-in user and two commands with exactly these arguments:
+  `<user> ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1, /usr/bin/pmset -b lowpowermode 0`.
+  It can turn the battery profile's Low Power Mode on and off and nothing
+  else; the adapter's setting is never changed. Isla turns it off only on
+  the charger, and only a mode it turned on (§5.6). macOS's dialog
   names `osascript`, the process that asks, so the prompt begins "Isla:". A user name that is not
   `^[a-z_][a-z0-9_.-]*$` is refused before anything runs. The row is on
   while the file exists: a cancelled dialog or a failed install puts it back
   off, with the footnote "Not approved, so the alert opens Battery settings
-  instead." A file that `sudo -n -l /usr/bin/pmset -b lowpowermode 1` does not
+  instead." Both commands are confirmed with `sudo -n -l`. A file that
+  `sudo -n -l /usr/bin/pmset -b lowpowermode 1` does not
   take (another rule after it asks for a password) keeps the row on with
   "Approved, but macOS still asks for a password, …", so switching it off can
   remove the file; the click then opens Battery settings. A click whose
-  `sudo -n` fails is checked the same way. While the dialog is up the switch waits on at half strength.
-  Switching it off removes the file with one more dialog; cancelled, the row
+  `sudo -n` fails is checked the same way. A rule from 0.5.0.6, which allows
+  only `lowpowermode 1`, keeps the row on and the click working, with
+  "Approved for turning it on only. Switch this off and on again to update
+  the permission, …". While the dialog is up the switch waits on at half strength.
+  Switching it off first turns off a mode Isla turned on, on battery or on
+  the adapter, while the rule still allows it (`sudo -n`, no dialog), then
+  removes the file with one more dialog, then forgets the mode once it is
+  off or the file is gone; cancelled, the row
   stays on and says the permission was not removed. At launch a row left on
-  whose file is gone goes off without a word (a slow `sudo` never counts as
-  a missing file). Removing Isla does not remove
+  whose file is gone goes off without a word and forgets the mode, so a
+  later approval never turns off a mode set since (a slow `sudo` never
+  counts as a missing file). Removing Isla does not remove
   the rule: `sudo rm /etc/sudoers.d/isla-lowpowermode` does.
 - **Music**, one scroll: the Now Playing reader's state and Try Again;
   Automation state; Music Only; the players found on this Mac; Output Button
@@ -979,8 +998,9 @@ On the Mac but outside Isla, each opt-in:
   and brightness.
 - **Low Power Mode from the Alert** (off) installs a sudoers rule,
   `/etc/sudoers.d/isla-lowpowermode`, after one administrator approval, so a
-  click on Battery Low can run `/usr/bin/pmset -b lowpowermode 1` and nothing
-  else (§13). It changes a system-wide setting. Switching the row off removes
+  click on Battery Low can run `/usr/bin/pmset -b lowpowermode 1`, and Isla
+  `/usr/bin/pmset -b lowpowermode 0` on the charger for a mode it turned on,
+  and nothing else (§5.6, §13). It changes a system-wide setting. Switching the row off removes
   the rule; removing Isla does not (`sudo rm /etc/sudoers.d/isla-lowpowermode`).
 - **Output** in the player and on the lock card switches the system's default
   output and its volume. On by default, because the controls only read until

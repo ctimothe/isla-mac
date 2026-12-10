@@ -98,6 +98,21 @@ final class AmbientWatchSequenceTests: XCTestCase {
         XCTAssertEqual(rig.events, [.charging(level: 57, isCharging: true, port: .usbC, watts: 61, hold: nil)])
     }
 
+    /// Every arrival of the adapter reaches Low Power Mode from the Alert,
+    /// a return within the blip included; a reading on the adapter is not one.
+    func testEveryArrivalOfTheAdapterIsReported() {
+        let rig = rig()
+        var arrivals = 0
+        rig.watch.onExternalPowerArrived = { arrivals += 1 }
+        rig.set(charging)
+        rig.set(holding)
+        XCTAssertEqual(arrivals, 1)
+        rig.set(battery)
+        rig.advance(0.5)
+        rig.set(charging)
+        XCTAssertEqual(arrivals, 2, "a dock's dropout is no news, but the charger is back")
+    }
+
     /// Launching on the charger is not a plug-in.
     func testAMacLaunchedOnTheChargerShowsNothing() {
         let rig = rig { $0.power = Power(onExternalPower: true, level: 57, isCharging: true) }

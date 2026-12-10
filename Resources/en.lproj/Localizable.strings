@@ -618,7 +618,8 @@
 "Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Not approved, so the alert opens Battery settings instead. Switch it on to ask again.";
 "Still approved: the permission was not removed. Switch it off to try again." = "Still approved: the permission was not removed. Switch it off to try again.";
 "Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings.";
-"Isla: allow the Low Battery alert to turn on Low Power Mode." = "Isla: allow the Low Battery alert to turn on Low Power Mode.";
+"Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger." = "Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger.";
+"Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger." = "Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger.";
 "Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: stop the Low Battery alert from turning on Low Power Mode.";
 "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission.";
 "Fully Charged" = "Fully Charged";

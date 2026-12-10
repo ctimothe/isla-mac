@@ -10,6 +10,9 @@ protocol PrivilegedShell: Sendable {
     /// Runs a program that cannot prompt. The exit status, or nil when it did
     /// not end within `timeout` (it is then terminated).
     func run(_ path: String, _ arguments: [String], timeout: TimeInterval) -> Int32?
+    /// Runs a program that cannot prompt and returns what it printed, or nil
+    /// when it failed or did not end within `timeout`.
+    func output(_ path: String, _ arguments: [String], timeout: TimeInterval) -> String?
     func fileExists(_ path: String) -> Bool
 }
 
@@ -26,17 +29,19 @@ enum AdministratorOutcome: Equatable, Sendable {
 /// macOS lets only root switch Low Power Mode, and an alert that is up for
 /// five seconds is no place for a password. So the approval is asked once,
 /// from the row in Settings › General, and kept as a one-line sudoers rule
-/// that allows the signed-in user exactly one command, with exactly these
+/// that allows the signed-in user exactly two commands, with exactly these
 /// arguments and nothing else:
 ///
-///     <user> ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1
+///     <user> ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1, /usr/bin/pmset -b lowpowermode 0
 ///
 /// in `/etc/sudoers.d/isla-lowpowermode` (root:wheel, 0440), checked by
-/// `visudo` before it is installed. The click then runs
+/// `visudo` before it is installed. The click runs
 /// `sudo -n /usr/bin/pmset -b lowpowermode 1`, which can never prompt: `-n`
-/// fails instead. It can only turn the mode on; turning it off stays in
-/// System Settings. Removing Isla does not remove the rule; switching the row
-/// off does, or `sudo rm /etc/sudoers.d/isla-lowpowermode`.
+/// fails instead. Like the iPhone's, a mode the alert turned on is not a
+/// lasting change: Isla remembers that it turned it on (`turnedOnKey`) and
+/// turns it off with `lowpowermode 0` when the charger is connected. A mode
+/// the owner set himself is never touched. Removing Isla does not remove the
+/// rule; switching the row off does, or `sudo rm /etc/sudoers.d/isla-lowpowermode`.
 ///
 /// Off by default: it changes a system-wide setting (AGENTS.md, what leaves
 /// the Mac). The row is on while the rule is installed: a refused dialog or a
@@ -49,11 +54,17 @@ final class LowPowerApproval: ObservableObject {
     nonisolated static let key = "island.lowPowerFromAlert"
     nonisolated static let rulePath = "/etc/sudoers.d/isla-lowpowermode"
     nonisolated static let pmset = "/usr/bin/pmset"
-    /// `-b`, the battery's profile, and not `-a`: Low Power Mode then ends by
-    /// itself on the charger, as the iPhone's does, instead of staying on for
-    /// good with nothing in Isla to turn it off (the review of 2026-12-11).
-    /// On battery it takes effect at once.
-    nonisolated static let pmsetArguments = ["-b", "lowpowermode", "1"]
+    /// The battery's profile (`-b`), not every profile (`-a`): on battery it
+    /// takes effect at once, and the adapter's own setting is never changed.
+    /// The battery's setting outlasts the plug-in, so Isla switches it back
+    /// with `pmsetOff` on the charger, and only when it was Isla that turned
+    /// it on (spec §5.6).
+    nonisolated static let pmsetOn = ["-b", "lowpowermode", "1"]
+    nonisolated static let pmsetOff = ["-b", "lowpowermode", "0"]
+    /// Set when the click turned on a mode that was off, cleared once Isla
+    /// has turned it off again. In Isla's own defaults, so it survives a
+    /// restart between the click and the charger.
+    nonisolated static let turnedOnKey = "island.lowPowerTurnedOnByIsla"
     nonisolated static let sudo = "/usr/bin/sudo"
     /// `pmset` answers at once; a wait past this is something wrong, and the
     /// click falls back to Battery settings rather than hang on it.
@@ -69,6 +80,10 @@ final class LowPowerApproval: ObservableObject {
         /// password (another rule after it, say): the click opens Battery
         /// settings, and switching the row off removes the file.
         case notWorking
+        /// A rule from 0.5.0.6, which allows turning the mode on only: the
+        /// click still works, but Isla cannot turn it off on the charger
+        /// until the row is switched off and on again.
+        case needsUpdate
     }
 
     @Published private(set) var isOn: Bool
@@ -79,6 +94,9 @@ final class LowPowerApproval: ObservableObject {
     private let shell: PrivilegedShell
     private let defaults: UserDefaults
     private let userName: String
+    /// Whether the Mac is on the power adapter now; nil on a Mac without a
+    /// battery.
+    private let isOnExternalPower: @Sendable () -> Bool?
 
     /// Whether a click turns the mode on, rather than opening Battery settings.
     var clickTurnsItOn: Bool { isOn && note != .notWorking }
@@ -87,10 +105,20 @@ final class LowPowerApproval: ObservableObject {
     /// nothing.
     var runsNothingForTests: Bool { shell is RefusingShell }
 
-    init(shell: PrivilegedShell, defaults: UserDefaults, userName: String = NSUserName()) {
+    /// Whether the mode now on was turned on by Isla, which then turns it off
+    /// on the charger.
+    var turnedOnByIsla: Bool { defaults.bool(forKey: Self.turnedOnKey) }
+
+    init(
+        shell: PrivilegedShell,
+        defaults: UserDefaults,
+        userName: String = NSUserName(),
+        isOnExternalPower: @escaping @Sendable () -> Bool? = { AmbientWatch.readPower()?.onExternalPower }
+    ) {
         self.shell = shell
         self.defaults = defaults
         self.userName = userName
+        self.isOnExternalPower = isOnExternalPower
         isOn = defaults.bool(forKey: Self.key)
     }
 
@@ -101,7 +129,8 @@ final class LowPowerApproval: ObservableObject {
     /// than escaped.
     nonisolated static func rule(for user: String) -> String? {
         guard user.range(of: #"^[a-z_][a-z0-9_.-]*$"#, options: .regularExpression) != nil else { return nil }
-        return "\(user) ALL=(root) NOPASSWD: \(pmset) \(pmsetArguments.joined(separator: " "))"
+        let commands = [pmsetOn, pmsetOff].map { "\(pmset) \($0.joined(separator: " "))" }
+        return "\(user) ALL=(root) NOPASSWD: \(commands.joined(separator: ", "))"
     }
 
     /// Writes the rule to a fresh temporary file, checks it with `visudo` and
@@ -120,17 +149,53 @@ final class LowPowerApproval: ObservableObject {
     /// The prompt in macOS's dialog. The dialog's own first line names
     /// `osascript`, the process that asks, so the prompt names Isla itself.
     nonisolated static var installPrompt: String {
-        localized("Isla: allow the Low Battery alert to turn on Low Power Mode.")
+        localized("Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger.")
     }
 
     nonisolated static var removePrompt: String {
         localized("Isla: stop the Low Battery alert from turning on Low Power Mode.")
     }
 
-    /// Whether the rule is installed and `sudo` takes it without a password.
-    nonisolated static func ruleIsLive(_ shell: PrivilegedShell) -> Bool {
-        guard shell.fileExists(rulePath) else { return false }
-        return shell.run(sudo, ["-n", "-l", pmset] + pmsetArguments, timeout: timeout) == 0
+    /// Whether `sudo` runs `pmset` with these arguments without a password.
+    nonisolated static func allows(_ arguments: [String], _ shell: PrivilegedShell) -> Bool {
+        shell.run(sudo, ["-n", "-l", pmset] + arguments, timeout: timeout) == 0
+    }
+
+    /// What the rule in `/etc` allows now.
+    struct RuleState: Equatable, Sendable {
+        var exists: Bool
+        var allowsOn: Bool
+        var allowsOff: Bool
+
+        /// The note a rule in this state shows under a row that is on.
+        var note: Note? {
+            if !allowsOn { return .notWorking }
+            return allowsOff ? nil : .needsUpdate
+        }
+    }
+
+    nonisolated static func ruleState(_ shell: PrivilegedShell) -> RuleState {
+        guard shell.fileExists(rulePath) else { return RuleState(exists: false, allowsOn: false, allowsOff: false) }
+        let on = allows(pmsetOn, shell)
+        return RuleState(exists: true, allowsOn: on, allowsOff: on && allows(pmsetOff, shell))
+    }
+
+    /// The battery profile's `lowpowermode` in `pmset -g custom`, which needs
+    /// no privilege; nil when the section or the line is missing.
+    nonisolated static func batteryLowPowerMode(inCustom text: String?) -> Bool? {
+        guard let text else { return nil }
+        var inBattery = false
+        for line in text.split(whereSeparator: \.isNewline) {
+            if !line.hasPrefix(" "), !line.hasPrefix("\t") {
+                inBattery = line.hasPrefix("Battery Power")
+                continue
+            }
+            let words = line.split(whereSeparator: \.isWhitespace)
+            if inBattery, words.count == 2, words[0] == "lowpowermode" {
+                return words[1] == "1"
+            }
+        }
+        return nil
     }
 
     // MARK: The row
@@ -143,6 +208,7 @@ final class LowPowerApproval: ObservableObject {
         case .refused?: return localized("Not approved, so the alert opens Battery settings instead. Switch it on to ask again.")
         case .stillInstalled?: return localized("Still approved: the permission was not removed. Switch it off to try again.")
         case .notWorking?: return localized("Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission.")
+        case .needsUpdate?: return localized("Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger.")
         case nil:
             return isOn
                 ? localized("Approved. A click on the Low Battery alert now turns Low Power Mode on.")
@@ -165,27 +231,35 @@ final class LowPowerApproval: ObservableObject {
             return
         }
         let shell = self.shell
-        let (installed, live) = await Task.detached {
+        let state = await Task.detached {
             _ = shell.runAsAdministrator(Self.installScript(rule: rule), prompt: Self.installPrompt)
             // The file, not the dialog's answer, says whether a rule is now
             // in /etc: one that is there keeps the row on, so the row can
             // always remove it.
-            guard shell.fileExists(Self.rulePath) else { return (false, false) }
-            return (true, Self.ruleIsLive(shell))
+            return Self.ruleState(shell)
         }.value
-        if !installed {
+        if !state.exists {
             settle(on: false, note: .refused)
         } else {
-            settle(on: true, note: live ? .approved : .notWorking)
+            settle(on: true, note: state.note ?? .approved)
         }
     }
 
+    /// Turning the mode off comes first, while the rule still allows it: a
+    /// mode Isla turned on and can no longer turn off would stay on, on
+    /// battery, with nothing in Isla to say so. On the adapter too, because
+    /// the battery's setting would come back at the next unplug. Then the
+    /// rule goes; the flag goes once the mode is off or the rule is gone.
     private func withdraw() async {
         let shell = self.shell
-        let removed = await Task.detached {
+        let flagged = turnedOnByIsla
+        let (switchedOff, removed) = await Task.detached {
+            let switchedOff = flagged
+                && shell.run(Self.sudo, ["-n", Self.pmset] + Self.pmsetOff, timeout: Self.timeout) == 0
             _ = shell.runAsAdministrator(Self.removeScript, prompt: Self.removePrompt)
-            return !shell.fileExists(Self.rulePath)
+            return (switchedOff, !shell.fileExists(Self.rulePath))
         }.value
+        if switchedOff || removed { defaults.removeObject(forKey: Self.turnedOnKey) }
         settle(on: !removed, note: removed ? nil : .stillInstalled)
     }
 
@@ -196,21 +270,40 @@ final class LowPowerApproval: ObservableObject {
     }
 
     /// At launch: a row left on whose rule has gone (removed by hand, or a
-    /// new Mac) goes back off without a word. A rule still there that `sudo`
-    /// will not take keeps the row on, saying so, so it can be removed; a
-    /// slow `sudo` is never taken for a missing file. Nothing runs while the
-    /// row is off.
+    /// new Mac) goes back off without a word, and forgets that Isla turned
+    /// the mode on, so a later approval never turns off a mode set since. A
+    /// rule still there that `sudo` will not take keeps the row on, saying so,
+    /// so it can be removed; a slow `sudo` is never taken for a missing file.
+    /// A rule from 0.5.0.6 says to switch the row off and on. A Mac that
+    /// launches on the charger with the flag set has the mode turned off, as
+    /// at a plug-in. Nothing runs while the row is off.
     func reconcile() async {
         guard isOn else { return }
         let shell = self.shell
-        let (exists, live) = await Task.detached {
-            shell.fileExists(Self.rulePath) ? (true, Self.ruleIsLive(shell)) : (false, false)
-        }.value
-        if !exists {
+        let state = await Task.detached { Self.ruleState(shell) }.value
+        guard state.exists else {
+            defaults.removeObject(forKey: Self.turnedOnKey)
             settle(on: false, note: nil)
-        } else if !live {
-            note = .notWorking
+            return
         }
+        if let note = state.note { self.note = note }
+        let isOnExternalPower = self.isOnExternalPower
+        if await Task.detached(operation: { isOnExternalPower() }).value == true {
+            await chargerConnected()
+        }
+    }
+
+    /// The power adapter was connected: a mode Isla turned on goes off, as
+    /// the iPhone's does once charged. A failure keeps the flag for the next
+    /// plug-in; nothing prompts and nothing is shown. A mode the owner set
+    /// himself has no flag, and nothing runs.
+    func chargerConnected() async {
+        guard isOn, turnedOnByIsla else { return }
+        let shell = self.shell
+        let switchedOff = await Task.detached {
+            shell.run(Self.sudo, ["-n", Self.pmset] + Self.pmsetOff, timeout: Self.timeout) == 0
+        }.value
+        if switchedOff { defaults.removeObject(forKey: Self.turnedOnKey) }
     }
 
     // MARK: The click
@@ -225,20 +318,31 @@ final class LowPowerApproval: ObservableObject {
     /// the row back off, as `reconcile()` does at launch: `notWorking` would
     /// have said "Approved, but macOS still asks for a password" of a rule
     /// that no longer exists (review of 2026-12-10).
+    ///
+    /// The battery's setting is read first, without privilege: only a mode
+    /// that was off and is now on was Isla's doing, and only that one is
+    /// remembered for the charger to turn off. An unreadable setting is
+    /// treated as the owner's.
     func turnOnLowPowerMode() async -> Bool {
         guard clickTurnsItOn else { return false }
         let shell = self.shell
-        let (turnedOn, exists, live) = await Task.detached {
-            if shell.run(Self.sudo, ["-n", Self.pmset] + Self.pmsetArguments, timeout: Self.timeout) == 0 {
-                return (true, true, true)
+        let (wasOn, turnedOn, state) = await Task.detached {
+            let wasOn = Self.batteryLowPowerMode(
+                inCustom: shell.output(Self.pmset, ["-g", "custom"], timeout: Self.timeout)
+            )
+            if shell.run(Self.sudo, ["-n", Self.pmset] + Self.pmsetOn, timeout: Self.timeout) == 0 {
+                return (wasOn, true, RuleState(exists: true, allowsOn: true, allowsOff: true))
             }
-            guard shell.fileExists(Self.rulePath) else { return (false, false, false) }
-            return (false, true, Self.ruleIsLive(shell))
+            return (wasOn, false, Self.ruleState(shell))
         }.value
-        guard !turnedOn, isOn else { return turnedOn }
-        if !exists {
+        if turnedOn {
+            if wasOn == false { defaults.set(true, forKey: Self.turnedOnKey) }
+            return true
+        }
+        guard isOn else { return false }
+        if !state.exists {
             settle(on: false, note: nil)
-        } else if !live {
+        } else if !state.allowsOn {
             note = .notWorking
         }
         return false
@@ -281,6 +385,28 @@ struct SystemShell: PrivilegedShell {
         return process.terminationStatus
     }
 
+    func output(_ path: String, _ arguments: [String], timeout: TimeInterval) -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let printed = Pipe()
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = printed
+        process.standardError = FileHandle.nullDevice
+        let ended = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in ended.signal() }
+        do { try process.run() } catch { return nil }
+        // Waits for the end before reading, so a program that hangs is
+        // stopped at `timeout`. What is read here (`pmset -g custom`, about
+        // 2 KB) fits in the pipe's buffer, so the wait never stalls it.
+        guard ended.wait(timeout: .now() + timeout) == .success else {
+            process.terminate()
+            return nil
+        }
+        guard process.terminationStatus == 0 else { return nil }
+        return String(data: printed.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)
+    }
+
     func fileExists(_ path: String) -> Bool {
         FileManager.default.fileExists(atPath: path)
     }
@@ -302,5 +428,6 @@ struct SystemShell: PrivilegedShell {
 struct RefusingShell: PrivilegedShell {
     func runAsAdministrator(_ script: String, prompt: String) -> AdministratorOutcome { .failed }
     func run(_ path: String, _ arguments: [String], timeout: TimeInterval) -> Int32? { nil }
+    func output(_ path: String, _ arguments: [String], timeout: TimeInterval) -> String? { nil }
     func fileExists(_ path: String) -> Bool { false }
 }

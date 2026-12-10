@@ -131,7 +131,8 @@ final class NotchStores {
     func start() {
         guard !started else { return }
         started = true
-        // A row left on whose sudoers rule is gone goes back off quietly.
+        // A row left on whose sudoers rule is gone goes back off quietly; a
+        // Mac launched on the charger turns off a mode the click turned on.
         Task { await lowPower.reconcile() }
         // Baselines the recording pickup: the scan offers what finished after
         // this stamp, so stamping at the first shelf open instead would miss a
@@ -206,6 +207,12 @@ final class NotchStores {
             self?.collect(url)
         }
         refreshClipboardPolling()
+        // Low Power Mode that the Battery Low click turned on goes off on the
+        // charger (spec §5.6).
+        ambient.onExternalPowerArrived = { [weak self] in
+            guard let lowPower = self?.lowPower else { return }
+            Task { await lowPower.chargerConnected() }
+        }
         ambient.start()
         live.start()
     }

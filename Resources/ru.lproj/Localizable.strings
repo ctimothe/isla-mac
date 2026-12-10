@@ -624,7 +624,8 @@
 "Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Не разрешено, поэтому предупреждение открывает настройки аккумулятора. Включите снова, чтобы запросить ещё раз.";
 "Still approved: the permission was not removed. Switch it off to try again." = "Разрешение не снято. Выключите снова, чтобы повторить попытку.";
 "Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Чтобы предупреждение включало режим энергосбережения, один раз нужно разрешение администратора. До тех пор оно открывает настройки аккумулятора.";
-"Isla: allow the Low Battery alert to turn on Low Power Mode." = "Isla: разрешить предупреждению о низком заряде включать режим энергосбережения.";
+"Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger." = "Isla: разрешить предупреждению о низком заряде включать режим энергосбережения, а Isla — выключать его на зарядке.";
+"Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger." = "Разрешено только включение. Выключите и снова включите, чтобы обновить разрешение и Isla могла выключать режим энергосбережения на зарядке.";
 "Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: запретить предупреждению о низком заряде включать режим энергосбережения.";
 "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Разрешено, но macOS всё ещё просит пароль, поэтому предупреждение открывает настройки аккумулятора. Выключите, чтобы снять разрешение.";
 "Fully Charged" = "Полная зарядка";
