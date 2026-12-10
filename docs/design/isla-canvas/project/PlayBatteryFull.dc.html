@@ -14,67 +14,63 @@ a{color:#8AB4FF}a:hover{color:#B5D0FF}
 
 .desk{position:relative;width:640px;height:230px;overflow:hidden;background:linear-gradient(180deg,#F2745A 0%,#3F8F5B 55%,#6F7BE8 100%)}
 .bar{position:absolute;left:0;right:0;top:0;height:38px;background:rgba(0,0,0,0.22)}
-.isl{--t:48,209,88;position:absolute;top:0;left:50%;width:185px;height:38px;margin-left:-92.5px;background:#000;border-radius:0 0 12.67px 12.67px;cursor:pointer;
-  transition:width .5s cubic-bezier(0.3, 1.3, 0.5, 1),height .5s cubic-bezier(0.3, 1.3, 0.5, 1),margin-left .5s cubic-bezier(0.3, 1.3, 0.5, 1),border-radius .5s cubic-bezier(0.3, 1.3, 0.5, 1),filter .4s}
-.isl:active{transform:scale(.985);transform-origin:50% 0}
-.isl.open{width:270px;height:108px;margin-left:-135.0px;border-radius:0 0 36px 36px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.22))}
-.isl.lpm{--t:255,214,10}
+.isl{position:absolute;top:0;left:50%;width:185px;height:38px;margin-left:-92.5px;background:#000;border-radius:0 0 12.67px 12.67px;cursor:pointer;
+  transition:width 0.9s linear(0.0000, 0.0268, 0.0910, 0.1748, 0.2662, 0.3577, 0.4448, 0.5249, 0.5969, 0.6603, 0.7154, 0.7628, 0.8032, 0.8374, 0.8661, 0.8900, 0.9100, 0.9265, 0.9401, 0.9513, 0.9605, 0.9680, 0.9741, 0.9791, 0.9831, 0.9864, 0.9891, 0.9912, 0.9929, 0.9943, 0.9955, 0.9964, 0.9971, 0.9977, 0.9981, 0.9985, 0.9988, 0.9991, 0.9992, 0.9994, 0.9995, 0.9996, 0.9997, 0.9998, 0.9998, 1),height 0.9s linear(0.0000, 0.0268, 0.0910, 0.1748, 0.2662, 0.3577, 0.4448, 0.5249, 0.5969, 0.6603, 0.7154, 0.7628, 0.8032, 0.8374, 0.8661, 0.8900, 0.9100, 0.9265, 0.9401, 0.9513, 0.9605, 0.9680, 0.9741, 0.9791, 0.9831, 0.9864, 0.9891, 0.9912, 0.9929, 0.9943, 0.9955, 0.9964, 0.9971, 0.9977, 0.9981, 0.9985, 0.9988, 0.9991, 0.9992, 0.9994, 0.9995, 0.9996, 0.9997, 0.9998, 0.9998, 1),margin-left 0.9s linear(0.0000, 0.0268, 0.0910, 0.1748, 0.2662, 0.3577, 0.4448, 0.5249, 0.5969, 0.6603, 0.7154, 0.7628, 0.8032, 0.8374, 0.8661, 0.8900, 0.9100, 0.9265, 0.9401, 0.9513, 0.9605, 0.9680, 0.9741, 0.9791, 0.9831, 0.9864, 0.9891, 0.9912, 0.9929, 0.9943, 0.9955, 0.9964, 0.9971, 0.9977, 0.9981, 0.9985, 0.9988, 0.9991, 0.9992, 0.9994, 0.9995, 0.9996, 0.9997, 0.9998, 0.9998, 1),border-radius 0.9s linear(0.0000, 0.0268, 0.0910, 0.1748, 0.2662, 0.3577, 0.4448, 0.5249, 0.5969, 0.6603, 0.7154, 0.7628, 0.8032, 0.8374, 0.8661, 0.8900, 0.9100, 0.9265, 0.9401, 0.9513, 0.9605, 0.9680, 0.9741, 0.9791, 0.9831, 0.9864, 0.9891, 0.9912, 0.9929, 0.9943, 0.9955, 0.9964, 0.9971, 0.9977, 0.9981, 0.9985, 0.9988, 0.9991, 0.9992, 0.9994, 0.9995, 0.9996, 0.9997, 0.9998, 0.9998, 1),filter .4s}
+.isl.open{width:270px;height:108px;margin-left:-135.0px;border-radius:0 0 36px 36px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.22));
+  transition:width 0.9s linear(0.0000, 0.0274, 0.0950, 0.1854, 0.2860, 0.3881, 0.4860, 0.5762, 0.6566, 0.7267, 0.7864, 0.8362, 0.8771, 0.9101, 0.9362, 0.9564, 0.9719, 0.9834, 0.9918, 0.9977, 1.0016, 1.0041, 1.0055, 1.0062, 1.0063, 1.0060, 1.0055, 1.0050, 1.0043, 1.0037, 1.0031, 1.0025, 1.0020, 1.0016, 1.0013, 1.0010, 1.0007, 1.0005, 1.0004, 1.0002, 1.0002, 1.0001, 1.0000, 1.0000, 1.0000, 1),height 0.9s linear(0.0000, 0.0274, 0.0950, 0.1854, 0.2860, 0.3881, 0.4860, 0.5762, 0.6566, 0.7267, 0.7864, 0.8362, 0.8771, 0.9101, 0.9362, 0.9564, 0.9719, 0.9834, 0.9918, 0.9977, 1.0016, 1.0041, 1.0055, 1.0062, 1.0063, 1.0060, 1.0055, 1.0050, 1.0043, 1.0037, 1.0031, 1.0025, 1.0020, 1.0016, 1.0013, 1.0010, 1.0007, 1.0005, 1.0004, 1.0002, 1.0002, 1.0001, 1.0000, 1.0000, 1.0000, 1),margin-left 0.9s linear(0.0000, 0.0274, 0.0950, 0.1854, 0.2860, 0.3881, 0.4860, 0.5762, 0.6566, 0.7267, 0.7864, 0.8362, 0.8771, 0.9101, 0.9362, 0.9564, 0.9719, 0.9834, 0.9918, 0.9977, 1.0016, 1.0041, 1.0055, 1.0062, 1.0063, 1.0060, 1.0055, 1.0050, 1.0043, 1.0037, 1.0031, 1.0025, 1.0020, 1.0016, 1.0013, 1.0010, 1.0007, 1.0005, 1.0004, 1.0002, 1.0002, 1.0001, 1.0000, 1.0000, 1.0000, 1),border-radius 0.9s linear(0.0000, 0.0274, 0.0950, 0.1854, 0.2860, 0.3881, 0.4860, 0.5762, 0.6566, 0.7267, 0.7864, 0.8362, 0.8771, 0.9101, 0.9362, 0.9564, 0.9719, 0.9834, 0.9918, 0.9977, 1.0016, 1.0041, 1.0055, 1.0062, 1.0063, 1.0060, 1.0055, 1.0050, 1.0043, 1.0037, 1.0031, 1.0025, 1.0020, 1.0016, 1.0013, 1.0010, 1.0007, 1.0005, 1.0004, 1.0002, 1.0002, 1.0001, 1.0000, 1.0000, 1.0000, 1),filter .4s}
 .sh{position:absolute;top:0;width:18px;height:18px;opacity:0;transition:opacity .3s}
 .sh.l{left:-18px;background:radial-gradient(circle at 0 100%,transparent 17.5px,#000 18px)}
 .sh.r{right:-18px;background:radial-gradient(circle at 100% 100%,transparent 17.5px,#000 18px)}
 .open .sh{opacity:1}
 .clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
-.content{position:absolute;left:0;top:0;width:270px;height:108px;opacity:0;filter:blur(6px);transform:scale(.96);transform-origin:50% 0;transition:opacity .18s,filter .2s,transform .2s}
-.open .content{opacity:1;filter:blur(0);transform:scale(1);transition:opacity .25s .14s,filter .3s .14s,transform .4s cubic-bezier(0.3, 1.3, 0.5, 1) .14s}
+.content{position:absolute;left:0;top:0;width:270px;height:108px;opacity:0;filter:blur(6px);transition:opacity .15s,filter .15s}
+.open .content{opacity:1;filter:blur(0);transition:opacity .25s .14s,filter .3s .14s}
 .ttl{position:absolute;white-space:nowrap;font-size:14px;line-height:1;font-weight:600;color:rgba(255,255,255,0.86)}
-.pct{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;margin-left:8px;color:rgb(var(--t));transition:color .35s}
 .adv{position:absolute;font-size:11px;line-height:13px;font-weight:500;color:rgba(255,255,255,0.55)}
-.cap{position:absolute;border-radius:999px;background:rgba(var(--t),0.20);transition:background-color .35s}
-.body{position:absolute;border-radius:10px;background:rgba(var(--t),0.4);transition:background-color .35s}
-.nub{position:absolute;border-radius:1.5px;background:rgba(var(--t),0.4);transition:background-color .35s}
-.lvl{position:absolute;border-radius:4px;width:0;background:linear-gradient(90deg,rgba(var(--t),0.82),rgb(var(--t)));transition:width .25s}
-.open .lvl{width:34px;transition:width .6s cubic-bezier(0.2,0.8,0.2,1) .35s}
-.ring{position:absolute;width:24px;height:24px;border-radius:50%;border:1.5px solid rgb(var(--t));opacity:0;pointer-events:none}
+.pill{position:absolute;width:60.46px;height:40px;border-radius:20.0px;overflow:hidden;background:#09260F}
+.body{position:absolute;left:13.24px;top:12.02px;width:30.71px;height:15.97px;border-radius:5.43px;background:#196D2E}
+.nub{position:absolute;left:45.43px;top:16.97px;width:1.79px;height:6.07px;border-radius:0.89px;background:#196D2E}
+.lvl{position:absolute;left:15.86px;top:14.29px;width:25.47px;height:11.52px;border-radius:2.20px;background:#30D158;transform-origin:0 50%}
+.ring{position:absolute;left:18.47px;top:20.04px;box-sizing:border-box;border:1px solid #FF4450;opacity:0;pointer-events:none}
 
 .ctl{display:flex;align-items:center;gap:12px;padding:12px 20px 0}
 .btn{height:28px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,0.14);color:#fff;font:600 12px/28px inherit;font-family:inherit;cursor:pointer}
 .btn:active{transform:scale(.97)}
 .hint{font-size:12px;color:#AEAEB2}
-@media (prefers-reduced-motion: reduce){.isl,.content,.lvl,.sh{transition-duration:.01s!important;transition-delay:0s!important}.open .ring{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.isl,.isl.open,.content{transition:opacity .2s!important}.open .ring,.open .lvl{animation:none!important}}
 
 </style>
 </helmet>
 <div style="width: 640px; min-height: 400px; box-sizing: border-box; background: #0E0E10; color: #F2F2F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif; position: relative; overflow: hidden">
 <div class="desk"><div class="bar"></div>
 <div class="{{cls}}" onClick="{{press}}" role="button" aria-label="Full battery, in motion"><div class="sh l"></div><div class="sh r"></div>
-<div class="clip"><div class="content"><div class="ttl" style="left: 22px; top: 52.6px">Full Battery<span class="pct">{{pct}}</span></div>
-<div class="adv" style="left: 22px; top: 70.1px; width: 150px">You can unplug the charger.</div>
-<div class="ind" style="position: absolute; left: 178.5px; top: 45.5px; width: 75px; height: 45px"><div class="cap" style="inset: 0"></div><div class="body" style="left: 13px; top: 10.5px; width: 44px; height: 24px"></div><div class="nub" style="left: 59px; top: 18.5px; width: 3px; height: 8px"></div><div class="lvl" style="left: 18px; top: 15.5px; height: 14px"></div></div></div></div></div></div>
+<div class="clip"><div class="content"><div class="ttl" style="left: 22px; top: 44.6px">100% Battery</div>
+<div class="adv" style="left: 22px; top: 62.1px; width: 154px">You can unplug the charger</div>
+<div class="pill" style="left: 187.54px; top: 44.50px"><div class="body"></div><div class="nub"></div><div class="lvl"></div></div></div></div></div></div>
 <div class="ctl"><button type="button" class="btn" onClick="{{play}}">Replay</button><span class="hint">Click the alert to dismiss it. Click the notch to play again.</span></div>
-<div style="padding: 12px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">Isla's own alert, moving the way the iPhone's island does. It extends from the notch with the system's small overshoot, the words come into focus and the level runs up to full in green once; then it rests, and folds back after 5 s. No count and no glow: the iPhone's charging alert has neither. Design target, ahead of release 0.5.0, which has a critically damped spring and the level drawn full from the start.</div>
+<div style="padding: 12px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">The iPhone has no alert for a full battery, so nothing here is measured from one. It borrows the Low Battery alert's pill, at the same proportions, in Apple's published system green (48, 209, 88) with the level full, and the same published springs: .snappy (0.5 s, bounce 0.15) out, .smooth back. No ring: the pulse is the low alert's alone. It folds back after 5 s, Isla's own hold. Design target, ahead of release 0.5.0.</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":400}}'>
 class Component extends DCLogic {
-  constructor(props) { super(props); this.state = { open: false, lpm: false, pct: 100 }; this.timers = []; }
+  constructor(props) { super(props); this.state = { open: false, lpm: false }; this.timers = []; }
   componentDidMount() { this.play(); }
   componentWillUnmount() { this.clear(); }
   clear() { this.timers.forEach(clearTimeout); this.timers = []; }
   later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
   play() {
     this.clear();
-    this.setState({ open: false, lpm: false, pct: 100 });
+    this.setState({ open: false, lpm: false });
     this.later(500, () => this.setState({ open: true }));
-    
     this.later(500 + 5000, () => this.setState({ open: false }));
   }
   press() {
     if (!this.state.open) { this.play(); return; }
-    this.setState({ open: false }); this.clear();
+    this.clear(); this.setState({ open: false });
   }
   renderVals() {
     const s = this.state;
-    return { cls: 'isl' + (s.open ? ' open' : '') + (s.lpm ? ' lpm' : ''), pct: s.pct + '%', lpm: s.lpm, notLpm: !s.lpm,
+    return { cls: 'isl' + (s.open ? ' open' : '') + (s.lpm ? ' lpm' : ''), lpm: s.lpm, notLpm: !s.lpm,
              play: () => this.play(), press: () => this.press() };
   }
 }

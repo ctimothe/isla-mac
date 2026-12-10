@@ -2,7 +2,7 @@
 
 The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796897130-8f5b` on 2026-12-10, and the
+looks; this folder is its backup, taken from version `1796898630-f15f` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
 - `project/canvas.json`: the index, 79 boards on 7 pages (Cover, Tokens, Components, Island, Panel,
@@ -47,15 +47,19 @@ its change ships.
 - Small text never goes under 0.50: labels at 0.40 and advice at 0.45 become 0.55 (Headphones'
   "Connected", the player's times, Timer done, the battery alerts).
 - Battery Low's advice may run to three lines, which the Russian string needs.
-- The two Play boards on page 4 (`b_play.py`) run the battery alerts in motion. The layout is the
-  static boards' (the box under the notch); the motion follows the iPhone's island and Apple's Live
-  Activities guidance: the extending transition with a small overshoot, words coming into focus,
-  two red rings leaving the battery on Battery Low (the iOS 26 radar pulse), the level running up
-  once on Full Battery, nothing animating past 2 s. A click on Battery Low turns on Low Power Mode
-  (red to yellow, "Low Power Mode is on.", gone after 2.2 s). The app has a critically damped
-  spring, a level that blinks once a second, and no click. Timings are matched from descriptions,
-  not measured from a recording. Open: whether Isla may switch Low Power Mode without an admin
-  password; if not, the click opens Battery settings.
+- The two Play boards on page 4 (`b_play.py`) run the battery alerts in motion: Isla's box under
+  the notch, the iPhone's motion, built from `../research/apple-island-battery-alert-motion.md`.
+  Measured from iOS 26 footage: the pill (1.51 : 1, #2D0F0F, body #861F25, bar #FF4450), one ring
+  every 2.0 s that is born as the bar's outline and is a circle by 1.18 s while the bar flashes to
+  #FE979F, and the change to Low Power Mode (0.5 s to #FDBD38, the battery black, no more rings).
+  Apple-published: the wording ("18% Battery", "Click to turn on Low Power Mode", after the
+  iPhone's "Tap to…") and the springs, .snappy (0.5 s, bounce 0.15) to extend and .smooth to fold.
+  Full Battery has no iPhone original; it borrows the pill in system green, with no ring.
+  The app has a critically damped spring, "Battery Low" with a red percentage and a line of advice,
+  a 70 x 40 indicator whose level blinks once a second, and no click. Not known from Apple: how
+  its island grows, how long the alert stays, the words after the click. On a Mac the click cannot
+  switch Low Power Mode silently (`pmset` needs root): it needs an administrator once, or it opens
+  Battery settings. That choice is open.
 - Update ready: Install is solid in the accent; the app tints it at 0.22 like Later.
 - Welcome: three gestures at 13 pt and a 32 pt Get Started; shortcuts and the privacy line move to
   Settings.
