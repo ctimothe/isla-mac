@@ -28,9 +28,10 @@ inner = ab(8.67+17.3, 9, 26, 20, G('trayFullFilled', 20), 'display: flex; align-
 c.append(board('IslandShelf.dc.html', 'Shelf, compact', 640, 150, sw, 38, 8.67, 12.67, inner,
   'The Shelf holds files and nothing plays: the tray in the left wing, the count, 16, in the right. The notch plus 75.'))
 chw = NOTCH + 180 + 2*8.67
-inner = T(8.67+18.5, 24, 14, 'Charging', 500, .88) + ab(chw-8.67-19.3-31.5, 11, 31.5, 16, battery(.8)) + T(chw-8.67-19.3-31.5-6-34, 24, 14, '80%', 500, .88)
+inner = T(8.67+18.5, 24, 14, 'Charging', 500, .88) + ab(chw-8.67-19.3-31.5, 11, 31.5, 16, battery(.8, bolt=True)) + \
+  ab(chw-8.67-19.3-31.5-6-40, 24-0.86*14, 40, 14, '80%', 'font-size: 14px; line-height: 1; font-weight: 500; color: #30D158; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums')
 c.append(board('IslandCharging.dc.html', 'Charger connected', 640, 150, chw, 38, 8.67, 12.67, inner,
-  '"Charging" in the left wing at 14, 0.88; the level and a drawn battery in the right. The notch plus 180.'))
+  '"Charging" at 14, 0.88 in the left wing. Right: the level and the battery in charging green (48 209 88), track at 0.30. While charging, the bolt lies over the body: white 10 on black 12. The notch plus 180.'))
 vw, vh = 245.4, 103
 inner = T(34, 58, 15, 'Volume', 500, .90) + ab(35.5, 72.5, 22, 16, G('audioOutput', 18), 'display: flex; align-items: center; justify-content: center') + \
   ab(69.5, 76.5, 107, 8, '', f'border-radius: 4px; background: {W(.18)}; overflow: hidden') + ab(69.5, 76.5, 107*.62, 8, '', f'border-radius: 4px; background: {W(.92)}') + \

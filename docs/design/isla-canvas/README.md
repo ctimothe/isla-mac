@@ -2,7 +2,7 @@
 
 The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796902171-5e3d` on 2026-12-10, and the
+looks; this folder is its backup, taken from version `1796903131-207f` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
 - `project/canvas.json`: the index, 108 boards on 8 pages (Cover, Tokens, Components, Island, Panel,
@@ -104,6 +104,8 @@ its change ships.
 ## Not drawn yet
 
 - The compact island in Russian (Charging, Connected) and the lock card in Russian.
+- Charging beyond the one board: MagSafe's ring with its bolt (`MagSafeRing`), the left wing's
+  other words ("61 W", "On Hold", "Charged", "Not Charging"), and a charge at 20% or below in red.
 - Settings › Music while the reader is down or a player refuses Automation (the failure group at
   the top), the Accessibility group under Volume and Brightness, and a shortcut being recorded.
 - Translate's history when empty ("No translations yet"), and the Translation Languages sheet.

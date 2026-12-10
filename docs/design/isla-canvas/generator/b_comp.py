@@ -24,7 +24,7 @@ c = [
  card('Page titles', f'{header_title("trayFullFilled", "Shelf")}{header_title("clipboardListFilled", "Clipboard")}{header_title("translateBubbleFilled", "Translate")}{header_title(None, "Music")}', 'An 18 × 16 box from (20, 11): a filled glyph at 14 medium, or the playing app\'s squircle at 14; then the name, 13 semibold.'),
  card('Page dots', dots(4, 0) + dots(4, 2), 'Four pages: Music, Shelf, Clipboard, Translate. Dot 6, pitch 14, centre 10 above the bottom of a 16 pt band. Current white 0.90, others 0.30, hovered 0.45.'),
  card('Switch', f'{switch(True)}{switch(False)}', 'Track 36 × 16, knob 14 white with a 0.3 shadow. On: the system accent. Off: white 0.08, or black 0.50 with Increase Contrast.'),
- card('Equalizer and battery', f'{eq()}{battery(.8)}{battery(.18, "#FF453A")}', 'Six bars 2.2 wide in an 18 pt box. Battery 28 × 16 at radius 6, cap 2 × 6; track white 0.30; green 48 209 88, low red 255 69 58.'),
+ card('Equalizer and battery', f'{eq()}{battery(.8, bolt=True)}{battery(.18, "#FF453A", bolt=True)}{battery(.8, "#FFFFFF")}', 'Six bars 2.2 wide in an 18 pt box. Battery 28 × 16 at radius 6, cap 2 × 6; the track is the tint at 0.30. Charging: green 48 209 88, red 255 69 58 at 20% or below, and the bolt (white 10 on black 12). Holding or full: white, no bolt.'),
  card('Covers', f'{cover_well(22, 5, 13)}{cover_well(40, 8, 22)}{cover_well(60, 10)}', 'Compact 22 at radius 5 · stage 40 at 8 · player 60 at 10. With no artwork: a white 0.08 well and the note at 0.30. Paused covers darken to 0.55.'),
  card('Menus and pop-up buttons', f'{popup("Detect language")}{popup("English")}', 'White 0.12, 0.24 with Increase Contrast. Translate\'s language pair and Settings\' choices.'),
 ]

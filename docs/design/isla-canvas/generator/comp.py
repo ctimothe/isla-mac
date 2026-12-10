@@ -21,8 +21,17 @@ def switch(on):
 def cover_well(side, r, note=None):
     note = note or round(side*35/60)
     return f'<div style="width: {side}px; height: {side}px; border-radius: {r}px; background: {W(.08)}; display: flex; align-items: center; justify-content: center">{G("music", note, "#fff", .30)}</div>'
-def battery(level=.8, color='#30D158'):
-    return f'<div style="display: flex; align-items: center; gap: 1.5px"><div style="width: 28px; height: 16px; border-radius: 6px; background: {W(.30)}; overflow: hidden; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: {level*100}%; background: {color}"></div></div><div style="width: 2px; height: 6px; border-radius: 1.5px; background: {W(.30)}"></div></div>'
+def battery(level=.8, color='#30D158', bolt=False):
+    # IslandBattery: the track is the tint at 0.30 (white when the battery only holds), the level the tint.
+    # BatteryBolt, while charging: a white bolt at 10 pt over a black one at 12 pt, centred on the body.
+    # A glyph set at a point size gets a box of 1.2 times it, rounded to a half: 12 and 14.5.
+    r, g, b = (int(color[i:i+2], 16) for i in (1, 3, 5))
+    track = f'rgba({r},{g},{b},0.30)'
+    mark = ''
+    if bolt:
+        mark = ('<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">' + G('bolt', 14.5, '#000') + '</div>'
+                '<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">' + G('bolt', 12, '#fff') + '</div>')
+    return f'<div style="display: flex; align-items: center; gap: 1.5px"><div style="width: 28px; height: 16px; border-radius: 6px; background: {track}; overflow: hidden; position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: {level*100}%; background: {color}"></div>{mark}</div><div style="width: 2px; height: 6px; border-radius: 1.5px; background: {track}"></div></div>'
 def tile(name, info, glyph='documentText', selected=False):
     sel = f'background: {W(.15)};' if selected else ''
     return f'''<div style="position: relative; width: 80px; height: 94px; border-radius: 16px; {sel}">
