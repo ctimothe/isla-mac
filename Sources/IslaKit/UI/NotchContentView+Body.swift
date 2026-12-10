@@ -230,6 +230,7 @@ extension NotchContentView {
                 accessibilityRepairing: vm.accessibilityRepairing,
                 volumeKeysRefused: vm.volumeKeysRefused,
                 selection: $vm.settingsSection,
+                focus: $vm.settingsFocus,
                 // Built once the old pane has gone and this one is still
                 // transparent (`Theme.swapIn` starts then): the heaviest tree
                 // in the island, and the morph's costliest frame when it was

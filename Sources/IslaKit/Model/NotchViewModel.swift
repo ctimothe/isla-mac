@@ -425,6 +425,11 @@ final class NotchViewModel: ObservableObject {
         return surface
     }
 
+    /// A row a way into Settings asked to be shown ("Lyrics Settings…" names
+    /// Show Lyrics): the form scrolls its group to the top and clears this.
+    /// Not remembered; the section is.
+    @Published var settingsFocus: SettingsRowID?
+
     /// The Settings section on screen (redesign 2026-10-15, spec §10): the one
     /// the sidebar has selected, and the one `settings.lastSection` remembers for
     /// the next open.
@@ -437,6 +442,10 @@ final class NotchViewModel: ObservableObject {
     /// what is written down — a visit sent here by "Lyrics Settings…" is
     /// remembered like any other. Written through `defaults`, so a test's private
     /// suite never touches the owner's.
+    ///
+    /// Six sections (design target, 2026-12-10) put some rows below the fold
+    /// again — Lyrics under Music's players — so a route may also name a row
+    /// (`settingsFocus`), spent once, as the single list's target was.
     @Published var settingsSection: SettingsSection {
         didSet {
             guard settingsSection != oldValue else { return }

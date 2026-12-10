@@ -633,6 +633,23 @@ final class SettingsTableTests: XCTestCase {
         XCTAssertEqual(vm.settingsSection, .music)
     }
 
+    /// "Lyrics Settings…" lands on the Lyrics header inside Music, which sits
+    /// below the players and automation: the form scrolls to it rather than
+    /// showing the section's top.
+    func testTheLyricsRowScrollsToItsHeaderInsideMusic() {
+        let blocks = SettingsTable.blocks(for: .music, context: SettingsContext())
+        let anchor = SettingsTable.anchor(of: .showLyrics, in: blocks)
+        XCTAssertNotNil(anchor)
+        if let anchor {
+            XCTAssertEqual(blocks[anchor], .header(localized("Lyrics")))
+            XCTAssertGreaterThan(anchor, 0, "below Music's own rows, which is why it needs the scroll")
+        }
+        XCTAssertNil(SettingsTable.anchor(of: .showLyrics, in: SettingsTable.blocks(for: .general, context: SettingsContext())),
+                     "a row another section holds has no anchor here")
+        // A group with no header right above it is its own anchor.
+        XCTAssertEqual(SettingsTable.anchor(of: .lyricDelay, in: [.header("A"), .group([.showLyrics]), .group([.lyricDelay])]), 2)
+    }
+
     /// Every way in that names a section selects it, opens Settings, and is
     /// remembered like any other visit.
     func testDeepLinksSelectTheirSection() throws {
@@ -643,12 +660,14 @@ final class SettingsTableTests: XCTestCase {
         vm.openLyricsSettings()
         XCTAssertEqual(vm.surface, .settings)
         XCTAssertEqual(vm.settingsSection, .music, "Lyrics Settings… opens Music, which holds the lyrics")
+        XCTAssertEqual(vm.settingsFocus, .showLyrics, "and asks for the lyric switches, below the players")
         XCTAssertEqual(SettingsSection.stored(in: defaults), .music)
 
         vm.open(.tray)
         vm.openMusicOnlySetting()
         XCTAssertEqual(vm.surface, .settings)
         XCTAssertEqual(vm.settingsSection, .music, "the player's remedy opens Music")
+        XCTAssertNil(vm.settingsFocus, "at its top, where Music Only is: no row left over from before")
 
         vm.open(.clipboard)
         vm.openSettings(at: .privacy)

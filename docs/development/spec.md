@@ -668,6 +668,8 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 - **More** holds Lyric Timing, Edit Lyrics…, Search Again, Search Online,
   Import LRC File…, Remove Local Binding, Lyrics Settings…, Shuffle and Repeat.
+  Lyrics Settings… opens Settings › Music scrolled to its Lyrics header, which
+  sits below the players (`NotchViewModel.settingsFocus`, spent once).
 - **Edit Lyrics…** opens a sheet, 420 × 352, on the panel's black with a white
   0.16 hairline at radius 14 (the system shapes the sheet's window, so the black
   fills whatever corner it cuts). Export LRC and Cancel are white 0.16 pills;

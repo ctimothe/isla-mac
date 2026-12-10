@@ -90,6 +90,9 @@ struct SettingsPane: View {
     /// is also what the next open restores. Constant in the tests and the lab,
     /// where a test names the section it wants to look at.
     var selection: Binding<SettingsSection> = .constant(.default)
+    /// A row a way in asked to be shown (`NotchViewModel.settingsFocus`):
+    /// the form scrolls its group's header to the top once, then clears it.
+    var focus: Binding<SettingsRowID?> = .constant(nil)
     /// Where switches are read and written: the standard domain in the app, a
     /// test's own suite in a test, so pressing one never reaches the owner's.
     var settingsDefaults: UserDefaults = .standard
@@ -481,14 +484,24 @@ struct SettingsPane: View {
     private func form(width: CGFloat, narrow: Bool) -> some View {
         let section = selection.wrappedValue
         let blocks = SettingsTable.blocks(for: section, context: context)
-        return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                    blockView(block, width: width, first: index == 0)
+        return ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                        blockView(block, width: width, first: index == 0)
+                            .id(index)
+                    }
                 }
+                .frame(width: width, alignment: .topLeading)
+                .padding(.bottom, 8)
             }
-            .frame(width: width, alignment: .topLeading)
-            .padding(.bottom, 8)
+            // "Lyrics Settings…" opens Music, whose lyric switches sit under
+            // the players and automation, below the fold: the section's top
+            // alone looked like the wrong place (review of 2026-12-10). The
+            // form is built late (`mountsAfter`), so on appear as well as on
+            // a change while it shows.
+            .onAppear { scrollToFocus(proxy, blocks: blocks) }
+            .onChange(of: focus.wrappedValue) { _, _ in scrollToFocus(proxy, blocks: blocks) }
         }
         // A section taller than the body scrolls inside its own area. The
         // scroller stays hidden on purpose; the bottom edge fading while rows
@@ -502,6 +515,22 @@ struct SettingsPane: View {
         // ignores it, which is why `PanelSwitchStyle` stays (H-002).
         .environment(\.appearsActive, true)
         .environment(\.colorScheme, .dark)
+    }
+
+    /// Scrolls the focused row's group to the top, once: the focus is
+    /// cleared, so coming back to the section later starts at its top again.
+    private func scrollToFocus(_ proxy: ScrollViewProxy, blocks: [SettingsBlock]) {
+        guard let row = focus.wrappedValue else { return }
+        guard let target = SettingsTable.anchor(of: row, in: blocks) else {
+            focus.wrappedValue = nil
+            return
+        }
+        // A pass later: the rows have to be laid out before they can be
+        // scrolled to, and the binding is not written during an update.
+        DispatchQueue.main.async {
+            proxy.scrollTo(target, anchor: .top)
+            focus.wrappedValue = nil
+        }
     }
 
     @ViewBuilder

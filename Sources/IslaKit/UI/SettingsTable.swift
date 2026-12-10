@@ -529,6 +529,20 @@ enum SettingsTable {
     /// The sections, in the sidebar's order.
     static var sections: [SettingsSection] { SettingsSection.allCases }
 
+    /// Where the form scrolls to show `row`: the header over the row's group
+    /// when the group has one directly above it, else the group itself; nil
+    /// when the row is not in `blocks` (hidden by the context, or another
+    /// section's). An index into `blocks`, which is what the form ids its
+    /// blocks by.
+    static func anchor(of row: SettingsRowID, in blocks: [SettingsBlock]) -> Int? {
+        guard let group = blocks.firstIndex(where: {
+            if case .group(let rows) = $0 { return rows.contains(row) }
+            return false
+        }) else { return nil }
+        if group > 0, case .header = blocks[group - 1] { return group - 1 }
+        return group
+    }
+
     /// The form of a section: every block it lays down, in order.
     static func blocks(for section: SettingsSection, context: SettingsContext? = nil) -> [SettingsBlock] {
         let c = context ?? SettingsContext()
