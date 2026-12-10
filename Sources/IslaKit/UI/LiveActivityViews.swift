@@ -27,11 +27,10 @@ enum LiveActivityLayout {
         }
     }
 
-    /// The timer's or stopwatch's controls (the iPhone's expanded timer): a
-    /// 335.4 × 120 card, the update alert's radii.
-    static let controlsShape = ExpandedAlertShape(
-        reference: CGSize(width: 335.4, height: 120), topRadius: 24, bottomRadius: 36
-    )
+    /// The timer's, stopwatch's and microphone's controls (the iPhone's
+    /// expanded timer): the Medium step of the three-step scale, 336 × 120 at
+    /// 24 / 36, Battery Low's shape. It was 335.4 × 120.
+    static let controlsShape = ExpandedAlertShape.batteryLow
     /// Timer Done, the Full Battery card's size.
     static let doneShape = ExpandedAlertShape.batteryFull
 

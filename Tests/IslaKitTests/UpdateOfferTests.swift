@@ -183,14 +183,14 @@ final class UpdateOfferTests: XCTestCase {
 
     func testTheShapeIsTheReference() {
         let shape = ExpandedAlertShape.update
-        XCTAssertEqual(shape.reference, CGSize(width: 335.4, height: 158))
+        XCTAssertEqual(shape.reference, CGSize(width: 336, height: 158))
         XCTAssertEqual(shape.topRadius, 24)
         XCTAssertEqual(shape.bottomRadius, 36)
         let update = IslandActivity.update(UpdateOffer(release: release()))
         XCTAssertEqual(IslandShapeRadii.closed(for: update).top, 24)
         XCTAssertEqual(IslandShapeRadii.closed(for: update).bottom, 36)
         let size = NotchViewModel.updateBodySize(notchSize: CGSize(width: 180, height: 38), bodyWidth: 560)
-        XCTAssertEqual(size.width + 48, 335.4, accuracy: 0.001)
+        XCTAssertEqual(size.width + 48, 336, accuracy: 0.001)
         XCTAssertEqual(size.height, 158)
         XCTAssertEqual(NotchViewModel.updateBodySize(notchSize: CGSize(width: 300, height: 32), bodyWidth: 560),
                        CGSize(width: 320, height: 152), "nw + 20 on a wide notch; the depth below a short one")
@@ -220,7 +220,7 @@ final class UpdateOfferTests: XCTestCase {
         let install = L.installFrame(islandWidth: size.width, notchHeight: 38)
         XCTAssertEqual(shapeX(install.minX), 173, accuracy: 0.001)
         XCTAssertEqual(install.minY, 113)
-        XCTAssertEqual(install.width, 127.4, accuracy: 0.001)
+        XCTAssertEqual(install.width, 128, accuracy: 0.001)
         XCTAssertEqual(install.height, 35)
         XCTAssertEqual(L.textLeading + L.textWidth(islandWidth: size.width), install.maxX, accuracy: 0.001,
                        "the text ends where Install does")

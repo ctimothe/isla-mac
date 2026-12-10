@@ -131,14 +131,14 @@ extension NotchViewModel {
         ExpandedAlertShape.volume.bodySize(notchSize: notchSize, bodyWidth: bodyWidth)
     }
 
-    /// The update alert: the reference's 335.4 × 158 on a notch of any size
+    /// The update alert: the Large step's 336 × 158 on a notch of any size
     /// (spec §19.5 f). Pure, so the arithmetic has tests.
     nonisolated static func updateBodySize(notchSize: CGSize, bodyWidth: CGFloat) -> CGSize {
         ExpandedAlertShape.update.bodySize(notchSize: notchSize, bodyWidth: bodyWidth)
     }
 
     /// The charger, compact: the notch plus 200 at the notch's height (§19.4).
-    /// Headphones, expanded: the reference's 370.3 × 95 (§19.5 c). Never wider
+    /// Headphones, expanded: the Small step's 306 × 108 (§19.5 c). Never wider
     /// than the panel. Pure, so the arithmetic has tests.
     nonisolated static func ambientBodySize(
         _ ambient: AmbientActivity, notchSize: CGSize, bodyWidth: CGFloat

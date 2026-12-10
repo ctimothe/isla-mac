@@ -288,7 +288,7 @@ extension NotchContentView {
                 .frame(width: glyph.width, height: glyph.height)
                 .offset(x: glyph.minX, y: glyph.minY)
             Text(localized("Connected"))
-                .islandFont(HeadphonesAlertLayout.connectedSize)
+                .islandFont(HeadphonesAlertLayout.connectedSize, weight: .medium)
                 .foregroundStyle(Color.white.opacity(HeadphonesAlertLayout.connectedOpacity))
                 .lineLimit(1)
                 .islandBaseline(HeadphonesAlertLayout.connectedBaseline(notchHeight: notchHeight))

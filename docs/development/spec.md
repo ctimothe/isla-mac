@@ -209,7 +209,7 @@ muted microphone keeps its rank.
   25, 30 or 60 minutes, `IslandTimerCenter.presetMinutes`, or a Stopwatch),
   which also pauses, resumes, cancels and resets them. A running timer
   survives Isla replacing itself for an update (`island.timers`). A click on a
-  timer opens its card in place, folding after 6 s.
+  timer opens its card in place (the Medium shape of §5.6), folding after 6 s.
 - **Recording** reads which processes have audio input running and whether a
   camera is in use (`CaptureWatch`); nothing is asked of macOS. Each process
   counts as the app macOS holds responsible for it; one that belongs to no
@@ -267,7 +267,11 @@ extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
 
 ### 5.6 Expanded alerts
 
-Each is one shape from `ExpandedAlertShape`, hung under the notch.
+Each is one shape from `ExpandedAlertShape`, hung under the notch. They follow
+a three-step scale (design canvas, 2026-12-10): **Small** 306 × 108 at radii
+18 / 36 (Headphones, Full Battery, Timer Done), **Medium** 336 × 120 at
+24 / 36 (the live controls of §5.4, Battery Low) and **Large** 336 × 158 at
+24 / 36 (Update ready). The volume pop-up and the new track keep their own.
 
 - **Battery Low** fires on battery once as the charge falls through 20 % and
   once through 10 %; plugging in resets both (`BatteryAlerts`). It takes the
@@ -294,7 +298,7 @@ Each is one shape from `ExpandedAlertShape`, hung under the notch.
   Under the open panel their capsule says the title alone.
 - **Timer Done** takes Full Battery's shape with the timer glyph and the set
   duration, "Timer", "Done".
-- **Headphones connected**: the device's own drawing (AirPods of each model,
+- **Headphones connected** (the Small shape): the device's own drawing (AirPods of each model,
   Beats, EarPods and other Apple devices use Apple's artwork where the Mac has
   it), "Connected", its name, and a battery ring only when a level is readable
   without any new permission. Detected by `AmbientWatch`; headphones keep a
@@ -306,7 +310,7 @@ Each is one shape from `ExpandedAlertShape`, hung under the notch.
   the bar and the equalizer where the number is (`NewTrackAlertLayout`). It
   arrives and folds exactly as the pop-up does and keys on the presented song,
   once per song. Open on Hover does not open the panel over it.
-- **Isla update ready** (§15): the version, the release's first sentence,
+- **Isla update ready** (§15, the Large shape): the version, the release's first sentence,
   "Isla restarts when it is done.", **Later** and **Install** (the default).
   After Install it shows the installer's progress until Isla restarts; a
   failure shows the reason with Later and Try Again (or Settings, or Quit
