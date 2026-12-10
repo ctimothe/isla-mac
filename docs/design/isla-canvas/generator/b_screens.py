@@ -20,6 +20,7 @@ c.append(board('IslandResting.dc.html', 'Resting in the notch', 640, 150, NOTCH,
   'Nothing playing, nothing held: the island is the notch. Its bottom corners are 12.67, larger than the hardware\'s, so the curve stays inside the cutout.'))
 cw = NOTCH + 70 + 2*8.67
 inner = ab(8.67+17.3, 8, 22, 22, cover_well(22, 5, 13)) + ab(cw-8.67-19.3-18, 10, 18, 18, eq())
+INNER_COMPACT_MUSIC, COMPACT_MUSIC_W = inner, cw
 c.append(board('IslandMusic.dc.html', 'Music, compact', 640, 150, cw, 38, 8.67, 12.67, inner,
   'A track plays: the cover (22 at radius 5) in the left wing, the equalizer in the right. The notch plus 70, split between the wings.'))
 sw = NOTCH + 75 + 2*8.67
@@ -68,6 +69,7 @@ for g, hgt, op, off in transport():
     gs = hgt if g in ('pause', 'play') else (36 if 'Track' in g else 28)
     inner += ab(ow/2 + off - 21, 164.6 - 21, 42, 42, G(g, gs, '#fff', op), 'display: flex; align-items: center; justify-content: center')
 inner += DOTS(ow, oh, 0)
+INNER_PANEL_MUSIC = inner
 board('PanelMusic.dc.html', 'Music', 760, 270, ow, oh, 34, 44, inner,
   'The player, page 1: cover 60 at (54, 43), title 16 and artist 14, the scrubber, and the transport on a 42 pt grid. Shoulders 34, bottom corners 44. A cover with no artwork shows the note well.')
 # Shelf
@@ -78,6 +80,7 @@ names = [('Report.pdf','2.4 MB','documentText',False),('Scree…07.png','Yesterd
 for i, (n, inf, g, s) in enumerate(names):
     inner += ab(sh + 15 + (i % 6)*90, 47.5 + (i//6)*104, 80, 94, tile(n, inf, g, s))
 inner += DOTS(ow, oh, 1)
+INNER_PANEL_SHELF = inner
 board('PanelShelf.dc.html', 'Shelf', 760, 372, ow, oh, 34, 44, inner,
   'Page 2: files dropped on the island wait here. Six columns at 560, tiles on a 90 pitch from (15, 47.5), centred. Drag a tile out to use it; Remove All clears the page.')
 # Clipboard
@@ -102,24 +105,8 @@ inner += ab(sh+half+10, 84, bw-16-half-10, ch, f'<div style="width: 100%; height
 inner += DOTS(ow, oh, 3)
 board('PanelTranslate.dc.html', 'Translate', 760, 372, ow, oh, 34, 44, inner,
   'Page 4: source card on the left, the translation on the right, language pair above. History sits beside the gear while Keep History is on. Example text shows the en → ru pair.')
-# Settings (no dots, 400 tall)
+# Settings: every section is drawn by b_settings.py
 oh = 400
-inner = header(bw, sh, 'gearFilled', 'Settings', ab(sh+bw-46, 6, 26, 26, header_well('close', on=True)))
-secs = [('General','gearFilled'),('Music','music'),('Lock Screen','lock'),('Tools','translate'),('Privacy','lock'),('About','info')]
-def srow(label, glyph, sel):
-    bg = 'background: #0A64D8;' if sel else ''
-    return f'<div style="height: 28px; border-radius: 6px; {bg} display: flex; align-items: center; gap: 8px; padding-left: 6px; box-sizing: border-box"><span style="width: 20px; height: 20px; border-radius: 4.5px; background: {W(.22) if sel else W(.12)}; display: flex; align-items: center; justify-content: center">{G(glyph, 13)}</span><span style="font-size: 13px; font-weight: 500">{label}</span></div>'
-for i, (n, g) in enumerate(secs):
-    inner += ab(sh+16, 46 + i*32, 122, 28, srow(n, g, i == 0))
-inner += ab(sh+16+122+5, 46, 0.5, oh-46-14, '', 'background: rgba(255,255,255,0.12)')
-fw = bw - 150 - 16
-g1 = settings_group([('Launch at Login', switch(True))], fw)
-g2 = settings_group([('Open on Hover', switch(True)), ('Hover Delay', popup('Short')), ('Swipe to Open and Close', switch(True)), ('Panel Width', popup('Default'))], fw)
-g3 = settings_group([('Charger Connected', switch(True)), ('Headphones Connecting', switch(True)), ('New Tracks', switch(False))], fw)
-g4 = settings_group([('Shortcuts', popup('4 set'))], fw)
-inner += ab(sh+150, 46, fw, oh-46-14, f'<div style="display: flex; flex-direction: column; gap: 14px">{g1}{g2}{g3}{g4}</div>', 'overflow: hidden')
-board('PanelSettings.dc.html', 'Settings', 760, 456, ow, oh, 34, 44, inner,
-  'Settings opens from the gear, which becomes its close button. Six sections in the sidebar on neutral tiles, so the only colour is the selected row in the system accent; the form from x 150. General takes Shortcuts, Music takes Lyrics and Connections, Tools holds Clipboard, Translate and Screenshots. Design target, ahead of release 0.5.0. The app has ten sections on coloured tiles. Control values are examples.')
 # Lyrics stage (400, no dots)
 inner = header(bw, sh, None, 'Lyrics')
 lines = [(-2, 'A line already sung'), (-1, 'The line before this one'), (0, 'The line being sung now'), (1, 'The next line to come'), (2, 'And the one after it'), (3, 'Further down the verse')]

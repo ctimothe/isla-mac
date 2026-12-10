@@ -58,3 +58,25 @@ def transport(play=True, scale=1.0, fav=True, out=True):
     items += [('previousTrack', 22, .9, -69), ('pause' if play else 'play', 34, .9, 0), ('nextTrack', 22, .9, 69)]
     if out: items.append(('audioOutput', 27, .5, 133))
     return items
+
+# The battery pill of the island's alerts, measured from iOS 26 footage (research/apple-island-
+# battery-alert-motion.md): 1386 x 917 px, scaled to a 40 pt height. Colours per state.
+PILL_K = 40/917
+PILL_W, PILL_H = 1386*PILL_K, 40
+PILL_STATES = {
+    'low':   dict(pill='#2D0F0F', body='linear-gradient(90deg,#861F25,#7B1D23)', nub='#791B21', bar='#FF4450', level=None),
+    'lpm':   dict(pill='#FDBD38', body='#000', nub='#000', bar='#FDBD3A', level=None),
+    'full':  dict(pill='#09260F', body='#196D2E', nub='#196D2E', bar='#30D158', level=1.0),
+}
+def battery_pill(state='low'):
+    k = PILL_K; s = PILL_STATES[state]
+    bw, bh, nw, ng = 704*k, 366*k, 41*k, 34*k
+    bx = (PILL_W - (bw + ng + nw))/2; by = (PILL_H - bh)/2
+    lw, lh = 120*k, 264*k
+    if state == 'lpm': lw, lh = lw*1.19, lh*0.95
+    if s['level']: lw = bw - 2*60*k
+    lx, ly = bx + 60*k, by + (bh - lh)/2
+    return (f'<div style="position: relative; width: {PILL_W:.2f}px; height: {PILL_H}px; border-radius: {PILL_H/2}px; background: {s["pill"]}; overflow: hidden">'
+            f'<div style="position: absolute; left: {bx:.2f}px; top: {by:.2f}px; width: {bw:.2f}px; height: {bh:.2f}px; border-radius: {bh*0.34:.2f}px; background: {s["body"]}"></div>'
+            f'<div style="position: absolute; left: {bx+bw+ng:.2f}px; top: {PILL_H/2-bh*0.19:.2f}px; width: {nw:.2f}px; height: {bh*0.38:.2f}px; border-radius: {nw/2:.2f}px; background: {s["nub"]}"></div>'
+            f'<div style="position: absolute; left: {lx:.2f}px; top: {ly:.2f}px; width: {lw:.2f}px; height: {lh:.2f}px; border-radius: {120*k*0.42:.2f}px; background: {s["bar"]}"></div></div>')

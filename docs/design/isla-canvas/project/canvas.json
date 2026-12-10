@@ -37,6 +37,10 @@
     {
       "id": "compare",
       "name": "7 · Before and after"
+    },
+    {
+      "id": "motion",
+      "name": "8 · Motion"
     }
   ],
   "boards": {
@@ -193,7 +197,7 @@
       "title": "Translate"
     },
     "PanelLyrics.dc.html": {
-      "x": 0,
+      "x": 840,
       "y": 562,
       "w": 760,
       "h": 526,
@@ -201,10 +205,10 @@
       "title": "Lyrics stage"
     },
     "PanelSettings.dc.html": {
-      "x": 840,
-      "y": 562,
-      "w": 760,
-      "h": 560,
+      "x": 0,
+      "y": 2888,
+      "w": 1242,
+      "h": 1072,
       "page": "panel",
       "title": "Settings"
     },
@@ -297,7 +301,7 @@
       "title": "Alert · Update ready"
     },
     "AlertNewTrack.dc.html": {
-      "x": 720,
+      "x": 2880,
       "y": 1410,
       "w": 640,
       "h": 260,
@@ -305,80 +309,80 @@
       "title": "Alert · New track"
     },
     "AlertBatteryLow.dc.html": {
-      "x": 1440,
-      "y": 1410,
+      "x": 0,
+      "y": 1898,
       "w": 640,
-      "h": 314,
+      "h": 382,
       "page": "island",
       "title": "Alert · Battery low"
     },
     "AlertBatteryFull.dc.html": {
       "x": 2160,
-      "y": 1410,
+      "y": 1898,
       "w": 640,
-      "h": 268,
+      "h": 302,
       "page": "island",
       "title": "Alert · Full battery"
     },
     "PanelMusicEmpty.dc.html": {
       "x": 0,
-      "y": 1208,
+      "y": 562,
       "w": 760,
       "h": 340,
       "page": "panel",
       "title": "Music, nothing playing"
     },
     "PanelShelfEmpty.dc.html": {
-      "x": 840,
-      "y": 1208,
+      "x": 0,
+      "y": 1225,
       "w": 760,
       "h": 322,
       "page": "panel",
       "title": "Shelf, empty"
     },
     "PanelClipboardEmpty.dc.html": {
-      "x": 1680,
-      "y": 1208,
+      "x": 0,
+      "y": 1713,
       "w": 760,
       "h": 339,
       "page": "panel",
       "title": "Clipboard, empty"
     },
     "PanelClipboardConfirm.dc.html": {
-      "x": 2520,
-      "y": 1208,
+      "x": 3360,
+      "y": 1713,
       "w": 760,
       "h": 442,
       "page": "panel",
       "title": "Clipboard, clear history"
     },
     "PanelTranslateHistory.dc.html": {
-      "x": 0,
-      "y": 1770,
+      "x": 3360,
+      "y": 2309,
       "w": 760,
       "h": 442,
       "page": "panel",
       "title": "Translate, history"
     },
     "PanelLyricsEditor.dc.html": {
-      "x": 840,
-      "y": 1770,
+      "x": 4200,
+      "y": 562,
       "w": 760,
       "h": 483,
       "page": "panel",
       "title": "Lyrics editor"
     },
     "PanelDrop.dc.html": {
-      "x": 1680,
-      "y": 1770,
+      "x": 840,
+      "y": 1225,
       "w": 760,
       "h": 302,
       "page": "panel",
       "title": "Drop surface"
     },
     "PanelWelcome.dc.html": {
-      "x": 2520,
-      "y": 1770,
+      "x": 1680,
+      "y": 1225,
       "w": 760,
       "h": 351,
       "page": "panel",
@@ -426,9 +430,9 @@
     },
     "AlertBatteryLowRu.dc.html": {
       "x": 2880,
-      "y": 1410,
+      "y": 1898,
       "w": 640,
-      "h": 297,
+      "h": 314,
       "page": "island",
       "title": "Alert · Battery low, Russian"
     },
@@ -447,6 +451,259 @@
       "h": 460,
       "page": "tokens",
       "title": "Contrast floor"
+    },
+    "PlayBatteryLow.dc.html": {
+      "x": 1560,
+      "y": 651,
+      "w": 640,
+      "h": 440,
+      "page": "motion",
+      "title": "Play · Battery low",
+      "is_interactive": true
+    },
+    "PlayBatteryFull.dc.html": {
+      "x": 2280,
+      "y": 651,
+      "w": 640,
+      "h": 372,
+      "page": "motion",
+      "title": "Play · Full battery",
+      "is_interactive": true
+    },
+    "AlertUpdateDownloading.dc.html": {
+      "x": 720,
+      "y": 1410,
+      "w": 640,
+      "h": 334,
+      "page": "island",
+      "title": "Update, downloading"
+    },
+    "AlertUpdateInstalling.dc.html": {
+      "x": 1440,
+      "y": 1410,
+      "w": 640,
+      "h": 317,
+      "page": "island",
+      "title": "Update, installing"
+    },
+    "AlertUpdateRu.dc.html": {
+      "x": 2160,
+      "y": 1410,
+      "w": 640,
+      "h": 368,
+      "page": "island",
+      "title": "Update ready, Russian"
+    },
+    "AlertBatteryLowOpen.dc.html": {
+      "x": 720,
+      "y": 1898,
+      "w": 640,
+      "h": 314,
+      "page": "island",
+      "title": "Battery low, before approval"
+    },
+    "AlertBatteryLowPower.dc.html": {
+      "x": 1440,
+      "y": 1898,
+      "w": 640,
+      "h": 331,
+      "page": "island",
+      "title": "Battery low, Low Power Mode on"
+    },
+    "PanelLyricsLooking.dc.html": {
+      "x": 1680,
+      "y": 562,
+      "w": 760,
+      "h": 526,
+      "page": "panel",
+      "title": "Lyrics, looking"
+    },
+    "PanelLyricsNone.dc.html": {
+      "x": 2520,
+      "y": 562,
+      "w": 760,
+      "h": 543,
+      "page": "panel",
+      "title": "Lyrics, none for this song"
+    },
+    "PanelLyricsOff.dc.html": {
+      "x": 3360,
+      "y": 562,
+      "w": 760,
+      "h": 509,
+      "page": "panel",
+      "title": "Lyrics, switched off"
+    },
+    "PanelWelcomeRu.dc.html": {
+      "x": 2520,
+      "y": 1225,
+      "w": 760,
+      "h": 368,
+      "page": "panel",
+      "title": "Welcome, Russian"
+    },
+    "PanelClipboardOff.dc.html": {
+      "x": 840,
+      "y": 1713,
+      "w": 760,
+      "h": 355,
+      "page": "panel",
+      "title": "Clipboard, history off"
+    },
+    "PanelClipboardBlocked.dc.html": {
+      "x": 1680,
+      "y": 1713,
+      "w": 760,
+      "h": 476,
+      "page": "panel",
+      "title": "Clipboard, macOS blocks reading"
+    },
+    "PanelClipboardNoResults.dc.html": {
+      "x": 2520,
+      "y": 1713,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Clipboard, no results"
+    },
+    "PanelTranslateEmpty.dc.html": {
+      "x": 0,
+      "y": 2309,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Translate, nothing typed"
+    },
+    "PanelTranslateWorking.dc.html": {
+      "x": 840,
+      "y": 2309,
+      "w": 760,
+      "h": 442,
+      "page": "panel",
+      "title": "Translate, translating"
+    },
+    "PanelTranslateFailed.dc.html": {
+      "x": 1680,
+      "y": 2309,
+      "w": 760,
+      "h": 459,
+      "page": "panel",
+      "title": "Translate, could not reach the service"
+    },
+    "PanelTranslateNeedsOnline.dc.html": {
+      "x": 2520,
+      "y": 2309,
+      "w": 760,
+      "h": 459,
+      "page": "panel",
+      "title": "Translate, this pair needs online"
+    },
+    "PanelSettingsMusic.dc.html": {
+      "x": 1322,
+      "y": 2888,
+      "w": 1242,
+      "h": 1279,
+      "page": "panel",
+      "title": "Settings · Music"
+    },
+    "PanelSettingsLock.dc.html": {
+      "x": 2644,
+      "y": 2888,
+      "w": 1242,
+      "h": 543,
+      "page": "panel",
+      "title": "Settings · Lock Screen"
+    },
+    "PanelSettingsLockOff.dc.html": {
+      "x": 3966,
+      "y": 2888,
+      "w": 1242,
+      "h": 509,
+      "page": "panel",
+      "title": "Settings · Lock Screen, off"
+    },
+    "PanelSettingsTools.dc.html": {
+      "x": 0,
+      "y": 4287,
+      "w": 1242,
+      "h": 666,
+      "page": "panel",
+      "title": "Settings · Tools"
+    },
+    "PanelSettingsPrivacy.dc.html": {
+      "x": 1322,
+      "y": 4287,
+      "w": 1242,
+      "h": 560,
+      "page": "panel",
+      "title": "Settings · Privacy"
+    },
+    "PanelSettingsAbout.dc.html": {
+      "x": 2644,
+      "y": 4287,
+      "w": 1242,
+      "h": 560,
+      "page": "panel",
+      "title": "Settings · About"
+    },
+    "PanelSettingsAboutUpdate.dc.html": {
+      "x": 3966,
+      "y": 4287,
+      "w": 1242,
+      "h": 760,
+      "page": "panel",
+      "title": "Settings · About, update states"
+    },
+    "SettingsLowPowerApproval.dc.html": {
+      "x": 0,
+      "y": 5167,
+      "w": 1440,
+      "h": 654,
+      "page": "panel",
+      "title": "Approving Low Power Mode, once"
+    },
+    "PanelSettingsRu.dc.html": {
+      "x": 1520,
+      "y": 5167,
+      "w": 1242,
+      "h": 1034,
+      "page": "panel",
+      "title": "Settings · General, Russian"
+    },
+    "MotionSpec.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1356,
+      "page": "motion",
+      "title": "How everything moves"
+    },
+    "PlayOpenPanel.dc.html": {
+      "x": 1560,
+      "y": 0,
+      "w": 760,
+      "h": 531,
+      "page": "motion",
+      "title": "Play · The panel opens and turns",
+      "is_interactive": true
+    },
+    "PlayCompactMusic.dc.html": {
+      "x": 2400,
+      "y": 0,
+      "w": 640,
+      "h": 349,
+      "page": "motion",
+      "title": "Play · Music arrives, then a new track",
+      "is_interactive": true
+    },
+    "PlayLockCard.dc.html": {
+      "x": 3120,
+      "y": 0,
+      "w": 640,
+      "h": 480,
+      "page": "motion",
+      "title": "Play · The lock banner opens into its card",
+      "is_interactive": true
     },
     "BeforeIslandHeadphones.dc.html": {
       "x": 0,
@@ -508,13 +765,13 @@
       "x": 840,
       "y": 1234,
       "w": 640,
-      "h": 314,
+      "h": 382,
       "page": "compare",
       "title": "After · Battery low"
     },
     "BeforeAlertBatteryFull.dc.html": {
       "x": 0,
-      "y": 1668,
+      "y": 1736,
       "w": 640,
       "h": 268,
       "page": "compare",
@@ -522,15 +779,15 @@
     },
     "AfterAlertBatteryFull.dc.html": {
       "x": 840,
-      "y": 1668,
+      "y": 1736,
       "w": 640,
-      "h": 268,
+      "h": 302,
       "page": "compare",
       "title": "After · Full battery"
     },
     "BeforePanelMusic.dc.html": {
       "x": 0,
-      "y": 2056,
+      "y": 2158,
       "w": 760,
       "h": 340,
       "page": "compare",
@@ -538,7 +795,7 @@
     },
     "AfterPanelMusic.dc.html": {
       "x": 840,
-      "y": 2056,
+      "y": 2158,
       "w": 760,
       "h": 340,
       "page": "compare",
@@ -546,7 +803,7 @@
     },
     "BeforePanelWelcome.dc.html": {
       "x": 0,
-      "y": 2516,
+      "y": 2618,
       "w": 760,
       "h": 334,
       "page": "compare",
@@ -554,7 +811,7 @@
     },
     "AfterPanelWelcome.dc.html": {
       "x": 840,
-      "y": 2516,
+      "y": 2618,
       "w": 760,
       "h": 351,
       "page": "compare",
@@ -562,7 +819,7 @@
     },
     "BeforePanelShelfEmpty.dc.html": {
       "x": 0,
-      "y": 2987,
+      "y": 3089,
       "w": 760,
       "h": 442,
       "page": "compare",
@@ -570,7 +827,7 @@
     },
     "AfterPanelShelfEmpty.dc.html": {
       "x": 840,
-      "y": 2987,
+      "y": 3089,
       "w": 760,
       "h": 322,
       "page": "compare",
@@ -578,7 +835,7 @@
     },
     "BeforePanelClipboardEmpty.dc.html": {
       "x": 0,
-      "y": 3549,
+      "y": 3651,
       "w": 760,
       "h": 442,
       "page": "compare",
@@ -586,7 +843,7 @@
     },
     "AfterPanelClipboardEmpty.dc.html": {
       "x": 840,
-      "y": 3549,
+      "y": 3651,
       "w": 760,
       "h": 339,
       "page": "compare",
@@ -594,7 +851,7 @@
     },
     "BeforePanelLyricsEditor.dc.html": {
       "x": 0,
-      "y": 4111,
+      "y": 4213,
       "w": 760,
       "h": 470,
       "page": "compare",
@@ -602,7 +859,7 @@
     },
     "AfterPanelLyricsEditor.dc.html": {
       "x": 840,
-      "y": 4111,
+      "y": 4213,
       "w": 760,
       "h": 483,
       "page": "compare",
@@ -610,7 +867,7 @@
     },
     "BeforePanelSettings.dc.html": {
       "x": 0,
-      "y": 4714,
+      "y": 4816,
       "w": 760,
       "h": 526,
       "page": "compare",
@@ -618,15 +875,15 @@
     },
     "AfterPanelSettings.dc.html": {
       "x": 840,
-      "y": 4714,
-      "w": 760,
-      "h": 560,
+      "y": 4816,
+      "w": 1242,
+      "h": 1072,
       "page": "compare",
       "title": "After · Settings"
     },
     "BeforeLockCard.dc.html": {
       "x": 0,
-      "y": 5394,
+      "y": 6008,
       "w": 640,
       "h": 456,
       "page": "compare",
@@ -634,7 +891,7 @@
     },
     "AfterLockCard.dc.html": {
       "x": 840,
-      "y": 5394,
+      "y": 6008,
       "w": 640,
       "h": 456,
       "page": "compare",
@@ -642,7 +899,7 @@
     },
     "BeforeLockCardTinted.dc.html": {
       "x": 0,
-      "y": 5970,
+      "y": 6584,
       "w": 640,
       "h": 388,
       "page": "compare",
@@ -650,29 +907,11 @@
     },
     "AfterLockCardAutomatic.dc.html": {
       "x": 840,
-      "y": 5970,
+      "y": 6584,
       "w": 640,
       "h": 433,
       "page": "compare",
       "title": "After · Lock card: Tinted folds into Automatic"
-    },
-    "PlayBatteryLow.dc.html": {
-      "x": 0,
-      "y": 1860,
-      "w": 640,
-      "h": 440,
-      "page": "island",
-      "title": "Play · Battery low",
-      "is_interactive": true
-    },
-    "PlayBatteryFull.dc.html": {
-      "x": 720,
-      "y": 1860,
-      "w": 640,
-      "h": 400,
-      "page": "island",
-      "title": "Play · Full battery",
-      "is_interactive": true
     }
   },
   "order": [
@@ -729,6 +968,35 @@
     "LockCardSolid.dc.html",
     "LockCardLyrics.dc.html",
     "LockCardOutput.dc.html",
+    "AlertUpdateDownloading.dc.html",
+    "AlertUpdateInstalling.dc.html",
+    "AlertUpdateRu.dc.html",
+    "AlertBatteryLowOpen.dc.html",
+    "AlertBatteryLowPower.dc.html",
+    "PanelLyricsLooking.dc.html",
+    "PanelLyricsNone.dc.html",
+    "PanelLyricsOff.dc.html",
+    "PanelWelcomeRu.dc.html",
+    "PanelClipboardOff.dc.html",
+    "PanelClipboardBlocked.dc.html",
+    "PanelClipboardNoResults.dc.html",
+    "PanelTranslateEmpty.dc.html",
+    "PanelTranslateWorking.dc.html",
+    "PanelTranslateFailed.dc.html",
+    "PanelTranslateNeedsOnline.dc.html",
+    "PanelSettingsMusic.dc.html",
+    "PanelSettingsLock.dc.html",
+    "PanelSettingsLockOff.dc.html",
+    "PanelSettingsTools.dc.html",
+    "PanelSettingsPrivacy.dc.html",
+    "PanelSettingsAbout.dc.html",
+    "PanelSettingsAboutUpdate.dc.html",
+    "SettingsLowPowerApproval.dc.html",
+    "PanelSettingsRu.dc.html",
+    "MotionSpec.dc.html",
+    "PlayOpenPanel.dc.html",
+    "PlayCompactMusic.dc.html",
+    "PlayLockCard.dc.html",
     "BeforeIslandHeadphones.dc.html",
     "AfterIslandHeadphones.dc.html",
     "BeforeLiveTimerDone.dc.html",

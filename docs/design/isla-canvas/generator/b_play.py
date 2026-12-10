@@ -4,11 +4,11 @@
 #  - MEASURED from 60 fps iOS 26 footage: the pill's proportions and colours, the pulse (one ring
 #    every 2.0 s, born as the level bar's outline, a circle by 1.18 s, final radius 1.36 x the
 #    bar's height; the bar flashing to #FE979F), and the Low Power Mode change (0.5 s to #FDBD38).
-#  - APPLE-PUBLISHED: the wording pattern ("20% Battery" / "Tap to turn on Low Power Mode"), text
-#    at medium weight or heavier, and the spring presets: .snappy (duration 0.5, bounce 0.15) to
-#    extend, .smooth (duration 0.5, bounce 0) to fold. Apple says the presets are "based on spring
-#    values that are used in iOS"; the island's own spring is not published.
-#  - ISLA'S CODE: the 5 s hold (AmbientActivity.batteryHold) and the box sizes.
+#  - APPLE-PUBLISHED: the wording pattern ("20% Battery" / "Tap to turn on Low Power Mode") and
+#    text at medium weight or heavier. The island's own spring is not published.
+#  - ISLA'S CODE: Theme.islandSpring (response 0.5, damping 0.75: SwiftUI duration 0.5, bounce
+#    0.25, between Apple's .snappy 0.15 and .bouncy 0.3), the close 30 ms late on the same spring,
+#    the 5 s hold (AmbientActivity.batteryHold) and the box sizes.
 # All of it is a design target, ahead of release 0.5.0.
 import math
 from build import *
@@ -24,8 +24,8 @@ def spring_linear(duration, bounce, span=0.9, n=45):
         pts.append(f'{x:.4f}')
     pts[-1] = '1'
     return f'linear({", ".join(pts)})', span
-SNAPPY, T_OPEN = spring_linear(0.5, 0.15)
-SMOOTH, T_CLOSE = spring_linear(0.5, 0.0)
+SNAPPY, T_OPEN = spring_linear(0.5, 0.25)   # Theme.islandSpring
+SMOOTH, T_CLOSE = spring_linear(0.5, 0.25)  # Theme.closeAnimation: the same spring, 30 ms late
 
 # The pill, from the footage, scaled to Isla's 40 pt indicator height: 1386 x 917 px -> 60.4 x 40
 K = 40/917
@@ -59,7 +59,7 @@ CSS = f'''
 .desk{{position:relative;width:640px;height:230px;overflow:hidden;background:linear-gradient(180deg,{WALL[0]} 0%,{WALL[1]} 55%,{WALL[2]} 100%)}}
 .bar{{position:absolute;left:0;right:0;top:0;height:38px;background:rgba(0,0,0,0.22)}}
 .isl{{position:absolute;top:0;left:50%;width:185px;height:38px;margin-left:-92.5px;background:#000;border-radius:0 0 12.67px 12.67px;cursor:pointer;
-  transition:width {T_CLOSE}s {SMOOTH},height {T_CLOSE}s {SMOOTH},margin-left {T_CLOSE}s {SMOOTH},border-radius {T_CLOSE}s {SMOOTH},filter .4s}}
+  transition:width {T_CLOSE}s {SMOOTH} .03s,height {T_CLOSE}s {SMOOTH} .03s,margin-left {T_CLOSE}s {SMOOTH} .03s,border-radius {T_CLOSE}s {SMOOTH} .03s,filter .4s}}
 .isl.open{{width:BWpx;height:BHpx;margin-left:-HALFpx;border-radius:0 0 36px 36px;filter:drop-shadow(0 6px 14px rgba(0,0,0,0.22));
   transition:width {T_OPEN}s {SNAPPY},height {T_OPEN}s {SNAPPY},margin-left {T_OPEN}s {SNAPPY},border-radius {T_OPEN}s {SNAPPY},filter .4s}}
 .sh{{position:absolute;top:0;width:TRpx;height:TRpx;opacity:0;transition:opacity .3s}}
@@ -124,8 +124,8 @@ def make(fname, title, bw, bh, tr, colours, lvw, extra_css, content, logic, hint
 # Battery Low on Medium: body 288 x 120 between 24 pt shoulders
 PX = 288 - 21 - PW
 low = f'''<div class="ttl" style="left: 21px; top: 48.4px">18% Battery</div>
-<sc-if value="{{{{notLpm}}}}" hint-placeholder-val="{{{{true}}}}"><div class="adv" style="left: 21px; top: 65.9px; width: {PX-12-21:.0f}px">Click to turn on Low Power Mode</div></sc-if>
-<sc-if value="{{{{lpm}}}}" hint-placeholder-val="{{{{false}}}}"><div class="adv" style="left: 21px; top: 65.9px; width: {PX-12-21:.0f}px">Low Power Mode is on</div></sc-if>
+<sc-if value="{{{{notLpm}}}}" hint-placeholder-val="{{{{true}}}}"><div class="adv" style="left: 21px; top: 65.9px; width: {PX-12-21:.0f}px">Click to turn on Low Power Mode.</div></sc-if>
+<sc-if value="{{{{lpm}}}}" hint-placeholder-val="{{{{false}}}}"><div class="adv" style="left: 21px; top: 65.9px; width: {PX-12-21:.0f}px">Low Power Mode is on.</div></sc-if>
 ''' + PILL_HTML.format(x=PX, y=50.4, ring='<div class="ring"></div>')
 low_css = '\n'.join([
   ring_kf(),
@@ -144,25 +144,19 @@ low_css = '\n'.join([
 make('PlayBatteryLow.dc.html', 'Battery low, in motion', 288, 120, 24, ('#2D0F0F', 'linear-gradient(90deg,#861F25,#7B1D23)', '#791B21', '#FF4450'), LW, low_css, low,
   LOGIC.replace('HOLD', '5000').replace('PRESS', 'if (this.state.lpm) return;\n    this.clear();\n    this.setState({ lpm: true });\n    this.later(2600, () => this.setState({ open: false }));'),
   'Click the alert to turn on Low Power Mode. Click the notch to play again.',
-  'Isla\'s shape, the iPhone\'s motion. Measured from iOS 26 footage: the pill (1.51 : 1, #2D0F0F, body #861F25, bar #FF4450); one ring every 2.0 s, born as the bar\'s outline, a circle by 1.18 s, 1.36 bar-heights in radius, fading by 1.78 s while the bar flashes to #FE979F; and the change to Low Power Mode, 0.5 s to #FDBD38 with the battery gone black and no more rings. Apple-published: the wording ("20% Battery", "Tap to turn on Low Power Mode") and the springs, .snappy (0.5 s, bounce 0.15) out and .smooth back. Not known from Apple: how its island grows, how long it stays (5 s here is Isla\'s) and what the words do after the click. Design target, ahead of release 0.5.0. On a Mac the click cannot switch Low Power Mode silently: it needs an administrator once, or it opens Battery settings.', 440)
+  'Isla\'s shape, the iPhone\'s motion. Measured from iOS 26 footage: the pill (1.51 : 1, #2D0F0F, body #861F25, bar #FF4450); one ring every 2.0 s, born as the bar\'s outline, a circle by 1.18 s, 1.36 bar-heights in radius, gone by 1.78 s while the bar flashes to #FE979F; and the change to Low Power Mode, 0.5 s to #FDBD38 with the battery gone black and no more rings. From Isla\'s code: the outline\'s spring (0.5 / 0.75, about 3 % past once) and the 5 s hold. A click turns Low Power Mode on, as on the iPhone; on a Mac that needs an administrator\'s approval once (Settings › General), and until then the click opens Battery settings. Not known from Apple: how its island grows and how long it stays. Design target, ahead of release 0.5.0.', 440)
 
 # Full Battery on Small: body 270 x 108 between 18 pt shoulders. The iPhone has no alert for a full
 # battery, so the measured pill is recoloured with Apple's published system green (48, 209, 88, dark)
 # at the red pill's ratios: the pill about 18 % over black, the body about 52 %.
 PXF = 270 - 22 - PW
 full = f'''<div class="ttl" style="left: 22px; top: 44.6px">100% Battery</div>
-<div class="adv" style="left: 22px; top: 62.1px; width: {PXF-12-22:.0f}px">You can unplug the charger</div>
+<div class="adv" style="left: 22px; top: 62.1px; width: {PXF-12-22:.0f}px">You can unplug the charger.</div>
 ''' + PILL_HTML.format(x=PXF, y=44.5, ring='')
 make('PlayBatteryFull.dc.html', 'Full battery, in motion', 270, 108, 18, ('#09260F', '#196D2E', '#196D2E', '#30D158'), BW - 2*60*K, '', full,
   LOGIC.replace('HOLD', '5000').replace('PRESS', 'this.clear(); this.setState({ open: false });'),
   'Click the alert to dismiss it. Click the notch to play again.',
-  'The iPhone has no alert for a full battery, so nothing here is measured from one. It borrows the Low Battery alert\'s pill, at the same proportions, in Apple\'s published system green (48, 209, 88) with the level full, and the same published springs: .snappy (0.5 s, bounce 0.15) out, .smooth back. No ring: the pulse is the low alert\'s alone. It folds back after 5 s, Isla\'s own hold. Design target, ahead of release 0.5.0.', 400)
+  'The iPhone has no alert for a full battery, so nothing here is measured from one. It borrows the Low Battery alert\'s pill, at the same proportions, in system green (48 209 88) with the level full and no ring: the pulse is the low alert\'s alone. It arrives on the outline\'s spring (0.5 / 0.75) and folds back after 5 s, both Isla\'s own. Design target, ahead of release 0.5.0.', 400)
 print('play ok')
 
-# Both boards sit under the alerts on page 4 and carry is_interactive, which gives them a Play button.
-import json as _json
-_cp = OUT + 'canvas.json'; _c = _json.load(open(_cp))
-for _f, _x, _h, _t in (('PlayBatteryLow.dc.html', 0, 440, 'Play · Battery low'), ('PlayBatteryFull.dc.html', 720, 400, 'Play · Full battery')):
-    _c['boards'][_f] = {'x': _x, 'y': 1860, 'w': 640, 'h': _h, 'page': 'island', 'title': _t, 'is_interactive': True}
-    if _f not in _c['order']: _c['order'].append(_f)
-_json.dump(_c, open(_cp, 'w'), ensure_ascii=False, indent=2)
+# Placed on page 8 · Motion by b_layout.py.

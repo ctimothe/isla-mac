@@ -53,28 +53,28 @@ vw, vh = 245.4, 103
 inner = T(34, 58, 15, 'Song title', 500, .90) + ab(34, 70.5, 20, 20, cover_well(20, 5, 12)) + T(64, 85, 13, 'Artist', 500, .55) + ab(vw-34.5-18, 80.5-9, 18, 18, eq())
 board('AlertNewTrack.dc.html', 'New track', 640, 190, vw, vh, 18.67, 22.67, inner,
   'A new song starts while the island is closed: the peek, on the volume pop-up\'s shape, for 2.2 s. Title 15 at 0.90, cover 20, artist 13 at 0.55, the equalizer at the right. A click opens the player.')
-def batt_alert(fname, title, w, h, tr, br, tx, ty, ind, body, cap, level, lr, bop, lcol, t1, lv, det, caption):
-    iw, ih, iright, itop = ind
-    ix = w - iright - iw
-    rgb = ','.join(str(int(lcol[i:i+2], 16)) for i in (1, 3, 5))
-    tw = ix - 12 - tx  # BatteryAlertLayout.textWidth: up to 12 before the indicator
-    inner = T(tx, ty+13, 14, f'{t1}<span style="font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; color: {lcol}; margin-left: 8px">{lv}</span>', 600, .86)
-    inner += ab(tx, ty+13+16-10.5, tw, 42, f'<div style="font-size: 11px; line-height: 13px; font-weight: 500; color: {W(FLOOR)}">{det}</div>')
-    ind_html = (ab(0, 0, iw, ih, '', f'border-radius: {ih/2}px; background: rgba({rgb},0.20)') +
-                ab(body[0], body[1], body[2], body[3], '', f'border-radius: 10px; background: rgba({rgb},{bop})') +
-                ab(cap[0], cap[1], cap[2], cap[3], '', f'border-radius: 1.5px; background: rgba({rgb},{bop})') +
-                ab(level[0], level[1], level[2], level[3], '', f'border-radius: {lr}px; background: linear-gradient(90deg, rgba({rgb},0.82), {lcol})'))
-    inner += ab(ix, itop, iw, ih, ind_html)
+def batt_alert(fname, title, w, h, tr, br, tx, ty, state, t1, det, caption):
+    px = w - tx - PILL_W
+    inner = T(tx, ty+13, 14, t1, 600, .86)
+    inner += ab(tx, ty+13+16-10.5, px - 12 - tx, 42, f'<div style="font-size: 11px; line-height: 13px; font-weight: 500; color: {W(FLOOR)}">{det}</div>')
+    inner += ab(px, ty + 3, PILL_W, PILL_H, battery_pill(state))
     board(fname, title, 640, h+90, w, h, tr, br, inner, caption)
-batt_alert('AlertBatteryLow.dc.html', 'Battery low', 336, 120, 24, 36, 45, 47.4, (70, 40, 44.8, 50.4), (9.6, 8.5, 40, 23), (52.1, 16.25, 2.5, 7.5), (15.8, 13, 8, 14), 4, .45, '#FF453A',
-  'Battery Low', '18%', 'Connect a charger soon, or turn on Low Power Mode.',
-  'The battery runs low: title 14 at 0.86 with the level 13 in the tint, a line of advice 11 at 0.55 on up to three lines, and a drawn battery in a capsule of the tint at 0.20 whose red level pulses down to 0.3 once a second. The Medium shape, 336 × 120 at 24 / 36.' + TGT + ' The app draws 325.4 × 113 at 22 / 40 with two lines at 0.45.')
-batt_alert('AlertBatteryFull.dc.html', 'Fully charged', 306, 108, 18, 36, 40, 51.6, (75, 45, 34.5, 45.5), (13, 10.5, 44, 24), (59, 18.5, 3, 8), (18, 15.5, 34, 14), 4, .40, '#30D158',
-  'Full Battery', '100%', 'You can unplug the charger.',
-  'Charging reaches full: the same layout on the Small shape, 306 × 108 at 18 / 36, the level green.')
-batt_alert('AlertBatteryLowRu.dc.html', 'Battery low, Russian', 336, 120, 24, 36, 45, 47.4, (70, 40, 44.8, 50.4), (9.6, 8.5, 40, 23), (52.1, 16.25, 2.5, 7.5), (15.8, 13, 8, 14), 4, .45, '#FF453A',
-  'Низкий заряд', '18%', 'Подключите зарядное устройство или включите режим энергосбережения.',
-  'The longest string the island carries: the Russian advice runs to three lines, which is why Battery Low takes the Medium shape. Every tight layout is checked in Russian. The title here is an example translation.' + TGT)
+PILLCAP = ' The pill is the iPhone\'s, measured from iOS 26 footage: 1.51 : 1, the battery 51 % of its width, the level bar 8.7 %.'
+batt_alert('AlertBatteryLow.dc.html', 'Battery low', 336, 120, 24, 36, 45, 47.4, 'low',
+  '18% Battery', 'Click to turn on Low Power Mode.',
+  'The battery runs low: the level leads the title, 14 at 0.86; one line says what a click does, 11 at 0.55; the battery sits in a dark red pill (#2D0F0F, body #861F25, bar #FF4450) and one ring leaves the bar every 2 s (see Play · Battery low). A click turns Low Power Mode on, the way the iPhone\'s alert does, once an administrator has approved it in Settings › General (decided 2026-12-10).' + PILLCAP + ' The Medium shape, 336 × 120 at 24 / 36.' + TGT + ' The app says "Battery Low" with a red percentage and a line of advice, draws a 70 × 40 indicator whose level blinks once a second, and takes no click.')
+batt_alert('AlertBatteryLowOpen.dc.html', 'Battery low, before approval', 336, 120, 24, 36, 45, 47.4, 'low',
+  '18% Battery', 'Click to open Battery settings.',
+  'The same alert while Isla may not switch Low Power Mode: the switch in Settings › General is off (its default, since it changes a system setting) or the approval was refused. The click opens System Settings › Battery instead, and the alert still turns yellow if the mode goes on while it is up.' + TGT)
+batt_alert('AlertBatteryLowPower.dc.html', 'Battery low, Low Power Mode on', 336, 120, 24, 36, 45, 47.4, 'lpm',
+  '18% Battery', 'Low Power Mode is on.',
+  'After the click, or when the mode was already on as the alert arrived (AmbientActivity.batteryLow carries lowPowerMode): the pill turns yellow (#FDBD38) in 0.5 s, the battery goes black, the ring stops, and the line under the title is replaced with a blur. Isla reads the mode back from the system, so the colour follows what the Mac is really doing. Nothing left to click.' + TGT + ' The app shows the same red alert with shorter advice.')
+batt_alert('AlertBatteryFull.dc.html', 'Fully charged', 306, 108, 18, 36, 40, 43.6, 'full',
+  '100% Battery', 'You can unplug the charger.',
+  'Charging reaches full: the same pattern on the Small shape, 306 × 108 at 18 / 36, in system green (48 209 88), the level full, no ring. The iPhone has no alert for a full battery, so the pill is the low alert\'s, recoloured at the same ratios.' + TGT + ' The app says "Full Battery" with a green percentage.')
+batt_alert('AlertBatteryLowRu.dc.html', 'Battery low, Russian', 336, 120, 24, 36, 45, 47.4, 'low',
+  '18% заряда', 'Нажмите, чтобы включить режим энергосбережения.',
+  'The longest string the island carries: the Russian line wraps to three lines beside the pill, which is why Battery Low takes the Medium shape. "Режим энергосбережения" is macOS\'s own name for Low Power Mode. Every tight layout is checked in Russian. Both strings here are new copy and need a Russian review.' + TGT)
 print('island extras ok')
 
 # ---- panel extras ----

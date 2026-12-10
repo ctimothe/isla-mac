@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Battery low, Low Power Mode on</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#8AB4FF}a:hover{color:#B5D0FF}
+
+</style>
+</helmet>
+<div style="width: 640px; min-height: 331px; box-sizing: border-box; background: #0E0E10; color: #F2F2F7; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif; position: relative; overflow: hidden">
+<div style="position: relative; width: 640px; height: 210px; background: linear-gradient(180deg, #F2745A 0%, #3F8F5B 55%, #6F7BE8 100%); overflow: hidden"><div style="position: absolute; left: 0; right: 0; top: 0; height: 38px; background: rgba(0,0,0,0.22)"></div>
+<div style="position: absolute; left: 152.00px; top: 0; width: 336.00px; height: 120.00px; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.22))"><svg width="336.0" height="120.0" viewBox="0 0 336.00 120.00" style="display:block; overflow:visible" role="img" aria-label="Battery low, Low Power Mode on"><path d="M0 0 Q24 0 24 24 L24 84 Q24 120 60 120 L276 120 Q312 120 312 84 L312 24 Q312 0 336 0 Z" fill="#000"/></svg>
+<div style="position: absolute; inset: 0"><div style="position: absolute; left: 45.00px; top: 48.36px; font-size: 14px; line-height: 1; font-weight: 600; letter-spacing: 0px; color: rgba(255,255,255,0.86); white-space: nowrap; ">18% Battery</div><div style="position: absolute; left: 45.00px; top: 65.90px; width: 173.54px; height: 42.00px; "><div style="font-size: 11px; line-height: 13px; font-weight: 500; color: rgba(255,255,255,0.55)">Low Power Mode is on.</div></div><div style="position: absolute; left: 230.54px; top: 50.40px; width: 60.46px; height: 40.00px; "><div style="position: relative; width: 60.46px; height: 40px; border-radius: 20.0px; background: #FDBD38; overflow: hidden"><div style="position: absolute; left: 13.24px; top: 12.02px; width: 30.71px; height: 15.97px; border-radius: 5.43px; background: #000"></div><div style="position: absolute; left: 45.43px; top: 16.97px; width: 1.79px; height: 6.07px; border-radius: 0.89px; background: #000"></div><div style="position: absolute; left: 15.86px; top: 14.53px; width: 6.23px; height: 10.94px; border-radius: 2.20px; background: #FDBD3A"></div></div></div></div></div></div><div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">After the click, or when the mode was already on as the alert arrived (AmbientActivity.batteryLow carries lowPowerMode): the pill turns yellow (#FDBD38) in 0.5 s, the battery goes black, the ring stops, and the line under the title is replaced with a blur. Isla reads the mode back from the system, so the colour follows what the Mac is really doing. Nothing left to click. Design target, ahead of release 0.5.0. The app shows the same red alert with shorter advice.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":331}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -2,12 +2,15 @@
 
 The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796898630-f15f` on 2026-12-10, and the
+looks; this folder is its backup, taken from version `1796902171-5e3d` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
-- `project/canvas.json`: the index, 79 boards on 7 pages (Cover, Tokens, Components, Island, Panel,
-  Lock screen, Before and after), their positions and titles. Before and after pairs each board the
-  design target changed with release 0.5.0's, kept in `generator/before/`.
+- `project/canvas.json`: the index, 108 boards on 8 pages (Cover, Tokens, Components, Island, Panel,
+  Lock screen, Before and after, Motion), their positions and titles. Island and Panel hold every
+  state of every surface, one row per page of the panel, then the six Settings sections with their
+  whole forms. Before and after pairs each board the design target changed with release 0.5.0's,
+  kept in `generator/before/`. Motion holds the motion sheet and the boards that play
+  (`"is_interactive": true`: press Play on the board).
 - `project/*.dc.html`: one file per board, the whole source.
 - `generator/`: the Python that wrote every board. Each value is copied from `Sources/IslaKit`
   (`Theme*.swift`, `NotchMetrics`, `SurfaceLayout`, `PlayerLayout`, `ShelfLayout`,
@@ -19,12 +22,20 @@ generator that drew it from the code at `27e2e39` (release 0.5.0).
 ## Keeping it current
 
 When a change moves a token, a layout constant or a glyph recipe, change the matching value in
-`generator/`, run the builders (`b_more.py` also rebuilds the screens from `b_screens.py`), and republish the boards that changed to the canvas:
+`generator/`, run the builders in this order, and republish the boards that changed to the canvas:
 
 ```bash
 cd docs/design/isla-canvas/generator
-python3 b_tokens.py && python3 b_tokens2.py && python3 b_tokens3.py && python3 b_comp.py && python3 b_more.py && python3 b_compare.py && python3 b_play.py
+python3 b_tokens.py && python3 b_tokens2.py && python3 b_tokens3.py && python3 b_comp.py \
+  && python3 b_play.py && python3 b_motion.py && python3 b_states.py \
+  && python3 b_layout.py && python3 b_compare.py
 ```
+
+`b_states.py` pulls in `b_settings.py`, `b_more.py` and `b_screens.py`, so the screens, the extra
+states and Settings are rebuilt by it. `b_layout.py` fits each board named in `heights.json` to the
+height its content measured in the real viewer, places every board on its page and refuses
+overlaps; add a new board to its rows there. `b_compare.py` runs last because it copies the fitted
+boards. A new board whose caption is long needs its measured height added to `heights.json`.
 
 Sample text on the screen boards (song titles, file names, clipboard entries) is illustrative.
 Sizes, positions, fills and opacities are the code's. What only a notched MacBook shows (the real
@@ -47,19 +58,33 @@ its change ships.
 - Small text never goes under 0.50: labels at 0.40 and advice at 0.45 become 0.55 (Headphones'
   "Connected", the player's times, Timer done, the battery alerts).
 - Battery Low's advice may run to three lines, which the Russian string needs.
-- The two Play boards on page 4 (`b_play.py`) run the battery alerts in motion: Isla's box under
-  the notch, the iPhone's motion, built from `../research/apple-island-battery-alert-motion.md`.
-  Measured from iOS 26 footage: the pill (1.51 : 1, #2D0F0F, body #861F25, bar #FF4450), one ring
-  every 2.0 s that is born as the bar's outline and is a circle by 1.18 s while the bar flashes to
-  #FE979F, and the change to Low Power Mode (0.5 s to #FDBD38, the battery black, no more rings).
-  Apple-published: the wording ("18% Battery", "Click to turn on Low Power Mode", after the
-  iPhone's "Tap to…") and the springs, .snappy (0.5 s, bounce 0.15) to extend and .smooth to fold.
-  Full Battery has no iPhone original; it borrows the pill in system green, with no ring.
-  The app has a critically damped spring, "Battery Low" with a red percentage and a line of advice,
-  a 70 x 40 indicator whose level blinks once a second, and no click. Not known from Apple: how
-  its island grows, how long the alert stays, the words after the click. On a Mac the click cannot
-  switch Low Power Mode silently (`pmset` needs root): it needs an administrator once, or it opens
-  Battery settings. That choice is open.
+- Battery alerts (`b_more.py`, `b_play.py`, built from
+  `../research/apple-island-battery-alert-motion.md`): Isla's box under the notch, the iPhone's
+  indicator and motion. Measured from iOS 26 footage: the pill (1.51 : 1, #2D0F0F, body #861F25,
+  bar #FF4450), one ring every 2.0 s that is born as the bar's outline and is a circle by 1.18 s
+  while the bar flashes to #FE979F, and the change to Low Power Mode (0.5 s to #FDBD38, the battery
+  black, no more rings). The title is "18% Battery"; the line under it says what a click does.
+  Full Battery has no iPhone original; it borrows the pill in system green, with no ring. The app
+  says "Battery Low" with a red percentage and a line of advice, draws a 70 x 40 indicator whose
+  level blinks once a second, and takes no click. The alert arrives and leaves on the outline's own
+  spring, `Theme.islandSpring` (0.5 / 0.75), as in the app; Apple publishes no spring for its
+  island.
+- A click on Battery Low turns Low Power Mode on (owner's decision, 2026-12-10: administrator
+  approval once). New: the row "Low Power Mode from the Alert" in Settings › General, off by
+  default; switching it on asks macOS for an administrator once (a small privileged helper, or a
+  sudoers rule for `pmset -a lowpowermode`); until it is approved, and whenever the helper fails,
+  the click opens System Settings › Battery. Boards: Battery low, Battery low before approval,
+  Battery low with Low Power Mode on, Approving Low Power Mode. It is a system-wide setting, so it
+  belongs in spec §17 and the README's Privacy table when built.
+- `Theme.lowBatteryRed` is #FF453A, the system red before June 2025. The alert's bar is the
+  measured #FF4450; macOS 26's system red on dark is 255 66 69.
+- Update: after Install the alert stays, its buttons replaced in place by a 6 pt progress bar
+  ("Downloading Isla 0.5.1…", then "Installing…"). The app closes the alert and shows progress in
+  Settings › About only. In Russian the alert's text block flows (title up to two lines, the line
+  up to two) instead of sitting on one line each.
+- Motion (page 8): content inside the outline is replaced with a blur (6 pt, 0.16 s late) instead
+  of a cross-fade, Apple's default for Live Activities; the Low Battery pulse replaces the blink.
+  Every spring on the sheet is the app's own token.
 - Update ready: Install is solid in the accent; the app tints it at 0.22 like Later.
 - Welcome: three gestures at 13 pt and a 32 pt Get Started; shortcuts and the privacy line move to
   Settings.
@@ -67,6 +92,23 @@ its change ships.
   the Shelf" is new copy.
 - The lyrics editor is drawn on black with a hairline edge, and Save Copy is in the system accent.
 - Settings has six sections on neutral tiles (General, Music, Lock Screen, Tools, Privacy, About);
-  the app has ten on coloured tiles.
+  the app has ten on coloured tiles. General takes Shortcuts; Music takes Lyrics and Connections;
+  Tools takes Clipboard (from Privacy), Translate and Screenshots. Every row, header and footnote
+  is `SettingsTable.swift`'s; the form scrolls under a fade at the panel's bottom inset. In
+  Russian, Tools is "Утилиты" ("Инструменты" does not fit the sidebar): new copy, needs a review.
+- Clipboard with history off, and the empty states, use a panel 196 to 212 tall; the app uses 316.
+- Welcome in Russian: each of the three lines may wrap to two.
 - The lock card has three styles; Tinted is gone. The Standard card shows the next lyric line under
   the sung one.
+
+## Not drawn yet
+
+- The compact island in Russian (Charging, Connected) and the lock card in Russian.
+- Settings › Music while the reader is down or a player refuses Automation (the failure group at
+  the top), the Accessibility group under Volume and Brightness, and a shortcut being recorded.
+- Translate's history when empty ("No translations yet"), and the Translation Languages sheet.
+- The Shelf while a file is dragged out of it, and AirDrop in progress.
+- The lock card and the island under Increase Contrast and Reduce Transparency (the token boards
+  show the colours; no screen is drawn in them).
+- Motion that is specified but not playable: the volume pop-up, the lyric page turn, the hover
+  nudge, a track change in the open player.

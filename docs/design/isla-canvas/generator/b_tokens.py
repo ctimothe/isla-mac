@@ -5,9 +5,11 @@ pages = [
  ('1', 'Cover', 'What Isla is, how this canvas is kept, the page map.'),
  ('2', 'Tokens', 'Colour (Standard and Increase Contrast), type roles, shape and size, motion. Every value from Theme*.swift and the layout enums.'),
  ('3', 'Components', 'Glyphs drawn by islandcn recipes from Hugeicons, the island outline, controls, rows and cards.'),
- ('4', 'Island', 'The closed island: resting in the notch, compact activities, pop-ups and the bubble.'),
- ('5', 'Panel', 'The open panel: Music, Lyrics, Shelf, Clipboard, Translate, Settings.'),
+ ('4', 'Island', 'The closed island: resting in the notch, compact activities, pop-ups, the bubble, and every alert in each of its states.'),
+ ('5', 'Panel', 'The open panel, a row per page: Music and Lyrics, Shelf, Clipboard, Translate with their empty, working and failed states, then all six Settings sections with their whole forms.'),
  ('6', 'Lock screen', 'The banner and the card over the lock screen.'),
+ ('7', 'Before and after', 'Each board the design target changed, beside release 0.5.0\'s.'),
+ ('8', 'Motion', 'How everything moves: every spring beside Apple\'s presets, and boards that play. Press Play on a board.'),
 ]
 rows = ''.join(f'''<div style="display: flex; gap: 16px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,0.1)">
 <div style="width: 28px; font-size: 15px; font-weight: 600; color: #8E8E93">{n}</div>
