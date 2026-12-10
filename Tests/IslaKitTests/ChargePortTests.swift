@@ -347,6 +347,30 @@ final class ChargePortTests: XCTestCase {
         }
     }
 
+    /// A green charge takes Apple's measured island colours; the red at 20
+    /// percent or below, a held battery and Increase Contrast keep the tint
+    /// and its track, which Apple's island was not measured for.
+    func testOnlyAGreenChargeTakesApplesBatteryColours() {
+        let green = AmbientActivity.charging(level: 64, isCharging: true, port: .usbC, watts: 61)
+        let red = AmbientActivity.charging(level: 12, isCharging: true, port: .usbC, watts: 61)
+        let held = AmbientActivity.charging(level: 80, isCharging: false, port: .usbC, watts: 61, hold: .onHold)
+        XCTAssertEqual(ChargingActivityView.batteryTrack(for: green, increaseContrast: false), Theme.chargingBatteryTrack)
+        XCTAssertEqual(
+            ChargingActivityView.batteryTrack(for: green, increaseContrast: true),
+            ChargingActivityView.track(for: green, increaseContrast: true), "Increase Contrast keeps its stronger track"
+        )
+        for other in [red, held] {
+            XCTAssertFalse(ChargingActivityView.takesApplesGreen(other, increaseContrast: false))
+            XCTAssertEqual(
+                ChargingActivityView.batteryTrack(for: other, increaseContrast: false),
+                ChargingActivityView.track(for: other, increaseContrast: false)
+            )
+        }
+        let track = try? XCTUnwrap(NSColor(Theme.chargingBatteryTrack).usingColorSpace(.sRGB))
+        XCTAssertEqual((track?.redComponent ?? 0) * 255, 61, accuracy: 0.5)
+        XCTAssertEqual((track?.alphaComponent ?? 0), 1, "opaque, not the tint at a share")
+    }
+
     /// "Not Charging" in Russian is wider than the wing; it may shrink but
     /// never run under the notch.
     func testTheLeftWingStopsShortOfTheNotch() {

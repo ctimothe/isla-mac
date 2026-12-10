@@ -165,6 +165,22 @@ extension Theme {
     /// less on either Charging activity, as the battery menu fills one.
     static let lowBatteryRed = Color(red: 255.0 / 255, green: 69.0 / 255, blue: 58.0 / 255)
 
+    /// A green charge on the compact island, as Apple's own Charging island
+    /// draws it (docs/design/research/apple-island-battery-alert-motion.md,
+    /// "The Charging island", measured 2026-12-10 from a 3× iPhone screenshot
+    /// with no colour profile, read as sRGB because the same file's status-bar
+    /// green reads exactly the system green): the level's digits 85 255 171,
+    /// the level in the battery a left-to-right gradient from 95 254 150 to
+    /// 99 254 64, and the rest of the body and the cap an opaque 61 106 77.
+    /// Brighter than `chargingGreen`, which the battery's level and the digits
+    /// wore until then; the island's stroke keeps `chargingGreen`. Measured
+    /// at one level (24 %) only, so whether the gradient spans the level or
+    /// the whole body is not known: it spans the level, as the canvas draws it.
+    static let chargingLevelText = Color(.sRGB, red: 85.0 / 255, green: 255.0 / 255, blue: 171.0 / 255)
+    static let chargingBatteryLevelStart = Color(.sRGB, red: 95.0 / 255, green: 254.0 / 255, blue: 150.0 / 255)
+    static let chargingBatteryLevelEnd = Color(.sRGB, red: 99.0 / 255, green: 254.0 / 255, blue: 64.0 / 255)
+    static let chargingBatteryTrack = Color(.sRGB, red: 61.0 / 255, green: 106.0 / 255, blue: 77.0 / 255)
+
     /// The two charge colours under Increase Contrast: the system's own
     /// accessible dark variants, `#30DB5B` and `#FF6961`.
     static let chargingGreenContrast = Color(red: 48.0 / 255, green: 219.0 / 255, blue: 91.0 / 255)

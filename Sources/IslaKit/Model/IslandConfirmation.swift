@@ -106,13 +106,16 @@ struct IslandConfirmation: Equatable {
 /// so nothing is drawn under the notch on a Mac that has one.
 enum ConfirmationLayout {
     static let symbolSize: CGFloat = 14
-    static let titleSize: CGFloat = CompactIslandLayout.chargingTextSize
-    static let titleOpacity: Double = CompactIslandLayout.chargingTextOpacity
+    /// 14 at white 0.88: the charger's words until they took Apple's 15
+    /// medium in white (2026-12-10). The confirmation keeps them; nothing
+    /// of Apple's was measured for it.
+    static let titleSize: CGFloat = 14
+    static let titleOpacity: Double = 0.88
     static var leadingInset: CGFloat { CompactIslandLayout.chargingTextInset }
     static var trailingInset: CGFloat { CompactIslandLayout.batteryTrailing - CompactIslandLayout.shoulder }
 
     /// The least a wing is, so a short word ("Copied", «Скопировано») draws the
-    /// same pill as the charger's: the notch plus 180.
+    /// same pill as the charger's: the notch plus 200.
     static let minimumExtension: CGFloat = NotchMetrics.compactChargingExtension
 
     /// The title's width at its size, rounded up.

@@ -228,7 +228,7 @@ muted microphone keeps its rank.
 
 Compact activities are the notch's height. Widths are the notch plus a fixed
 extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
-75, `compactChargingExtension` 180), or derived from content
+75, `compactChargingExtension` 200), or derived from content
 (`CompactIslandLayout`).
 
 - **Music.** The cover on the left wing, the equalizer on the right in the
@@ -239,6 +239,21 @@ extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
 - **Charging.** Which port is read once per plug-in, off the main thread
   (`ChargePortReading`): **MagSafe** draws "MagSafe", the level and a ring with
   a bolt; **USB-C** draws the adapter's watts ("61 W") with a drawn battery.
+  Both follow Apple's own Charging island, measured from a 3× iPhone
+  screenshot: the words 15 medium in white, the level 15 semibold with tabular
+  digits, 6 pt, then the battery: a body 33 × 17.33 at continuous radius 6.33
+  and a cap 2 × 6.33 at radius 1, 1.67 from it, ending 19.3 from the shape's
+  right edge. Charging in green, the level's digits are 85 255 171, the level
+  in the battery a gradient 95 254 150 to 99 254 64 across the level, the rest
+  of the body and the cap an opaque 61 106 77 (`Theme.chargingLevelText`,
+  `chargingBatteryLevelStart`/`End`, `chargingBatteryTrack`). Red (20 % or
+  less), white (holding) and everything under Increase Contrast keep the tint
+  and the tint's track, which Apple's island was not measured for; so does
+  MagSafe's ring. While charging, USB-C's battery carries the status bar's
+  bolt: white, as tall as the body and centred on it, cut out of the battery
+  by 1.73 pt of black all round (`BatteryBolt`). The wings are 100 pt each so
+  "100%" (and Russian's "100 %") clears the camera; the lock screen's pop-up
+  and the confirmations share that pill.
   The port's identity leads; the state follows it ("61 W On Hold",
   "MagSafe Charged", "Not Charging"). "On Hold" means the Mac is holding the
   charge on purpose, read from the battery's `NotChargingReason`

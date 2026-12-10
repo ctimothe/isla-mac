@@ -51,7 +51,7 @@ extension LockedIsland {
 }
 
 /// The volume and brightness pop-up over the lock screen: the charger's
-/// compact pill, the notch plus 180 at the notch's height, with the symbol in
+/// compact pill, the notch plus 200 at the notch's height, with the symbol in
 /// the left wing and the bar and the level in the right. The shut island's
 /// pop-up is a 103 pt expanded alert, which over the lock screen would hang
 /// across the clock. Body-local, like `CompactIslandLayout`.

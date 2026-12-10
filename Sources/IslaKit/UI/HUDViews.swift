@@ -199,18 +199,23 @@ struct StripNoticeContent: View {
                     Spacer(minLength: 0)
                     Text(localized("%d%%", level))
                         .monospacedDigit()
-                        .foregroundStyle(ChargingActivityView.tone(for: ambient, increaseContrast: increaseContrast))
+                        .foregroundStyle(ChargingActivityView.levelText(for: ambient, increaseContrast: increaseContrast))
                         .fixedSize()
                     let isCharging = ambient.chargeState == .charging
-                    let fill = ChargingActivityView.tone(for: ambient, increaseContrast: increaseContrast)
-                    let track = ChargingActivityView.track(for: ambient, increaseContrast: increaseContrast)
                     if port == .magSafe {
                         MagSafeRing(
-                            level: level, fill: fill, track: track, isCharging: isCharging,
-                            scale: StripNoticeLayout.glyphScale, reduceMotion: true
+                            level: level,
+                            fill: ChargingActivityView.tone(for: ambient, increaseContrast: increaseContrast),
+                            track: ChargingActivityView.track(for: ambient, increaseContrast: increaseContrast),
+                            isCharging: isCharging, scale: StripNoticeLayout.glyphScale, reduceMotion: true
                         )
                     } else {
-                        IslandBattery(level: level, fill: fill, track: track, scale: StripNoticeLayout.glyphScale)
+                        IslandBattery(
+                            level: level,
+                            fill: ChargingActivityView.batteryFill(for: ambient, increaseContrast: increaseContrast),
+                            track: ChargingActivityView.batteryTrack(for: ambient, increaseContrast: increaseContrast),
+                            scale: StripNoticeLayout.glyphScale
+                        )
                             .overlay(alignment: .leading) {
                                 if isCharging { BatteryBolt(scale: StripNoticeLayout.glyphScale) }
                             }
@@ -229,7 +234,7 @@ struct StripNoticeContent: View {
                     // whole, because it is the news.
                     HStack(spacing: 4) {
                         Text(name)
-                            .foregroundStyle(Color.white.opacity(CompactIslandLayout.chargingTextOpacity))
+                            .foregroundStyle(Color.white.opacity(StripNoticeLayout.textOpacity))
                             .truncationMode(.tail)
                         Text(localized("Connected"))
                             .foregroundStyle(Color.white.opacity(CompactIslandLayout.chargingStatusOpacity))
@@ -250,7 +255,7 @@ struct StripNoticeContent: View {
                     : (increaseContrast ? Theme.chargingGreenContrast : Theme.chargingGreen)
                 HStack(spacing: HUDStripLayout.spacing) {
                     Text(BatteryAlertView.title(for: ambient))
-                        .foregroundStyle(Color.white.opacity(CompactIslandLayout.chargingTextOpacity))
+                        .foregroundStyle(Color.white.opacity(StripNoticeLayout.textOpacity))
                     Spacer(minLength: 0)
                     Text(localized("%d%%", level))
                         .monospacedDigit()
@@ -263,7 +268,7 @@ struct StripNoticeContent: View {
                         .foregroundStyle(LiveActivityLayout.timerOrange)
                         .frame(width: StripNoticeLayout.symbolSize.width)
                     Text(localized("Timer done"))
-                        .foregroundStyle(Color.white.opacity(CompactIslandLayout.chargingTextOpacity))
+                        .foregroundStyle(Color.white.opacity(StripNoticeLayout.textOpacity))
                     Spacer(minLength: 0)
                     Text(IslandTimerCenter.format(duration, roundingUp: true))
                         .monospacedDigit()
@@ -289,6 +294,10 @@ enum StripNoticeLayout {
     /// A point under the shut island's 14: the capsule is 32 tall, the
     /// island's wing the notch's height.
     static let textSize: CGFloat = 13
+    /// The words' white. The island's charger word went to full white with
+    /// Apple's Charging island (2026-12-10); the capsule's other words keep
+    /// the 0.88 they shared with it until then.
+    static let textOpacity: Double = 0.88
     /// The battery and MagSafe's ring at three quarters of the island's.
     static let glyphScale: CGFloat = 0.75
     static let symbolSize = HUDStripLayout.symbolSize

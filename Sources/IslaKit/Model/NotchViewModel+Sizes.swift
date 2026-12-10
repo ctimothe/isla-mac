@@ -137,7 +137,7 @@ extension NotchViewModel {
         ExpandedAlertShape.update.bodySize(notchSize: notchSize, bodyWidth: bodyWidth)
     }
 
-    /// The charger, compact: the notch plus 180 at the notch's height (§19.4).
+    /// The charger, compact: the notch plus 200 at the notch's height (§19.4).
     /// Headphones, expanded: the reference's 370.3 × 95 (§19.5 c). Never wider
     /// than the panel. Pure, so the arithmetic has tests.
     nonisolated static func ambientBodySize(

@@ -193,14 +193,14 @@ final class AmbientMomentTests: XCTestCase {
         )
     }
 
-    /// The charger is a compact activity, the notch plus 180; headphones an
+    /// The charger is a compact activity, the notch plus 200; headphones an
     /// expanded alert in the reference's shape. Neither widens to the music
     /// it replaces — that pill is gone, not under it (spec §19.1) — and
     /// neither outgrows the panel.
     func testThePillGrowsOnlyAsFarAsTheMomentNeeds() {
         let notch = CGSize(width: 200, height: 32)
         let charging = NotchViewModel.ambientBodySize(.charging(level: 80, isCharging: true), notchSize: notch, bodyWidth: 560)
-        XCTAssertEqual(charging, CGSize(width: 200 + NotchMetrics.compactChargingExtension, height: 32), "spec §19.4: the notch plus 180")
+        XCTAssertEqual(charging, CGSize(width: 200 + NotchMetrics.compactChargingExtension, height: 32), "spec §5.5: the notch plus 200")
         let pods = NotchViewModel.ambientBodySize(
             .headphones(name: "AirPods Pro", symbol: "airpodspro"), notchSize: notch, bodyWidth: 560
         )

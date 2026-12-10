@@ -405,6 +405,12 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   with no bolt and a white line; MagSafe reads "MagSafe On Hold" with the white
   ring; Russian reads "61 Вт Пауза" and "MagSafe Пауза". Record the `ioreg`
   `NotChargingReason` beside what the pill said.
+- **C-200** USB-C at 100 % on the owner's notch, English and Russian: the
+  Charging pill (the notch plus 200, derived on the canvas, not measured)
+  shows "100%" or "100 %", the battery and the bolt whole, nothing under the
+  camera and no more black at the ends than Apple's island leaves. Beside an
+  iPhone charging: the words, the green digits and the battery read the same
+  size and colour; the bolt's black cut reads as a cut, not a halo.
 - **IC-H2** On battery, Battery Low at 20 % and at 10 %; on power, Full Battery
   once at 100 % and not again until the charge has fallen below 95 %.
 

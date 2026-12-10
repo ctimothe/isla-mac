@@ -35,8 +35,13 @@ enum NotchMetrics {
     /// plays: `tray.full.fill` in the left wing, the count in the right.
     static let compactShelfExtension: CGFloat = 75
     /// The charger: "Charging" in the left wing, the level and a drawn battery
-    /// in the right — words, where Music has a picture, so wider.
-    static let compactChargingExtension: CGFloat = 180
+    /// in the right — words, where Music has a picture, so wider. 200, two
+    /// 100 pt wings, since the battery took the size of Apple's Charging
+    /// island (2026-12-10): "100%" at 15 semibold, 6 pt and the 36.7 pt
+    /// battery need about 94 pt of the right wing before the camera, which a
+    /// 90 pt wing did not leave. Derived from the canvas, not measured on a
+    /// notch: open check C-200 in docs/development/open-checks.md.
+    static let compactChargingExtension: CGFloat = 200
     static let openDelay: TimeInterval = 0.05
     static let closeDelay: TimeInterval = 0.32
     static let fastPointerInterval: TimeInterval = 1.0 / 60.0

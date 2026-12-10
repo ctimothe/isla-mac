@@ -45,7 +45,7 @@ final class CompactIslandLayoutTests: XCTestCase {
     func testEachCompactActivityIsTheNotchPlusItsOwnDelta() {
         XCTAssertEqual(NotchMetrics.compactMediaExtension, 70)
         XCTAssertEqual(NotchMetrics.compactShelfExtension, 75)
-        XCTAssertEqual(NotchMetrics.compactChargingExtension, 180)
+        XCTAssertEqual(NotchMetrics.compactChargingExtension, 200)
         let charger = AmbientActivity.charging(level: 67, isCharging: true)
         for notch in notchWidths {
             let notchSize = CGSize(width: notch, height: notchHeight)
@@ -57,7 +57,7 @@ final class CompactIslandLayoutTests: XCTestCase {
             )
             XCTAssertEqual(
                 NotchViewModel.ambientBodySize(charger, notchSize: notchSize, bodyWidth: 620),
-                CGSize(width: notch + 180, height: notchHeight), "Charging at nw \(notch)"
+                CGSize(width: notch + 200, height: notchHeight), "Charging at nw \(notch)"
             )
         }
         XCTAssertEqual(
@@ -133,26 +133,49 @@ final class CompactIslandLayoutTests: XCTestCase {
 
     // MARK: Charging
 
-    /// "Charging" from 18.5; the level, 6 pt, a drawn battery — body 28 × 16
-    /// radius 6, 1.5 pt, a cap 2 × 6 radius 1.5 — ending right 19.3.
+    /// "Charging" from 18.5; the level, 6 pt, Apple's Charging island's
+    /// battery — body 33 × 17.33 radius 6.33, 1.67 pt, a cap 2 × 6.33 radius
+    /// 1 — ending right 19.3 (spec §5.5, measured 2026-12-10).
     func testChargingsWordLevelAndBatterySitWhereTheReferenceDoes() {
         XCTAssertEqual(CompactIslandLayout.chargingTextLeading, 18.5)
         XCTAssertEqual(shape(CompactIslandLayout.chargingTextInset), 18.5, accuracy: 0.001)
-        XCTAssertEqual(CompactIslandLayout.chargingTextSize, 14)
+        XCTAssertEqual(CompactIslandLayout.chargingTextSize, 15)
         XCTAssertEqual(CompactIslandLayout.levelToBatteryGap, 6)
-        XCTAssertEqual(CompactIslandLayout.batteryBodySize, CGSize(width: 28, height: 16))
-        XCTAssertEqual(CompactIslandLayout.batteryCapSize, CGSize(width: 2, height: 6))
-        XCTAssertEqual(CompactIslandLayout.batteryCapGap, 1.5)
+        XCTAssertEqual(CompactIslandLayout.batteryBodySize, CGSize(width: 33, height: 17.33))
+        XCTAssertEqual(CompactIslandLayout.batteryCapSize, CGSize(width: 2, height: 6.33))
+        XCTAssertEqual(CompactIslandLayout.batteryCapGap, 1.67)
         XCTAssertEqual(CompactIslandLayout.batteryTrailing, 19.3)
-        XCTAssertEqual(CompactIslandLayout.batteryRadius, 6)
-        XCTAssertEqual(CompactIslandLayout.batteryCapRadius, 1.5)
+        XCTAssertEqual(CompactIslandLayout.batteryRadius, 6.33)
+        XCTAssertEqual(CompactIslandLayout.batteryCapRadius, 1)
+    }
+
+    /// The widest level, "100%" at 15 semibold, the gap and the battery fit
+    /// the right wing before the camera on every notch: the reason the wings
+    /// grew from 90 to 100 with the battery's new size.
+    func testAFullLevelAndTheBatteryClearTheCamera() {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: CompactIslandLayout.chargingTextSize, weight: .semibold)
+        for text in ["100%", "100 %"] {   // English, and Russian's spaced sign
+            // Set as the island sets it: tracked for its size.
+            let tracking = Theme.tracking(forSize: CompactIslandLayout.chargingTextSize)
+            let level = (text as NSString).size(withAttributes: [.font: font, .kern: tracking]).width
+            let battery = CompactIslandLayout.batteryBodySize.width + CompactIslandLayout.batteryCapGap
+                + CompactIslandLayout.batteryCapSize.width
+            let needed = level + CompactIslandLayout.levelToBatteryGap + battery + CompactIslandLayout.batteryTrailing
+                - CompactIslandLayout.shoulder
+            for notch in notchWidths {
+                let island = NotchViewModel.ambientBodySize(
+                    .charging(level: 100, isCharging: true), notchSize: CGSize(width: notch, height: notchHeight), bodyWidth: 620
+                )
+                XCTAssertLessThanOrEqual(needed, (island.width - notch) / 2, "\(text) at nw \(notch)")
+            }
+        }
     }
 
     func testTheBatteryFillsToItsLevel() {
-        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: 67, bodyWidth: 28), 28 * 0.67, accuracy: 0.001)
-        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: 0, bodyWidth: 28), 0)
-        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: 140, bodyWidth: 28), 28, "never past the body")
-        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: -3, bodyWidth: 28), 0)
+        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: 67, bodyWidth: 33), 33 * 0.67, accuracy: 0.001)
+        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: 0, bodyWidth: 33), 0)
+        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: 140, bodyWidth: 33), 33, "never past the body")
+        XCTAssertEqual(CompactIslandLayout.batteryFillWidth(level: -3, bodyWidth: 33), 0)
     }
 
     /// Charging is the island's word since §19.14, «Зарядка»; the Settings
