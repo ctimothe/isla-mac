@@ -207,6 +207,10 @@ the update feed, and measurements on a quiet Mac last.
   overrun notice shows on the stage; right-click the sung line, Sync Here: the
   lines land on the voice and the notice goes; Reset brings it back. The
   compact caption and the lock card show no notice but follow the sync.
+- **EDIT-LOOK** Edit Lyrics… on a local lyric: the sheet is black with a faint
+  hairline, and none of its corners shows a cut or a doubled edge where the
+  system rounds the window. Save Copy is in the Mac's accent colour (try Blue
+  and Graphite in System Settings › Appearance); Export LRC and Cancel are grey.
 - **MR-H6** Context lyric lines dim faster and stay legible under Increase
   Contrast.
 - **MR-H2** The stage's previous, play and next look like the player's and the
@@ -222,6 +226,13 @@ Setup: `tccutil reset` for the Desktop, Documents and Downloads services only
 (never Accessibility), fourteen files of different kinds, a Finder window in
 icon view, screenshots set to save to `~/Pictures`, an AirDrop device nearby.
 
+- **EMPTY-PAGE** With nothing on the Shelf the panel is short (the glyph, "Nothing
+  on the Shelf" and one line, dots under it). Drop one file: the outline grows
+  to the full page and the file sits in the tray; Remove All: it shrinks back.
+  The same on Clipboard with the first copy and Clear Everything, and with
+  history off (Turn On under the line). After each change the pointer leaving
+  the lower edge of the panel still folds it, and a click just below the short
+  panel's edge passes through to the app behind.
 - **SH-03 (S2)** After the reset, with captures going to `~/Pictures`, opening
   the Shelf raises no Desktop prompt, and every prompt that does appear is
   explained by what triggered it.

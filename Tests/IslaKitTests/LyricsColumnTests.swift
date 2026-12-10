@@ -512,6 +512,14 @@ final class LyricsColumnTests: XCTestCase {
         XCTAssertEqual(LocalLyricsEditorView.size, CGSize(width: 420, height: 352))
     }
 
+    /// The board draws the sheet on the panel's black, and the default action
+    /// in the person's own accent rather than Isla's fixed red.
+    func testTheEditorIsBlackAndItsDefaultActionIsTheSystemAccent() {
+        XCTAssertEqual(Theme.sheetFill, Color.black)
+        XCTAssertEqual(Theme.sheetDefaultFill, Color.accentColor)
+        XCTAssertNotEqual(Theme.sheetDefaultFill, Theme.accent)
+    }
+
     func testABlankSessionSeedsTheSongsTagsAndOneEmptyRow() {
         let identity = LocalTrackIdentity(
             playerID: "music", title: "Up Here", artist: "Mira Sol", album: "Single", duration: 96, recordingID: nil

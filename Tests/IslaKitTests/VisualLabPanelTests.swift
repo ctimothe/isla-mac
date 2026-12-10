@@ -687,4 +687,30 @@ final class VisualLabPanelTests: VisualLabCase {
             Self.scene(try await self.openPanel(session, configure: { $0.isShowingWelcome = true }), variant, height: size.height)
         }
     }
+
+    // MARK: Lyrics editor
+
+    /// The Edit Lyrics sheet on its own, 420 × 352 on the desktop: a real sheet
+    /// is a system window the lab cannot open, so this is the sheet's content,
+    /// black with its hairline, Save Copy in the system accent.
+    func testLyricsEditor() async throws {
+        let session = try makeSession()
+        let shoot = LabPhotographer(session: session, surface: "panel-lyrics-editor")
+        let identity = LocalTrackIdentity(
+            playerID: "music", title: "Up Here", artist: "Mira Sol", album: "Single", duration: 223, recordingID: nil
+        )
+        let size = CGSize(width: 520, height: 420)
+        try await shoot.shoot("blank", variants: [.base, .light, .russian], size: size, settle: 0.2) { variant in
+            let editor = LocalLyricsEditor(library: LocalLyricsLibrary(directory: session.temp))
+            return AnyView(
+                ZStack {
+                    LabDesktop(light: variant.lightDesktop, menuBarHeight: 0, hardwareNotch: nil)
+                    LocalLyricsEditorView(
+                        session: .blank(identity: identity), editor: editor, onSaved: { _ in }, onDismiss: {}
+                    )
+                }
+                .frame(width: size.width, height: size.height)
+            )
+        }
+    }
 }

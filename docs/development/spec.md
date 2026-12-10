@@ -650,6 +650,11 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 - **More** holds Lyric Timing, Edit Lyrics…, Search Again, Search Online,
   Import LRC File…, Remove Local Binding, Lyrics Settings…, Shuffle and Repeat.
+- **Edit Lyrics…** opens a sheet, 420 × 352, on the panel's black with a white
+  0.16 hairline at radius 14 (the system shapes the sheet's window, so the black
+  fills whatever corner it cuts). Export LRC and Cancel are white 0.16 pills;
+  Save Copy, the default action, is in the system accent
+  (`Theme.sheetDefaultFill`), not Isla's fixed red.
 - **Volume** is the song's own: Music's and Spotify's `sound volume` through
   Apple Events, or the Mac's output for any other source. The first press for
   Music or Spotify is the only thing that can raise macOS's Automation prompt;

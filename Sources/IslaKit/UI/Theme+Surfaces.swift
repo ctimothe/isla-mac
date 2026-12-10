@@ -17,9 +17,16 @@ extension Theme {
     static let mismatchNoticeRadius: CGFloat = 9
     static let mismatchNoticeFill = Color.white.opacity(0.07)
 
-    /// The Edit Lyrics sheet (spec §5.5, `Lyrics-Editor`): `#2A2A2C`, with fields
-    /// at white 0.06 inside a white 0.16 hairline.
-    static let sheetFill = Color(red: 42.0 / 255, green: 42.0 / 255, blue: 44.0 / 255)
+    /// The Edit Lyrics sheet (`PanelLyricsEditor`): the panel's own black with a
+    /// white 0.16 hairline round its radius-14 edge, so it reads as a piece of
+    /// the island rather than a grey system dialog; fields at white 0.06 inside
+    /// the same hairline. Save Copy is the one button in the system accent
+    /// (`sheetDefaultFill`): the person's own colour for the default action,
+    /// where `accent` is Isla's fixed red for its own marks.
+    static let sheetFill = Color.black
+    static let sheetEdge = Color.white.opacity(0.16)
+    static let sheetRadius: CGFloat = 14
+    static let sheetDefaultFill = Color.accentColor
     static let editorFieldFill = Color.white.opacity(0.06)
     static let editorFieldEdge = Color.white.opacity(0.16)
 
