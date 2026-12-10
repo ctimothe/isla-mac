@@ -33,6 +33,10 @@
     {
       "id": "lock",
       "name": "6 · Lock screen"
+    },
+    {
+      "id": "compare",
+      "name": "7 · Before and after"
     }
   ],
   "boards": {
@@ -443,6 +447,214 @@
       "h": 460,
       "page": "tokens",
       "title": "Contrast floor"
+    },
+    "BeforeIslandHeadphones.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 250,
+      "page": "compare",
+      "title": "Before (0.5.0) · Headphones connected"
+    },
+    "AfterIslandHeadphones.dc.html": {
+      "x": 840,
+      "y": 0,
+      "w": 640,
+      "h": 280,
+      "page": "compare",
+      "title": "After · Headphones connected"
+    },
+    "BeforeLiveTimerDone.dc.html": {
+      "x": 0,
+      "y": 400,
+      "w": 640,
+      "h": 260,
+      "page": "compare",
+      "title": "Before (0.5.0) · Timer done"
+    },
+    "AfterLiveTimerDone.dc.html": {
+      "x": 840,
+      "y": 400,
+      "w": 640,
+      "h": 260,
+      "page": "compare",
+      "title": "After · Timer done"
+    },
+    "BeforeAlertUpdate.dc.html": {
+      "x": 0,
+      "y": 780,
+      "w": 640,
+      "h": 300,
+      "page": "compare",
+      "title": "Before (0.5.0) · Update ready"
+    },
+    "AfterAlertUpdate.dc.html": {
+      "x": 840,
+      "y": 780,
+      "w": 640,
+      "h": 334,
+      "page": "compare",
+      "title": "After · Update ready"
+    },
+    "BeforeAlertBatteryLow.dc.html": {
+      "x": 0,
+      "y": 1234,
+      "w": 640,
+      "h": 273,
+      "page": "compare",
+      "title": "Before (0.5.0) · Battery low"
+    },
+    "AfterAlertBatteryLow.dc.html": {
+      "x": 840,
+      "y": 1234,
+      "w": 640,
+      "h": 314,
+      "page": "compare",
+      "title": "After · Battery low"
+    },
+    "BeforeAlertBatteryFull.dc.html": {
+      "x": 0,
+      "y": 1668,
+      "w": 640,
+      "h": 268,
+      "page": "compare",
+      "title": "Before (0.5.0) · Full battery"
+    },
+    "AfterAlertBatteryFull.dc.html": {
+      "x": 840,
+      "y": 1668,
+      "w": 640,
+      "h": 268,
+      "page": "compare",
+      "title": "After · Full battery"
+    },
+    "BeforePanelMusic.dc.html": {
+      "x": 0,
+      "y": 2056,
+      "w": 760,
+      "h": 340,
+      "page": "compare",
+      "title": "Before (0.5.0) · Music"
+    },
+    "AfterPanelMusic.dc.html": {
+      "x": 840,
+      "y": 2056,
+      "w": 760,
+      "h": 340,
+      "page": "compare",
+      "title": "After · Music"
+    },
+    "BeforePanelWelcome.dc.html": {
+      "x": 0,
+      "y": 2516,
+      "w": 760,
+      "h": 334,
+      "page": "compare",
+      "title": "Before (0.5.0) · Welcome"
+    },
+    "AfterPanelWelcome.dc.html": {
+      "x": 840,
+      "y": 2516,
+      "w": 760,
+      "h": 351,
+      "page": "compare",
+      "title": "After · Welcome"
+    },
+    "BeforePanelShelfEmpty.dc.html": {
+      "x": 0,
+      "y": 2987,
+      "w": 760,
+      "h": 442,
+      "page": "compare",
+      "title": "Before (0.5.0) · Shelf, empty"
+    },
+    "AfterPanelShelfEmpty.dc.html": {
+      "x": 840,
+      "y": 2987,
+      "w": 760,
+      "h": 322,
+      "page": "compare",
+      "title": "After · Shelf, empty"
+    },
+    "BeforePanelClipboardEmpty.dc.html": {
+      "x": 0,
+      "y": 3549,
+      "w": 760,
+      "h": 442,
+      "page": "compare",
+      "title": "Before (0.5.0) · Clipboard, empty"
+    },
+    "AfterPanelClipboardEmpty.dc.html": {
+      "x": 840,
+      "y": 3549,
+      "w": 760,
+      "h": 339,
+      "page": "compare",
+      "title": "After · Clipboard, empty"
+    },
+    "BeforePanelLyricsEditor.dc.html": {
+      "x": 0,
+      "y": 4111,
+      "w": 760,
+      "h": 470,
+      "page": "compare",
+      "title": "Before (0.5.0) · Lyrics editor"
+    },
+    "AfterPanelLyricsEditor.dc.html": {
+      "x": 840,
+      "y": 4111,
+      "w": 760,
+      "h": 483,
+      "page": "compare",
+      "title": "After · Lyrics editor"
+    },
+    "BeforePanelSettings.dc.html": {
+      "x": 0,
+      "y": 4714,
+      "w": 760,
+      "h": 526,
+      "page": "compare",
+      "title": "Before (0.5.0) · Settings"
+    },
+    "AfterPanelSettings.dc.html": {
+      "x": 840,
+      "y": 4714,
+      "w": 760,
+      "h": 560,
+      "page": "compare",
+      "title": "After · Settings"
+    },
+    "BeforeLockCard.dc.html": {
+      "x": 0,
+      "y": 5394,
+      "w": 640,
+      "h": 456,
+      "page": "compare",
+      "title": "Before (0.5.0) · Lock card, Standard"
+    },
+    "AfterLockCard.dc.html": {
+      "x": 840,
+      "y": 5394,
+      "w": 640,
+      "h": 456,
+      "page": "compare",
+      "title": "After · Lock card, Standard"
+    },
+    "BeforeLockCardTinted.dc.html": {
+      "x": 0,
+      "y": 5970,
+      "w": 640,
+      "h": 388,
+      "page": "compare",
+      "title": "Before (0.5.0) · Lock card: Tinted folds into Automatic"
+    },
+    "AfterLockCardAutomatic.dc.html": {
+      "x": 840,
+      "y": 5970,
+      "w": 640,
+      "h": 433,
+      "page": "compare",
+      "title": "After · Lock card: Tinted folds into Automatic"
     }
   },
   "order": [
@@ -496,7 +708,33 @@
     "LockCardClear.dc.html",
     "LockCardSolid.dc.html",
     "LockCardLyrics.dc.html",
-    "LockCardOutput.dc.html"
+    "LockCardOutput.dc.html",
+    "BeforeIslandHeadphones.dc.html",
+    "AfterIslandHeadphones.dc.html",
+    "BeforeLiveTimerDone.dc.html",
+    "AfterLiveTimerDone.dc.html",
+    "BeforeAlertUpdate.dc.html",
+    "AfterAlertUpdate.dc.html",
+    "BeforeAlertBatteryLow.dc.html",
+    "AfterAlertBatteryLow.dc.html",
+    "BeforeAlertBatteryFull.dc.html",
+    "AfterAlertBatteryFull.dc.html",
+    "BeforePanelMusic.dc.html",
+    "AfterPanelMusic.dc.html",
+    "BeforePanelWelcome.dc.html",
+    "AfterPanelWelcome.dc.html",
+    "BeforePanelShelfEmpty.dc.html",
+    "AfterPanelShelfEmpty.dc.html",
+    "BeforePanelClipboardEmpty.dc.html",
+    "AfterPanelClipboardEmpty.dc.html",
+    "BeforePanelLyricsEditor.dc.html",
+    "AfterPanelLyricsEditor.dc.html",
+    "BeforePanelSettings.dc.html",
+    "AfterPanelSettings.dc.html",
+    "BeforeLockCard.dc.html",
+    "AfterLockCard.dc.html",
+    "BeforeLockCardTinted.dc.html",
+    "AfterLockCardAutomatic.dc.html"
   ],
   "notes": {},
   "designSystems": []
