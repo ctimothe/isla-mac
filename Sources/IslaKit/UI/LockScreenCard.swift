@@ -846,7 +846,8 @@ struct LockScreenCard: View {
             if case .line(let index) = slots[centre] {
                 let rows = translation.displayRows(for: lines)
                 let next = Self.nextLine(
-                    below: index, upcoming: resolution.moment.upcoming, hasTranslation: rows[index] != nil
+                    below: index, upcoming: resolution.moment.upcoming, lineCount: lines.count,
+                    hasTranslation: rows[index] != nil
                 )
                 VStack(alignment: .leading, spacing: next == nil ? LyricRow.translationGap : Self.lyricRowSpacing) {
                     lyricRow(
@@ -878,16 +879,21 @@ struct LockScreenCard: View {
     ///
     /// It is `LyricMoment.upcoming`, the timeline's own answer to "which line
     /// does the voice reach next" — the card does not search the lines for it
-    /// (`LyricSweep` is the one timeline; AGENTS.md). Three cases have none:
-    /// the last line of the song, where `upcoming` is nil; the intro, where
-    /// `upcoming` is the opening line already standing in the sung slot, so
-    /// showing it again would print one line twice; and a sung line that has
-    /// its translation, which takes the row — the card has 54 pt between the
-    /// sung line and the seek bar, room for two rows of words and not for
-    /// three, and a translation is something the person switched on.
-    static func nextLine(below index: Int, upcoming: Int?, hasTranslation: Bool) -> Int? {
-        guard !hasTranslation, let upcoming, upcoming != index else { return nil }
-        return upcoming
+    /// (`LyricSweep` is the one timeline; AGENTS.md). When nothing is sung,
+    /// the timeline already stands the upcoming line in the sung slot: the
+    /// intro, the breath between two lines, and the read-ahead stretch at the
+    /// end of a line sung straight into the next. There `upcoming` is the line
+    /// on screen, and the row under it is the one after it. Taking nil there
+    /// made the row blink out at the end of every line and come back when the
+    /// next began (review of 2026-12-10). Two cases have none: the last line
+    /// of the song, and a sung line that has its translation, which takes the
+    /// row — the card has 54 pt between the sung line and the seek bar, room
+    /// for two rows of words and not for three, and a translation is
+    /// something the person switched on.
+    static func nextLine(below index: Int, upcoming: Int?, lineCount: Int, hasTranslation: Bool) -> Int? {
+        guard !hasTranslation, let upcoming else { return nil }
+        let next = upcoming == index ? index + 1 : upcoming
+        return next < lineCount ? next : nil
     }
 
     /// A translation under a lyric line: the sung line's a step larger and

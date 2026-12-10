@@ -758,11 +758,13 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 - **The next line.** The Standard card's player pane draws the line after the
   sung one under it, one row down at the Lyrics pane's 26 pt pitch and dimmed
   as that pane dims a neighbour. It is `LyricMoment.upcoming`, the one lyric
-  timeline's own answer (`LyricSweep`; the card searches nothing). There is
-  none after the song's last line, none through the intro (where the opening
-  line already stands in the sung row), and none while the sung line has its
-  translation, which takes the row: there are 54 pt between the sung line and
-  the seek bar, room for two rows of words. The Compact card draws no lyric on
+  timeline's own answer (`LyricSweep`; the card searches nothing). Where the
+  timeline already stands that line in the sung row with nothing sung (the
+  intro, a breath between lines, the read-ahead stretch at a line's end), the
+  row under it is the line after it, so the row never blinks out between
+  lines. There is none after the song's last line, and none while the sung
+  line has its translation, which takes the row: there are 54 pt between the
+  sung line and the seek bar, room for two rows of words. The Compact card draws no lyric on
   its player pane, so no next line either.
 - **Material.** Nothing above the shield can sample the wallpaper, so the card
   always draws its own recipe. **Card Style**: Transparent (default; black with

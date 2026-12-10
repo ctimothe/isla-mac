@@ -62,35 +62,49 @@ final class LockCardNextLineTests: XCTestCase {
         }
     }
 
-    /// The rule that picks it: the timeline's `upcoming`, except where showing
-    /// it would print a line twice (the intro, when the opening line is already
-    /// the sung slot), where the song has no line left, and where the sung
-    /// line's translation takes the row.
-    func testTheNextLineIsTheTimelinesUpcomingWithThreeExceptions() {
+    /// The rule that picks it: the timeline's `upcoming`, or the line after it
+    /// where the timeline already stands `upcoming` in the sung slot (the
+    /// intro, a breath between lines, the read-ahead stretch), except where
+    /// the song has no line left and where the sung line's translation takes
+    /// the row.
+    func testTheNextLineIsTheTimelinesUpcomingOrTheOneAfterIt() {
         let lines: [LyricsStore.Line] = zip(Self.times, Self.words).map { .init(at: $0, text: $1) }
-        func upcoming(at position: TimeInterval) -> (centre: Int, upcoming: Int?) {
-            let moment = LyricSweep.moment(in: lines, at: position)
-            return (moment.centre, moment.upcoming)
+        func next(_ moment: LyricMoment, translated: Bool = false) -> Int? {
+            LockScreenCard.nextLine(
+                below: moment.centre, upcoming: moment.upcoming, lineCount: lines.count, hasTranslation: translated
+            )
         }
 
-        let mid = upcoming(at: 25)
-        XCTAssertEqual(
-            LockScreenCard.nextLine(below: mid.centre, upcoming: mid.upcoming, hasTranslation: false), 3
-        )
-        let last = upcoming(at: 50)
-        XCTAssertNil(
-            LockScreenCard.nextLine(below: last.centre, upcoming: last.upcoming, hasTranslation: false),
-            "the last line has nothing after it"
-        )
-        let intro = upcoming(at: 0)
+        let mid = LyricSweep.moment(in: lines, at: 25)
+        XCTAssertEqual(next(mid), 3)
+        XCTAssertNil(next(LyricSweep.moment(in: lines, at: 50)), "the last line has nothing after it")
+        XCTAssertNil(next(mid, translated: true), "a translation takes the row")
+
+        let intro = LyricSweep.moment(in: lines, at: 0)
         XCTAssertEqual(intro.centre, intro.upcoming, "the premise: through the intro both are the opening line")
-        XCTAssertNil(
-            LockScreenCard.nextLine(below: intro.centre, upcoming: intro.upcoming, hasTranslation: false),
-            "the opening line is not printed twice"
-        )
-        XCTAssertNil(
-            LockScreenCard.nextLine(below: mid.centre, upcoming: mid.upcoming, hasTranslation: true),
-            "a translation takes the row"
-        )
+        XCTAssertEqual(next(intro), 1, "the opening line stands sung, and the second under it")
+
+        // The end of a line sung straight into the next: read-ahead stands the
+        // next line in the sung slot before it starts. The row under it must
+        // not blink out for that stretch.
+        let leads = stride(from: 22.0, to: 32.0, by: 0.05).map {
+            LyricSweep.readingMoment(in: lines, at: $0, readAhead: .half)
+        }
+        let early = leads.first { $0.current == nil && $0.centre == 3 }
+        XCTAssertNotNil(early, "the premise: read-ahead stands line 3 sung before 32 s")
+        if let early {
+            XCTAssertEqual(early.upcoming, 3)
+            XCTAssertEqual(next(early), 4, "the line after the one standing sung")
+        }
+        XCTAssertTrue(leads.allSatisfy { next($0) != nil }, "no blink through line 2 and its read-ahead")
+
+        // A breath: line 2 ends at 26 and line 3 starts at 32, so from 26
+        // nothing is sung and the centre is the upcoming line.
+        var breathed = lines
+        breathed[2].end = 26
+        let breath = LyricSweep.moment(in: breathed, at: 28)
+        XCTAssertNil(breath.current, "the premise: nothing is sung in the breath")
+        XCTAssertEqual(breath.centre, 3)
+        XCTAssertEqual(next(breath), 4, "the line after the one standing sung")
     }
 }
