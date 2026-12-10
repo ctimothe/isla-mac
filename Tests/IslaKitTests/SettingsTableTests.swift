@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 @testable import IslaKit
 
-/// Settings as a table (redesign 2026-10-15, spec §10, §14): the ten sections in
+/// Settings as a table (redesign 2026-10-15, spec §10, §14): the six sections in
 /// order, each one's rows, every default, the key each row stores under, the
 /// renamed keys and the last section restored.
 ///
@@ -22,51 +22,30 @@ final class SettingsTableTests: XCTestCase {
         super.tearDown()
     }
 
-    // MARK: - The ten sections
+    // MARK: - The six sections
 
-    func testTheTenSectionsAreInTheSpecsOrder() {
-        XCTAssertEqual(
-            SettingsSection.allCases,
-            [.general, .privacy, .shortcuts, .music, .lyrics, .lockScreen, .translate, .connections, .screenshots, .about]
-        )
+    func testTheSixSectionsAreInTheDesignsOrder() {
+        XCTAssertEqual(SettingsSection.allCases, [.general, .music, .lockScreen, .tools, .privacy, .about])
         XCTAssertEqual(SettingsTable.sections, SettingsSection.allCases)
         XCTAssertEqual(
             SettingsSection.allCases.map(\.title),
-            ["General", "Privacy", "Shortcuts", "Music", "Lyrics", "Lock Screen", "Translate", "Connections", "Screenshots", "About"]
+            ["General", "Music", "Lock Screen", "Tools", "Privacy", "About"]
         )
-        XCTAssertEqual(Set(SettingsSection.allCases.map(\.rawValue)).count, 10, "ten distinct stored names")
+        XCTAssertEqual(Set(SettingsSection.allCases.map(\.rawValue)).count, 6, "six distinct stored names")
     }
 
-    /// The icon column (native pass, 2026-10-25): System Settings' own pane
-    /// icons where the system has one, read at runtime, each with the drawn
-    /// tile it falls back to; drawn tiles where it has none; Isla's own icon
-    /// for About.
-    func testEachSectionsIconIsTheSystemsOrADrawnTile() {
-        let expected: [SettingsSection: SettingsSection.Glyph] = [
-            .general: .system(.graphicIcon("com.apple.graphic-icon.gear"), fallback: "gearshape.fill", .grey),
-            .privacy: .system(.graphicIcon("com.apple.graphic-icon.privacy"), fallback: "hand.raised.fill", .blue),
-            .shortcuts: .system(.graphicIcon("com.apple.graphic-icon.keyboard"), fallback: "keyboard.fill", .grey),
-            .music: .symbol("music.note", .rose),
-            .lyrics: .symbol("quote.bubble.fill", .orange),
-            .lockScreen: .system(.settingsExtension(
-                path: "/System/Library/ExtensionKit/Extensions/LockScreen.appex",
-                bundleID: "com.apple.Lock-Screen-Settings.extension"
-            ), fallback: "lock.display", .indigo),
-            .translate: .symbol("translate", .blue),
-            .connections: .system(.settingsExtension(
-                path: "/System/Library/ExtensionKit/Extensions/InternetAccountsSettingsExtension.appex",
-                bundleID: "com.apple.Internet-Accounts-Settings.extension"
-            ), fallback: "at", .blue),
-            .screenshots: .system(.graphicIcon("com.apple.graphic-icon.screenshots"), fallback: "camera.viewfinder", .grey),
-            .about: .isla,
+    /// The icon column (design target, 2026-12-10): one neutral tile with a
+    /// white glyph for every section, and every glyph resolves, because an
+    /// unresolvable one draws an empty tile.
+    func testEachSectionWearsOneGlyphOnTheNeutralTile() {
+        let expected: [SettingsSection: IslandGlyph] = [
+            .general: .gearFilled, .music: .music, .lockScreen: .lock,
+            .tools: .translate, .privacy: .eyeSlash, .about: .info,
         ]
         for section in SettingsSection.allCases {
             XCTAssertEqual(section.glyph, expected[section], "\(section)")
-            if let name = section.glyph.fallbackSymbol {
-                XCTAssertNotNil(IslandGlyph(rawValue: name),
-                                "\(name) does not resolve — the tile would draw no glyph")
-            }
         }
+        XCTAssertEqual(Set(SettingsSection.allCases.map(\.glyph)).count, 6, "six glyphs, none repeated")
     }
 
     /// The tiles' colours are the system's own, by name, never hex: they follow
@@ -75,38 +54,45 @@ final class SettingsTableTests: XCTestCase {
         XCTAssertEqual(Theme.SettingsTint.grey.nsColor, NSColor.systemGray)
         XCTAssertEqual(Theme.SettingsTint.blue.nsColor, NSColor.systemBlue)
         XCTAssertEqual(Theme.SettingsTint.rose.nsColor, NSColor.systemPink)
-        XCTAssertEqual(Theme.SettingsTint.orange.nsColor, NSColor.systemOrange)
-        XCTAssertEqual(Theme.SettingsTint.indigo.nsColor, NSColor.systemIndigo)
     }
 
-    /// A stored "spotify" from before Connections lands on Connections.
-    func testAStoredSpotifySectionOpensConnections() {
-        let name = "com.ctimothe.isla.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: name)!
-        defer { defaults.removePersistentDomain(forName: name) }
-        defaults.set("spotify", forKey: SettingsSection.storageKey)
-        XCTAssertEqual(SettingsSection.stored(in: defaults), .connections)
+    /// A last-shown section that the six no longer have opens where its rows
+    /// went, not on General: a Mac left on Lyrics finds the lyric switches in
+    /// Music, one left on Spotify (before Connections) the accounts there too.
+    func testAStoredSectionThatWasFoldedAwayOpensWhereItsRowsWent() {
+        let defaults = suite()
+        let moved: [String: SettingsSection] = [
+            "shortcuts": .general,
+            "lyrics": .music, "connections": .music, "spotify": .music,
+            "translate": .tools, "screenshots": .tools,
+        ]
+        for (stored, section) in moved {
+            defaults.set(stored, forKey: SettingsSection.storageKey)
+            XCTAssertEqual(SettingsSection.stored(in: defaults), section, "\(stored)")
+        }
+        // The ones that still exist are themselves.
+        for section in SettingsSection.allCases {
+            defaults.set(section.rawValue, forKey: SettingsSection.storageKey)
+            XCTAssertEqual(SettingsSection.stored(in: defaults), section)
+        }
     }
 
-    /// The Russian titles, short enough for the sidebar (native pass 2026-10-25).
-    func testTheRussianTitlesAreTheTablesTranslations() {
+    /// The Russian titles, as PanelSettingsRu draws them, short enough for the
+    /// sidebar. Tools is «Утилиты»: «Инструменты» does not fit.
+    func testTheRussianTitlesAreTheBoardsAndFitTheSidebar() {
         LabLocalization.use("ru")
-        // Shortened on 2026-10-25 so the sidebar keeps its width at 13 pt.
-        XCTAssertEqual(SettingsSection.privacy.title, "Приватность")
-        XCTAssertEqual(SettingsSection.shortcuts.title, "Клавиши")
-        XCTAssertEqual(SettingsSection.lockScreen.title, "Блокировка")
-        XCTAssertEqual(SettingsSection.connections.title, "Сервисы")
-        XCTAssertEqual(SettingsSection.about.title, "Об Isla")
-        // Every Russian title fits the sidebar's label at 13 pt, untruncated:
-        // «Подключения» and «О программе» did not, and were cut in the lab.
+        XCTAssertEqual(
+            SettingsSection.allCases.map(\.title),
+            ["Общее", "Музыка", "Блокировка", "Утилиты", "Приватность", "Об Isla"]
+        )
+        // Every Russian title fits the sidebar's label at 13 pt, untruncated.
         let font = NSFont.systemFont(ofSize: SettingsLayout.labelRole.size)
         for section in SettingsSection.allCases {
             let width = (section.title as NSString).size(withAttributes: [.font: font]).width
             XCTAssertLessThanOrEqual(width, SettingsLayout.sidebarLabelWidth, "«\(section.title)» is cut in the sidebar")
         }
-        for section in SettingsSection.allCases {
-            XCTAssertNotEqual(section.title, section.rawValue, "\(section) is translated, not an identifier")
-        }
+        let longer = ("Инструменты" as NSString).size(withAttributes: [.font: font]).width
+        XCTAssertGreaterThan(longer, SettingsLayout.sidebarLabelWidth, "why Tools is not «Инструменты»")
     }
 
     // MARK: - Each section's rows, in order
@@ -119,19 +105,23 @@ final class SettingsTableTests: XCTestCase {
             // 2026-11-14 (plan islandcn-activities): the battery alerts sit
             // with the charger, Microphone and Camera and Downloads after New Tracks.
             .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .fullBattery,
-                       .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness],
-            .privacy: [.clipboardHistory, .includeImages, .keepPinned, .coverClipboard, .coverTranslate, .hideFromRecording],
-            .shortcuts: [.shortcutOpenPanel, .shortcutClipboard, .shortcutLyrics, .shortcutTranslate],
-            .music: [.musicOnly, .volumeAndOutput, .lyricBand],
-            .lyrics: [
+                       .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
+                       // The shortcuts joined General in the design target.
+                       .shortcutOpenPanel, .shortcutClipboard, .shortcutLyrics, .shortcutTranslate],
+            .music: [
+                .musicOnly, .volumeAndOutput, .lyricBand,
                 .showLyrics, .wordKaraoke, .showNextLineEarly, .lyricDelay, .translateLyrics, .translateTo,
                 .lookUpLyricsOnline, .openLyricsFolder, .addLyricsFolder, .importLRC, .rescanLocalLyrics,
                 .clearImportedLyrics, .clearBindings,
+                .appleMusicConnection, .spotifyConnection,
             ],
             .lockScreen: [.showOnLockScreen, .cardStyle, .restAsBanner, .cardSize],
-            .translate: [.translateOnline, .keepHistory, .speakButton, .translationLanguages],
-            .connections: [.appleMusicConnection, .spotifyConnection],
-            .screenshots: [.saveClipboardScreenshots, .showScreenCaptures, .showScreenshotsFolder, .clearScreenshotsFolder],
+            .tools: [
+                .clipboardHistory, .includeImages, .keepPinned,
+                .translateOnline, .keepHistory, .speakButton, .translationLanguages,
+                .saveClipboardScreenshots, .showScreenCaptures, .showScreenshotsFolder, .clearScreenshotsFolder,
+            ],
+            .privacy: [.coverClipboard, .coverTranslate, .hideFromRecording],
             .about: [
                 .aboutHead, .updatePanel, .updateStatus, .checkForUpdatesAutomatically, .copyDiagnostics, .reportProblem,
                 .acknowledgements, .quit,
@@ -151,15 +141,14 @@ final class SettingsTableTests: XCTestCase {
                 if case .header(let title) = $0 { return title } else { return nil }
             }
         }
-        XCTAssertEqual(headers(.general), ["General", "The island shows"])
-        XCTAssertEqual(headers(.privacy), ["Clipboard", "Cover"])
-        XCTAssertEqual(headers(.shortcuts), ["Keyboard Shortcuts"])
-        XCTAssertEqual(headers(.music), ["Music", "In the player"])
-        XCTAssertEqual(headers(.lyrics), ["Lyrics", "Translation", "Online", "Local Lyrics Library"])
+        XCTAssertEqual(headers(.general), ["General", "The island shows", "Keyboard Shortcuts"])
+        XCTAssertEqual(
+            headers(.music),
+            ["Music", "In the player", "Lyrics", "Translation", "Online", "Local Lyrics Library", "Connections"]
+        )
         XCTAssertEqual(headers(.lockScreen), ["Lock Screen", "Card Style"])
-        XCTAssertEqual(headers(.translate), ["Translate"])
-        XCTAssertEqual(headers(.connections), ["Connections"])
-        XCTAssertEqual(headers(.screenshots), ["Screenshots"])
+        XCTAssertEqual(headers(.tools), ["Clipboard", "Translate", "Screenshots"])
+        XCTAssertEqual(headers(.privacy), ["Cover"])
         XCTAssertEqual(headers(.about), [], "About opens on its head, not a header")
     }
 
@@ -187,18 +176,18 @@ final class SettingsTableTests: XCTestCase {
 
         var shortcuts = SettingsContext()
         shortcuts.canRestoreShortcuts = true
-        XCTAssertEqual(SettingsTable.rows(for: .shortcuts, context: shortcuts).last, .restoreShortcuts)
-        XCTAssertFalse(SettingsTable.rows(for: .shortcuts).contains(.restoreShortcuts))
+        XCTAssertEqual(SettingsTable.rows(for: .general, context: shortcuts).last, .restoreShortcuts)
+        XCTAssertFalse(SettingsTable.rows(for: .general).contains(.restoreShortcuts))
 
         var delay = SettingsContext()
         delay.delayIsSet = true
         delay.libraryHasFolders = true
         delay.hasUnassignedCorrections = true
-        let lyrics = SettingsTable.rows(for: .lyrics, context: delay)
+        let lyrics = SettingsTable.rows(for: .music, context: delay)
         XCTAssertTrue(lyrics.contains(.resetLyricDelay))
         XCTAssertTrue(lyrics.contains(.libraryFolders))
         XCTAssertTrue(lyrics.contains(.unassignedCorrections))
-        let plain = SettingsTable.rows(for: .lyrics)
+        let plain = SettingsTable.rows(for: .music)
         XCTAssertFalse(plain.contains(.resetLyricDelay) || plain.contains(.libraryFolders) || plain.contains(.unassignedCorrections))
 
         // Lock Screen: nothing to finish while there is no card.
@@ -222,21 +211,25 @@ final class SettingsTableTests: XCTestCase {
         XCTAssertFalse(SettingsTable.rows(for: .about).contains(.downloadUpdate))
     }
 
+    /// The blocks of Connections, the last group of Music.
+    private func connectionBlocks(_ context: SettingsContext) -> [SettingsBlock] {
+        let blocks = SettingsTable.blocks(for: .music, context: context)
+        return Array(blocks[blocks.firstIndex(of: .header("Connections"))!...])
+    }
+
     /// Connections: Apple Music and Spotify always, Import only when there is
     /// something to bring across, and the other players only when one is
     /// installed. The Spotify row's one line is its own, never a footnote.
     func testConnectionsListsTheTwoPlayersIslaDrivesAndAnyOtherInstalled() {
+        func rows(_ context: SettingsContext) -> [SettingsRowID] { connectionBlocks(context).flatMap(\.rows) }
         var context = SettingsContext()
         context.spotify = SettingsPane.spotifyConnection(connected: false, needsReconnect: false, signIn: nil, apiBlocked: false)
-        XCTAssertEqual(SettingsTable.rows(for: .connections, context: context), [.appleMusicConnection, .spotifyConnection])
+        XCTAssertEqual(rows(context), [.appleMusicConnection, .spotifyConnection])
 
         context.spotify = SettingsPane.spotifyConnection(
             connected: false, needsReconnect: false, signIn: nil, apiBlocked: false, canImport: true
         )
-        XCTAssertEqual(
-            SettingsTable.rows(for: .connections, context: context),
-            [.appleMusicConnection, .spotifyConnection, .spotifyImport]
-        )
+        XCTAssertEqual(rows(context), [.appleMusicConnection, .spotifyConnection, .spotifyImport])
 
         context.spotify = SettingsPane.spotifyConnection(connected: true, needsReconnect: false, signIn: nil, apiBlocked: false)
         context.otherConnections = [PlayerConnections.Row(
@@ -246,11 +239,8 @@ final class SettingsTableTests: XCTestCase {
                 name: "X", icon: NSImage(size: NSSize(width: 4, height: 4))
             )
         )]
-        XCTAssertEqual(
-            SettingsTable.rows(for: .connections, context: context),
-            [.appleMusicConnection, .spotifyConnection, .otherConnections]
-        )
-        let notes = SettingsTable.blocks(for: .connections, context: context).compactMap { block -> String? in
+        XCTAssertEqual(rows(context), [.appleMusicConnection, .spotifyConnection, .otherConnections])
+        let notes = connectionBlocks(context).compactMap { block -> String? in
             if case .footnote(let text) = block { return text } else { return nil }
         }
         XCTAssertEqual(notes, [], "no helper text under the list (owner rule)")
@@ -279,7 +269,8 @@ final class SettingsTableTests: XCTestCase {
 
         // Neither condition: neither group, and nothing of them.
         let calm = SettingsTable.rows(for: .music)
-        XCTAssertEqual(calm, [.musicOnly, .volumeAndOutput, .lyricBand])
+        XCTAssertEqual(calm.prefix(3), [.musicOnly, .volumeAndOutput, .lyricBand])
+        XCTAssertFalse(calm.contains(.nowPlayingReader) || calm.contains(.automationStatus) || calm.contains(.automationPermission))
 
         // Reader only, and automation only: each group stands alone.
         let readerOnly = SettingsTable.rows(for: .music, context: SettingsContext(nowPlayingFailure: "down"))
@@ -399,15 +390,6 @@ final class SettingsTableTests: XCTestCase {
         XCTAssertNotEqual(note, "These players always show, except Telegram, which shows songs but not videos. Any other app shows when it says it is playing audio.")
     }
 
-    /// About wears Isla's own icon; Connections a system pane's (native pass
-    /// 2026-10-25: the Spotify disc left the sidebar with the section).
-    func testAboutKeepsIslasIconAndConnectionsASystemOne() {
-        XCTAssertEqual(SettingsSection.about.glyph, .isla)
-        guard case .system = SettingsSection.connections.glyph else {
-            return XCTFail("Connections draws a system pane icon, \(SettingsSection.connections.glyph)")
-        }
-    }
-
     // MARK: - Volume and Brightness (R5): the row is shown, off, with its Accessibility group
 
     func testVolumeAndBrightnessIsShownOffByDefaultAndKeyedAsSpecified() {
@@ -420,7 +402,7 @@ final class SettingsTableTests: XCTestCase {
 
         // Visible in General, last in "The island shows", and nowhere else.
         XCTAssertEqual(
-            SettingsTable.rows(for: .general, context: SettingsContext()),
+            Array(SettingsTable.rows(for: .general, context: SettingsContext()).prefix(12)),
             [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .fullBattery,
              .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness]
         )
@@ -500,7 +482,8 @@ final class SettingsTableTests: XCTestCase {
 
         // It follows the island's group and its footnote, as the board draws it.
         let rows = blocks.flatMap(\.rows)
-        XCTAssertEqual(rows.last, .accessibilityPermission)
+        let volume = try! XCTUnwrap(rows.firstIndex(of: .volumeAndBrightness))
+        XCTAssertEqual(rows[volume + 1], .accessibilityPermission, "straight after the island's group")
 
         // And it is hidden with the row while R5 is not offered.
         var notOffered = missing
@@ -620,9 +603,9 @@ final class SettingsTableTests: XCTestCase {
     func testTheLastSectionDefaultsToGeneralAndIsRestored() {
         let defaults = suite()
         XCTAssertEqual(SettingsSection.stored(in: defaults), .general, "General when nothing is stored")
-        SettingsSection.lyrics.store(in: defaults)
-        XCTAssertEqual(SettingsSection.stored(in: defaults), .lyrics)
-        XCTAssertEqual(defaults.string(forKey: "settings.lastSection"), "lyrics")
+        SettingsSection.tools.store(in: defaults)
+        XCTAssertEqual(SettingsSection.stored(in: defaults), .tools)
+        XCTAssertEqual(defaults.string(forKey: "settings.lastSection"), "tools")
         defaults.set("a-section-this-build-does-not-have", forKey: "settings.lastSection")
         XCTAssertEqual(SettingsSection.stored(in: defaults), .general, "an unknown name is General, not a crash")
     }
@@ -633,12 +616,21 @@ final class SettingsTableTests: XCTestCase {
         let first = NotchViewModel(geometry: geometry, stores: NotchStores(), defaults: defaults)
         XCTAssertEqual(first.settingsSection, .general)
         XCTAssertNil(defaults.object(forKey: SettingsSection.storageKey), "opening writes nothing")
-        first.settingsSection = .screenshots
-        XCTAssertEqual(defaults.string(forKey: SettingsSection.storageKey), "screenshots")
+        first.settingsSection = .tools
+        XCTAssertEqual(defaults.string(forKey: SettingsSection.storageKey), "tools")
 
         // The next launch — a new model over the same defaults — opens there.
         let second = NotchViewModel(geometry: geometry, stores: NotchStores(), defaults: defaults)
-        XCTAssertEqual(second.settingsSection, .screenshots)
+        XCTAssertEqual(second.settingsSection, .tools)
+    }
+
+    /// A Mac last left on a section that was folded away opens the model on the
+    /// section that holds its rows (and is not rewritten until the person moves).
+    func testTheModelOpensWhereAFoldedSectionWentOnTheNextLaunch() throws {
+        let defaults = suite()
+        defaults.set("lyrics", forKey: SettingsSection.storageKey)
+        let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: NotchStores(), defaults: defaults)
+        XCTAssertEqual(vm.settingsSection, .music)
     }
 
     /// Every way in that names a section selects it, opens Settings, and is
@@ -650,8 +642,8 @@ final class SettingsTableTests: XCTestCase {
 
         vm.openLyricsSettings()
         XCTAssertEqual(vm.surface, .settings)
-        XCTAssertEqual(vm.settingsSection, .lyrics, "Lyrics Settings… opens Lyrics")
-        XCTAssertEqual(SettingsSection.stored(in: defaults), .lyrics)
+        XCTAssertEqual(vm.settingsSection, .music, "Lyrics Settings… opens Music, which holds the lyrics")
+        XCTAssertEqual(SettingsSection.stored(in: defaults), .music)
 
         vm.open(.tray)
         vm.openMusicOnlySetting()
@@ -771,17 +763,17 @@ final class SettingsTableTests: XCTestCase {
             ("Show Charging", .charging, .general),
             ("Show Headphones Connecting", .headphones, .general),
             ("Peek at New Tracks", .newTracks, .general),
-            ("Clipboard History", .clipboardHistory, .privacy),
-            ("Include Images", .includeImages, .privacy),
-            ("Keep Pinned Items", .keepPinned, .privacy),
+            ("Clipboard History", .clipboardHistory, .tools),
+            ("Include Images", .includeImages, .tools),
+            ("Keep Pinned Items", .keepPinned, .tools),
             ("Cover Clipboard Rows", .coverClipboard, .privacy),
             ("Cover Translate Text", .coverTranslate, .privacy),
             ("Hide from Screen Recording", .hideFromRecording, .privacy),
-            ("Open the panel (recorder)", .shortcutOpenPanel, .shortcuts),
-            ("Show the clipboard (recorder)", .shortcutClipboard, .shortcuts),
-            ("Show the lyrics (recorder)", .shortcutLyrics, .shortcuts),
-            ("Translate the clipboard (recorder)", .shortcutTranslate, .shortcuts),
-            ("Restore Default Shortcuts", .restoreShortcuts, .shortcuts),
+            ("Open the panel (recorder)", .shortcutOpenPanel, .general),
+            ("Show the clipboard (recorder)", .shortcutClipboard, .general),
+            ("Show the lyrics (recorder)", .shortcutLyrics, .general),
+            ("Translate the clipboard (recorder)", .shortcutTranslate, .general),
+            ("Restore Default Shortcuts", .restoreShortcuts, .general),
             ("Try Again", .nowPlayingReader, .music),
             ("Automation status rows", .automationStatus, .music),
             ("Open Automation Settings…", .automationPermission, .music),
@@ -789,34 +781,34 @@ final class SettingsTableTests: XCTestCase {
             ("Players on This Mac", .installedPlayers, .music),
             ("Output Button", .volumeAndOutput, .music),
             ("Lyric Band", .lyricBand, .music),
-            ("Show Lyrics", .showLyrics, .lyrics),
-            ("Word Karaoke", .wordKaraoke, .lyrics),
-            ("Show next line early", .showNextLineEarly, .lyrics),
-            ("Lyric Delay (slider, Earlier, Later, preview)", .lyricDelay, .lyrics),
-            ("Reset Lyric Delay", .resetLyricDelay, .lyrics),
-            ("Look Up Lyrics Online", .lookUpLyricsOnline, .lyrics),
-            ("Translate Lyrics", .translateLyrics, .lyrics),
-            ("Translate To", .translateTo, .lyrics),
-            ("Import LRC…", .importLRC, .lyrics),
-            ("Add Lyrics Folder…", .addLyricsFolder, .lyrics),
-            ("Remove <folder>", .libraryFolders, .lyrics),
-            ("Rescan Local Lyrics", .rescanLocalLyrics, .lyrics),
-            ("Open Lyrics Folder", .openLyricsFolder, .lyrics),
-            ("Clear Imported Lyrics", .clearImportedLyrics, .lyrics),
-            ("Clear Bindings and Timing Corrections", .clearBindings, .lyrics),
-            ("Dismiss <correction>", .unassignedCorrections, .lyrics),
+            ("Show Lyrics", .showLyrics, .music),
+            ("Word Karaoke", .wordKaraoke, .music),
+            ("Show next line early", .showNextLineEarly, .music),
+            ("Lyric Delay (slider, Earlier, Later, preview)", .lyricDelay, .music),
+            ("Reset Lyric Delay", .resetLyricDelay, .music),
+            ("Look Up Lyrics Online", .lookUpLyricsOnline, .music),
+            ("Translate Lyrics", .translateLyrics, .music),
+            ("Translate To", .translateTo, .music),
+            ("Import LRC…", .importLRC, .music),
+            ("Add Lyrics Folder…", .addLyricsFolder, .music),
+            ("Remove <folder>", .libraryFolders, .music),
+            ("Rescan Local Lyrics", .rescanLocalLyrics, .music),
+            ("Open Lyrics Folder", .openLyricsFolder, .music),
+            ("Clear Imported Lyrics", .clearImportedLyrics, .music),
+            ("Clear Bindings and Timing Corrections", .clearBindings, .music),
+            ("Dismiss <correction>", .unassignedCorrections, .music),
             ("Show on Lock Screen", .showOnLockScreen, .lockScreen),
             ("Rest as Banner", .restAsBanner, .lockScreen),
             ("Card Style", .cardStyle, .lockScreen),
             ("Card Size", .cardSize, .lockScreen),
-            ("Translate Online", .translateOnline, .translate),
-            ("Connect Spotify Account…", .spotifyConnection, .connections),
-            ("Disconnect Spotify Account", .spotifyConnection, .connections),
-            ("Import Account from Keychain…", .spotifyImport, .connections),
-            ("Save Clipboard Screenshots", .saveClipboardScreenshots, .screenshots),
-            ("Show Screen Captures", .showScreenCaptures, .screenshots),
-            ("Show Screenshots Folder", .showScreenshotsFolder, .screenshots),
-            ("Clear Screenshots Folder", .clearScreenshotsFolder, .screenshots),
+            ("Translate Online", .translateOnline, .tools),
+            ("Connect Spotify Account…", .spotifyConnection, .music),
+            ("Disconnect Spotify Account", .spotifyConnection, .music),
+            ("Import Account from Keychain…", .spotifyImport, .music),
+            ("Save Clipboard Screenshots", .saveClipboardScreenshots, .tools),
+            ("Show Screen Captures", .showScreenCaptures, .tools),
+            ("Show Screenshots Folder", .showScreenshotsFolder, .tools),
+            ("Clear Screenshots Folder", .clearScreenshotsFolder, .tools),
             ("Copy Diagnostics", .copyDiagnostics, .about),
             ("Report a Problem…", .reportProblem, .about),
             ("Check for Updates", .updateStatus, .about),

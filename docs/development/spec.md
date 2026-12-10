@@ -454,7 +454,7 @@ bare notch and ⌃⌥⌘I open the player, paused.
   Clipboard: typing searches, ↑ ↓ select, Return copies and closes, Escape
   clears the search then closes. Translate: Escape clears the text, then
   closes. ⌘, opens Settings.
-- **Hot keys** (global, rebindable or clearable in Settings › Shortcuts, held by
+- **Hot keys** (global, rebindable or clearable in Settings › General, held by
   `HotKeyCenter`): ⌃⌥⌘I opens Isla (what a click would), ⌃⌥⌘V Clipboard,
   ⌃⌥⌘T Translate with the clipboard's text, ⌃⌥⌘L the lyric stage. A binding
   another app owns is reported in Settings.
@@ -588,8 +588,8 @@ key. A skip inside a hold follows the newest song.
   is open on the tray, the pointer is over it, Isla is not active, and the
   selection was made during this opening. A stuck one would eat Delete
   system-wide, so every other state releases it.
-- **Screen captures.** With Show Screen Captures on (Settings › Screenshots,
-  on), what Screenshot.app saved since Isla first ran (its configured folder,
+- **Screen captures.** With Show Screen Captures on (Settings › Tools ›
+  Screenshots, on), what Screenshot.app saved since Isla first ran (its configured folder,
   the Desktop, any folder it has used) appears on the Shelf when it opens; a
   still counts only with the capture prefix, a movie on its type. Nothing
   watches in the background. With Save Clipboard Screenshots on (off), a
@@ -600,7 +600,7 @@ key. A skip inside a hold follows the newest song.
 
 ### 10.1 Sources
 
-- **Lyrics** (Settings › Lyrics, off by default) turns every lyric surface on.
+- **Lyrics** (Settings › Music › Lyrics, off by default) turns every lyric surface on.
 - Local first: LRC files imported, and folders the person chose
   (`LocalLyricsLibrary`). An indexed folder's lyric is ready before any panel
   opens; a rescan never replaces a shown lyric with a weaker candidate. An
@@ -621,10 +621,10 @@ key. A skip inside a hold follows the newest song.
 what a line looks like. The stage and the lock card keep only their own
 containers. Do not add another binary search over lines.
 
-- **Lyric Delay** (Settings › Lyrics, ±3 s) moves every line later or earlier,
+- **Lyric Delay** (Settings › Music › Lyrics, ±3 s) moves every line later or earlier,
   for speakers or headphones that run late; a per-track correction (±45 s)
   sits on top.
-- **Show Next Line Early** (Settings › Lyrics, Auto by default): only the shut
+- **Show Next Line Early** (Settings › Music › Lyrics, Auto by default): only the shut
   island's one-line caption reads ahead of the voice, 0.30–0.50 s by the
   length of the line turned to, never more than 45 % of the gap
   (`LyricSweep.maximumReadAheadShare`). `LyricSweep.readingMoment` is the one
@@ -660,7 +660,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   Music or Spotify is the only thing that can raise macOS's Automation prompt;
   a refusal moves the slider to the Mac's volume with one line, "Allow Isla to
   control Spotify…". The slider folds 3 s after the last touch.
-- **Translate Lyrics** (Settings › Lyrics, off) puts a translation under each
+- **Translate Lyrics** (Settings › Music › Lyrics, off) puts a translation under each
   line, all arriving together.
 - With no song the stage is not drawn; ⌃⌥⌘L on a silent Mac shows the empty
   player. The stage never folds back to the player on its own.
@@ -669,7 +669,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 ### 11.1 Clipboard
 
-- **History** (Settings › Privacy, on) keeps the last 40 items copied while Isla
+- **History** (Settings › Tools › Clipboard, on) keeps the last 40 items copied while Isla
   runs (`ClipboardStore`), in memory only: text, links, colours, code, files
   and, with Include Images on, pictures. Items marked concealed or transient
   by the copying app are never recorded. A text is capped at 256 KB.
@@ -706,7 +706,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   Apple Intelligence. A pair the Mac can do is never sent online, even when it
   cannot run right now (not downloaded, Apple Intelligence off); the page says
   why and offers Use Online when Translate Online is on.
-- **Translate Online** (Settings › Translate, off) sends a pair no engine on the
+- **Translate Online** (Settings › Tools › Translate, off) sends a pair no engine on the
   Mac offers (Uzbek, Kazakh), or one the person asks for with Use Online, to
   MyMemory (§17). Text the clipboard brings never goes online on a press made
   for other words: Use Online is revoked when ⌃⌥⌘T or the service replaces the
@@ -714,7 +714,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 - The source holds 20,000 characters (`Translator.commandInputLimit`); a letter
   past it is refused. Language detection runs letters and scripts first, then
   Apple's recognizer held to the offered languages.
-- History (Settings › Translate › Keep History, off) and Speak (on) are
+- History (Settings › Tools › Translate › Keep History, off) and Speak (on) are
   per-setting; Recent targets are this session's, in memory.
 
 ## 12. The lock screen
@@ -754,37 +754,51 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 ## 13. Settings
 
-Settings is a 400 pt surface with a sidebar of ten sections: General, Privacy,
-Shortcuts, Music, Lyrics, Lock Screen, Translate, Connections, Screenshots,
-About (`SettingsSection`). Every row, its key and its default live in one pure
+Settings is a 400 pt surface with a sidebar of six sections on neutral tiles
+(a white glyph on a 20 pt tile at white 0.12, so the only colour in the sidebar
+is the selected row in the system accent): General, Music, Lock Screen, Tools,
+Privacy, About (`SettingsSection`; Russian: Общее, Музыка, Блокировка, Утилиты,
+Приватность, Об Isla). Every row, its key and its default live in one pure
 table, `SettingsTable`; `NotchViewModel`'s accessors read their defaults back
 from it, so a setting is added there, not in a view. It opens on the section
-last shown.
+last shown; a stored section that was folded away on 2026-12-10 (Shortcuts,
+Lyrics, Connections, Spotify, Translate, Screenshots) opens the section its rows
+went to, and an unknown name opens General.
+
+The form ends 14 pt above the body's foot (`SettingsLayout.bottomInset`) and a
+section that continues below that edge fades out into the inset over 28 pt
+(`SettingsLayout.bottomFade`) rather than being cut square.
 
 - **General**: Launch at Login, Open on Hover (and its delay), Swipe to Open
   and Close, Panel Width; "The island shows": Charger Connected, Low Battery
   Warning, Fully Charged (battery rows only on a Mac with a battery),
   Headphones, New Tracks, Microphone and Camera, Downloads, Volume and
-  Brightness, and the Accessibility state when that needs it.
-- **Privacy**: Clipboard History, Include Images, Keep Pinned Items; the covers
-  for Clipboard rows and Translate text (`PrivacyMode`: covered text shows as
-  drifting dots until revealed, and every reveal resets when the panel
-  closes); Hide from Screen Recording (on: `sharingType = .none`; Settings says
-  it only asks macOS).
-- **Shortcuts**: the four hot keys, each recordable or clearable. A shortcut
-  field takes the keyboard only while it records.
-- **Music**: the Now Playing reader's state and Try Again; Automation state;
-  Music Only; Output Button and Lyric Band.
-- **Lyrics, Lock Screen, Translate, Screenshots**: their sections' switches.
-- **Connections**: every installed player (`PlayerConnections`, icons from the
-  installed app at runtime) and the Spotify account.
+  Brightness, and the Accessibility state when that needs it; Keyboard
+  Shortcuts: the four hot keys, each recordable or clearable (a shortcut field
+  takes the keyboard only while it records).
+- **Music**, one scroll: the Now Playing reader's state and Try Again;
+  Automation state; Music Only; the players found on this Mac; Output Button
+  and Lyric Band; Lyrics (Show Lyrics, Word Karaoke, Show next line early, Lyric
+  Delay, Translation, Online, the Local Lyrics Library); Connections: every
+  installed player (`PlayerConnections`, icons from the installed app at
+  runtime) and the Spotify account.
+- **Lock Screen**: Show on Lock Screen, and while it is on the Card Style,
+  Rest as Banner and Card Size.
+- **Tools**: Clipboard (Clipboard History, Include Images, Keep Pinned Items),
+  Translate (Translate Online, Keep History, Speak Button, Translation
+  Languages…), Screenshots (Save Clipboard Screenshots, Show Screen Captures,
+  and the folder's buttons).
+- **Privacy**: the covers for Clipboard rows and Translate text (`PrivacyMode`:
+  covered text shows as drifting dots until revealed, and every reveal resets
+  when the panel closes); Hide from Screen Recording (on: `sharingType =
+  .none`; Settings says it only asks macOS). What can leave the Mac is
+  switched in its own section and says so in its footnote.
 - **About**: version, Check for Updates, Check for Updates Automatically,
   Update Now, Copy Diagnostics (versions, settings and Isla's log; nothing
   played, copied or translated), Report a Problem…, Acknowledgements, Quit.
 - Rows are native: System Settings' row height, 13 pt labels, grey footers,
-  System Settings' own icons in the sidebar where the system has the pane
-  (read at runtime; nothing is shipped), the accent colour followed live. Every
-  switch is one `Toggle` whose label is its icon and title.
+  the accent colour followed live. Every switch is one `Toggle` whose label is
+  its icon and title.
 
 ## 14. Volume and brightness
 

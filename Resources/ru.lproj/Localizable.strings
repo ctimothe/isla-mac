@@ -154,6 +154,7 @@
 "Sound Output" = "Выход звука";
 "Solid" = "Сплошное";
 "Lock Screen" = "Блокировка";
+"Tools" = "Утилиты";
 "Transparent" = "Прозрачное";
 "Tinted" = "Тонированное";
 "Card Size" = "Размер карточки";
@@ -534,7 +535,6 @@
 "Online" = "Онлайн";
 "Permission" = "Разрешение";
 "Settings sections" = "Разделы настроек";
-"Shortcuts" = "Клавиши";
 "Speak Button" = "Кнопка «Произнести»";
 "The island shows" = "Остров показывает";
 "Version %@" = "Версия %@";

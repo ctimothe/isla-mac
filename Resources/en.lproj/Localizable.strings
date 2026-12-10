@@ -148,6 +148,7 @@
 "Sound Output" = "Sound Output";
 "Solid" = "Solid";
 "Lock Screen" = "Lock Screen";
+"Tools" = "Tools";
 "Transparent" = "Transparent";
 "Tinted" = "Tinted";
 "Card Size" = "Card Size";
@@ -528,7 +529,6 @@
 "Online" = "Online";
 "Permission" = "Permission";
 "Settings sections" = "Settings sections";
-"Shortcuts" = "Shortcuts";
 "Speak Button" = "Speak Button";
 "The island shows" = "The island shows";
 "Version %@" = "Version %@";

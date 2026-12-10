@@ -98,7 +98,7 @@ fallback used when Now Playing is unavailable.
 - **The player says only Music and Spotify can be seen.** macOS refused Isla's
   Now Playing reader, usually because the download quarantine is still on the
   app. Run the `xattr` command from Install, then **Settings → Music → Try Again**.
-- **A shortcut does nothing.** Another app may own it. Settings → Shortcuts
+- **A shortcut does nothing.** Another app may own it. Settings → General
   says so and lets you pick another.
 - **Anything else.** **Settings → About → Copy Diagnostics**, then **Report a Problem…**
   and paste it into the form. The report lists versions, settings and Isla's own

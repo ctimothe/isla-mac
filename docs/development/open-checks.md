@@ -154,7 +154,7 @@ the update feed, and measurements on a quiet Mac last.
 - **SPOTIFY-DEV** (owner) In Spotify's developer dashboard (Users and Access),
   see whether Isla's app is still in development mode; if it is, only listed
   accounts can connect.
-- **MR-H17** Settings › Connections lists the installed players with their
+- **MR-H17** Settings › Music › Connections lists the installed players with their
   icons (uninstall one: its row goes). Connect with an unlisted Spotify
   account: one line says Spotify has not admitted it and no star ever shows.
   Cancel the consent page ("Spotify sign-in was cancelled."), turn the network
@@ -317,7 +317,7 @@ Panel Width at 480, 560 and 620 in turn; VoiceOver and Reduce Motion ready.
 
 - **MR-H16** Every Settings section beside System Settings, dark and Russian, at
   480, 560 and 620: 13 pt labels, grey 11 pt footers, System Settings' row
-  height, its own icons in the sidebar and Isla's in About. Changing the accent
+  height, and the six neutral sidebar tiles. Changing the accent
   colour with Settings open recolours selection, switches, sliders, segmented
   controls, buttons, Update Now, the shortcut ring and the Lock Screen style
   ring. Every segment takes one click though the panel is not key; pop-ups
@@ -468,9 +468,15 @@ external display and update checks.
   silently.
 - **R5-H9** AirPods connecting while a volume key is held never jump their
   volume.
-- **R5-H10** The Settings sidebar and the Spotify row show Spotify's own icon;
-  About's Isla icon matches the tiles; Connections lists Яндекс Музыка and both
-  Telegrams with their icons.
+- **R5-H10** The Spotify row shows Spotify's own icon; About's head shows
+  Isla's; Connections (the end of Settings › Music) lists Яндекс Музыка and
+  both Telegrams with their icons.
+- **SET-6** Settings has six sections on neutral tiles. On a notched MacBook
+  in the dark and in the light: the glyphs read at 13 pt on the 20 pt tiles,
+  the selected row's tile stays a tile on the accent, a long section (Music,
+  Tools) fades out at the form's foot and never ends in a hard line, and a Mac
+  last left on Lyrics opens on Music. Russian: «Утилиты» is whole in the
+  sidebar (new copy, wants a Russian reader's yes).
 - **R8c-H3** With the Mac busy (`yes > /dev/null` once per core), volume up,
   down and mute and brightness, tapped and held: the pop-up appears with the
   first press, the bar follows with no lag or overshoot, and a refused output

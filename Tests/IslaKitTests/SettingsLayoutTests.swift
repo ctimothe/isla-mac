@@ -9,21 +9,25 @@ import XCTest
 @MainActor
 final class SettingsLayoutTests: XCTestCase {
     /// Native pass (2026-10-25): the native sidebar list's 32 pt pitch, a 28 pt
-    /// row and a 20 pt visible tile. Ten rows end at 46 + 320 = 366, inside the
-    /// 386 the body allows.
+    /// row and a 20 pt visible tile. Six rows end at 46 + 192 = 238, well inside
+    /// the 386 the body allows.
     func testTheSidebarIsOneTwentyTwoWideAtSixteenByFortySixWithRowsThirtyTwoApart() {
-        XCTAssertEqual(SettingsLayout.sidebarFrame(), CGRect(x: 16, y: 46, width: 122, height: 320))
-        for index in 0..<10 {
+        XCTAssertEqual(SettingsLayout.sidebarFrame(), CGRect(x: 16, y: 46, width: 122, height: 192))
+        for index in 0..<6 {
             XCTAssertEqual(
                 SettingsLayout.sidebarRow(index),
                 CGRect(x: 16, y: 46 + CGFloat(index) * 32, width: 122, height: 28), "row \(index)"
             )
         }
         XCTAssertLessThanOrEqual(SettingsLayout.sidebarFrame().maxY, 386)
-        XCTAssertEqual(SettingsSection.allCases.count, 10)
+        XCTAssertEqual(SettingsSection.allCases.count, 6)
         XCTAssertEqual(SettingsLayout.sidebarIconSide, 20)
         XCTAssertEqual(SettingsLayout.sidebarSelectionRadius, 6)
         XCTAssertEqual(SettingsLayout.sidebarIconRadius, 4.5, "System Settings' tile corner at 20 pt")
+        // The neutral tile: white 0.12, 0.22 on the accent, and a 13 pt glyph.
+        XCTAssertEqual(SettingsLayout.sidebarTileOpacity, 0.12)
+        XCTAssertEqual(SettingsLayout.sidebarTileSelectedOpacity, 0.22)
+        XCTAssertEqual(SettingsLayout.sidebarGlyphSide, 13)
         // 6 + 20 + 8: the icon's inset, the tile and the gap the label starts at.
         XCTAssertEqual(SettingsLayout.sidebarLabelInset, 34)
         XCTAssertEqual(SettingsLayout.sidebarLabelWidth, 84, "a long name is cut to this and truncates at its tail")
@@ -124,7 +128,7 @@ final class SettingsLayoutTests: XCTestCase {
         XCTAssertGreaterThan(Theme.settingsHeaderOpacity(increaseContrast: true), 0.85)
         XCTAssertEqual(Theme.settingsPreviewRingWidth, 2, "the chosen preview is ringed at 2 pt")
         XCTAssertEqual(Theme.switchTrackSize, CGSize(width: 36, height: 16))
-        XCTAssertEqual(Theme.SettingsTint.allCases.count, 5)
+        XCTAssertEqual(Theme.SettingsTint.allCases.count, 3)
         XCTAssertEqual(SettingsLayout.labelRole.size, 13, "System Settings' 13 pt row label")
         XCTAssertEqual(SettingsLayout.footnoteRole.size, 11, "the grouped form's 11 pt footer")
     }

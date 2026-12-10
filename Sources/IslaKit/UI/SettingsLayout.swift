@@ -13,12 +13,14 @@ import SwiftUI
 /// Pure: the sidebar and the form are laid by these numbers, and
 /// `SettingsLayoutTests` reads them at 480, 540, 560 and 620.
 enum SettingsLayout {
-    /// Settings is 400 tall (§19.8): the sidebar is the structure that earns
-    /// the height, and a shorter body would be a sidebar of ten rows in a
-    /// window of seven.
+    /// Settings is 400 tall (§19.8): a shorter body would cut the longest
+    /// section's first screen short, and six rows of the sidebar leave it room.
     static let bodyHeight: CGFloat = SurfaceLayout.settingsHeight
     /// What the form leaves under itself at the body's foot.
     static let bottomInset: CGFloat = 14
+    /// How far a form that continues below its edge fades out into the inset
+    /// (design target: a scroll edge effect, not a hard divider).
+    static let bottomFade: CGFloat = 28
 
     /// Where the sidebar and the form begin, under the 38 pt header and a gap.
     static let contentTop: CGFloat = 46
@@ -31,22 +33,23 @@ enum SettingsLayout {
     /// row and a 4 pt gap (native pass 2026-10-25; it was 26 and 24).
     static let sidebarRowPitch: CGFloat = 32
     static let sidebarRowHeight: CGFloat = 28
-    /// The visible tile, 20 pt: a system pane icon is drawn larger so its own
-    /// tile fills this (`Theme.systemPaneIconOpticalScale`), a drawn one is
-    /// this size.
+    /// The tile, 20 pt, its corner (System Settings' at 20 pt), the white at
+    /// which it is drawn (0.22 on the selected row, which is the accent) and
+    /// its glyph's size.
     static let sidebarIconSide: CGFloat = 20
-    /// The drawn tile's corner — System Settings' at 20 pt — and the selected
-    /// row's.
     static let sidebarIconRadius: CGFloat = 4.5
+    static let sidebarTileOpacity: Double = 0.12
+    static let sidebarTileSelectedOpacity: Double = 0.22
+    static let sidebarGlyphSide: CGFloat = 13
+    /// The selected row's corner.
     static let sidebarSelectionRadius: CGFloat = 6
     /// The tile's inset from the row's left edge, and the label's from it:
     /// 6 + 20 + 8.
     static let sidebarIconInset: CGFloat = 6
     static let sidebarLabelInset: CGFloat = 34
     /// What the label is cut to, so a long name truncates at its tail instead
-    /// of running under the form. Russian's three long titles were shortened
-    /// on 2026-10-25 so they fit at 13 pt («Приватность», «Клавиши»,
-    /// «Блокировка»).
+    /// of running under the form. Russian's long titles are chosen to fit at
+    /// 13 pt («Приватность», «Блокировка», «Утилиты»: «Инструменты» does not).
     static var sidebarLabelWidth: CGFloat { sidebarWidth - 38 }
 
     /// System Settings' type: 13 pt row labels and headers, 11 pt footers

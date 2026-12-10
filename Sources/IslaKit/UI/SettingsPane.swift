@@ -3,13 +3,13 @@ import Combine
 import SwiftUI
 import ServiceManagement
 
-/// Settings: a sidebar of ten sections and a grouped form, in the tall body
-/// (redesign 2026-10-15, spec §10).
+/// Settings: a sidebar of six sections and a grouped form, in the tall body
+/// (redesign 2026-10-15, spec §10; six sections in the design target).
 ///
 /// It was every setting the app has in one scrolling list, 162 pt of window onto
 /// about a thousand points of rows, with Quit at the bottom of it (H-003). Now the
 /// body is 400 tall whatever the person expanded elsewhere, the left column is the
-/// ten sections of `SettingsSection`, and the right is `SettingsTable.blocks` laid
+/// six sections of `SettingsSection`, and the right is `SettingsTable.blocks` laid
 /// out as System Settings lays out a pane: headers, cards of 28 pt rows, footnotes
 /// under them, push buttons at the trailing edge.
 ///
@@ -370,16 +370,19 @@ struct SettingsPane: View {
         let formX = SettingsLayout.formLeading
         let formWidth = SettingsLayout.formWidth(bodyWidth: bodyWidth)
         ZStack(alignment: .topLeading) {
-            SettingsSidebar(selection: selection, icons: icons)
+            SettingsSidebar(selection: selection)
                 .offset(x: SettingsLayout.sidebarLeading, y: top)
             // The hairline between the two, 5 pt past the sidebar.
             Rectangle()
                 .fill(Theme.hairline)
-                .frame(width: 0.5, height: max(0, proxy.size.height - top))
+                .frame(width: 0.5, height: max(0, proxy.size.height - top - SettingsLayout.bottomInset))
                 .offset(x: SettingsLayout.dividerLeading, y: top)
                 .accessibilityHidden(true)
+            // The form ends `bottomInset` above the body's foot, as the board
+            // draws it, and a section that goes on past that edge fades out
+            // into the inset instead of being cut square at the panel's edge.
             form(width: formWidth, narrow: SettingsLayout.isNarrow(bodyWidth: bodyWidth))
-                .frame(width: formWidth, height: max(0, proxy.size.height - top), alignment: .topLeading)
+                .frame(width: formWidth, height: max(0, proxy.size.height - top - SettingsLayout.bottomInset), alignment: .topLeading)
                 .offset(x: formX, y: top)
         }
         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -420,8 +423,12 @@ struct SettingsPane: View {
         c.automation = Self.automationRows(automation.consents)
         // Only the Music section lists them, and `context` is rebuilt on every
         // render: resolving ~25 known players on the main actor for About or
-        // Privacy was work for a group that is not on screen.
-        if selection.wrappedValue == .music { c.installedPlayers = icons.installedPlayers() }
+        // Privacy was work for a group that is not on screen. Connections is
+        // part of Music, so the other installed services are asked for there too.
+        if selection.wrappedValue == .music {
+            c.installedPlayers = icons.installedPlayers()
+            c.otherConnections = PlayerConnections.installedOthers(in: icons)
+        }
         c.delayIsSet = LyricDelayCopy.isSet(lyrics.userOffset)
         c.onlineLyrics = flag(.lookUpLyricsOnline)
         c.onlineTranslation = flag(.translateOnline)
@@ -430,9 +437,6 @@ struct SettingsPane: View {
         c.hasUnassignedCorrections = !lyrics.unassignedLegacyOffsets.isEmpty
         c.showOnLockScreen = flag(.showOnLockScreen)
         c.spotify = spotifyState
-        // Asked of the cache only while Connections is on screen, as the
-        // Music section's players are.
-        if selection.wrappedValue == .connections { c.otherConnections = PlayerConnections.installedOthers(in: icons) }
         // Only About draws it, and `manualReason` looks at the disk: not work
         // for a section that is not on screen.
         if selection.wrappedValue == .about { c.update = updatePresentation }
@@ -487,7 +491,7 @@ struct SettingsPane: View {
         // continue below it is the cue, the same primitive Clipboard and Shelf
         // use. One scroll per section: coming back to a section starts at its top.
         .id(section)
-        .scrollEdgeFade()
+        .scrollEdgeFade(.vertical, length: SettingsLayout.bottomFade)
         // Sliders, segmented controls and buttons draw their active look in
         // this never-key panel (native pass 2026-10-25, probe: with this the
         // slider's fill is the accent; without it, grey). AppKit's switch
@@ -863,7 +867,7 @@ struct SettingsPane: View {
                 // to stay inside the 340 pt form without a scroll (H-003,
                 // `SettingsWayfindingTests`).
                 HStack(spacing: 12) {
-                    SettingsSectionIcon(glyph: .isla, side: 48)
+                    AppIconImage(image: AppIcons.islaIcon, side: 48)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: ProductIdentity.displayName)
                             .islandFont(.title, weight: .semibold)

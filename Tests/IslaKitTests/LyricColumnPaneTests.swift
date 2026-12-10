@@ -231,7 +231,8 @@ final class LyricColumnPaneTests: XCTestCase {
     func testEveryPageAndSettingsCarryTheGearAndNoExpand() async throws {
         for surface in [NotchViewModel.Surface.tray, .clipboard, .translate, .settings] {
             let s = try await shell(surface)
-            XCTAssertNil(s.root.first(label: "Tools"), "\(surface)")
+            // Settings' sidebar has a Tools section now; the header never does.
+            if surface != .settings { XCTAssertNil(s.root.first(label: "Tools"), "\(surface)") }
             let label = surface == .settings ? "Close Settings" : "Settings"
             let button = try XCTUnwrap(
                 s.root.all { $0.role == "AXButton" && $0.label == label }.first, "\(surface)\n\(s.root.dump)"

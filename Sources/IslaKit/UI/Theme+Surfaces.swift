@@ -362,23 +362,19 @@ extension Theme {
 
     // MARK: - Settings: the sidebar and the grouped form (spec §10)
 
-    /// The colour of a drawn section tile in the sidebar: the system's own
-    /// colours by name, never hex (native pass 2026-10-25; they were the dark
-    /// variants' hex values, which froze them against a macOS that retunes
-    /// its palette and against Increase Contrast). The grey System Settings
-    /// gives General and Keyboard, the blue of Privacy & Security, the pink
-    /// of Music, the orange of the lyric bubble and the indigo of the lock
-    /// screen — `ISEnclosureColor`'s names.
+    /// The system's own colours by name, never hex (native pass 2026-10-25;
+    /// they were the dark variants' hex values, which froze them against a
+    /// macOS that retunes its palette and against Increase Contrast): the
+    /// grey and blue the Shelf and the update alert borrow, and the pink of
+    /// Music, which is the stand-in tile for Apple Music's icon.
     enum SettingsTint: CaseIterable {
-        case grey, blue, rose, orange, indigo
+        case grey, blue, rose
 
         var nsColor: NSColor {
             switch self {
             case .grey: return .systemGray
             case .blue: return .systemBlue
             case .rose: return .systemPink
-            case .orange: return .systemOrange
-            case .indigo: return .systemIndigo
             }
         }
 
@@ -430,14 +426,8 @@ extension Theme {
         SystemAppearance.shared.increaseContrast ? hairline : Color(nsColor: .separatorColor)
     }
 
-    /// The glyph on a drawn sidebar tile. The tile's 0.5 pt lit top edge went
-    /// in the native pass: IconServices' own tiles carry a gradient, and the
-    /// drawn ones copy that instead (`SettingsSectionIcon`).
+    /// The glyph on a drawn tile (`SettingsSectionIcon`, `DrawnPaneTile`).
     static let settingsIconGlyph = Color.white
-    /// System Settings' pane icons sit their tile in 832 of a 1024 canvas on
-    /// macOS 27 (104/128 at 128 pt, 26/32 at 32 pt, probe), so an icon drawn
-    /// at `side × 1024 / 832` shows a `side` tile.
-    static let systemPaneIconOpticalScale: CGFloat = 1024.0 / 832.0
     /// The Lock Screen section's style previews: the ring round the chosen one
     /// (spec §10, accent 2 pt) and the hairline round the others.
     static let settingsPreviewRingWidth: CGFloat = 2

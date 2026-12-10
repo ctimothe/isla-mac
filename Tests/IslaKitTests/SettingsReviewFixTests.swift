@@ -22,7 +22,7 @@ final class SettingsReviewFixTests: XCTestCase {
     func testSpotifyHasNoLikedSongsValueRow() {
         var context = SettingsContext()
         context.spotify = SettingsPane.spotifyConnection(connected: true, needsReconnect: false, signIn: nil, apiBlocked: false)
-        XCTAssertEqual(SettingsTable.rows(for: .connections, context: context), [.appleMusicConnection, .spotifyConnection])
+        XCTAssertEqual(SettingsTable.rows(for: .music, context: context).suffix(2), [.appleMusicConnection, .spotifyConnection])
         XCTAssertFalse(SettingsRowID.allCases.contains { $0.rawValue == "likedSongs" })
         XCTAssertTrue(SettingsRowID.allCases.filter { $0.kind == .value }.map(\.rawValue) == ["automationStatus"],
                       "the one value row that remains is a real reading")
@@ -158,7 +158,7 @@ final class SettingsReviewFixTests: XCTestCase {
         defer { isolated.release() }
         isolated.suite.set(true, forKey: NotchViewModel.showLyricsKey)
         LyricTranslation.record(target: .german, in: isolated.suite)
-        let root = await SettingsFixture.tree(isolated, section: .lyrics)
+        let root = await SettingsFixture.tree(isolated, section: .music)
         XCTAssertTrue(root.dump.contains("German"), "the pop-up shows the suite's choice\n\(root.dump)")
     }
 
@@ -169,7 +169,7 @@ final class SettingsReviewFixTests: XCTestCase {
     func testTheShortcutInstructionIsNotAlsoAHint() async {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
-        let root = await SettingsFixture.tree(isolated, section: .shortcuts)
+        let root = await SettingsFixture.tree(isolated, section: .general)
         let instruction = localized("Records a new shortcut. Press Delete to clear it, Escape to cancel.")
         XCTAssertNotNil(root.first { $0.value == instruction || $0.label == instruction }, "the footnote stays\n\(root.dump)")
         XCTAssertTrue(root.all { $0.help == instruction }.isEmpty, "no control repeats it\n\(root.dump)")

@@ -602,6 +602,10 @@ final class VisualLabPanelTests: VisualLabCase {
 
     // MARK: Settings
 
+    /// How far down Music its Lyrics group starts at the default width (found
+    /// by looking at the render, which is the only thing that knows).
+    private static let lyricsGroupOffset: CGFloat = 540
+
     /// Settings is 400 tall with a sidebar (redesign 2026-10-15, spec §10), so the
     /// crop is the tall body and its shadow, and each section is its own shot.
     func testSettings() async throws {
@@ -642,36 +646,40 @@ final class VisualLabPanelTests: VisualLabCase {
         }
         try await shoot.shoot("section-lyrics-delay-preview", variants: [.base], size: size, settle: 0.4,
                               defaults: [NotchViewModel.showLyricsKey: true],
-                              notes: "A track playing 25 s in, with lyrics: the Lyric Delay row previews the line the caption shows.") { variant in
+                              notes: "A track playing 25 s in, with lyrics: the Lyric Delay row previews the line the caption shows (Music, scrolled to its Lyrics group).",
+                              interact: { LabScroll.down(by: Self.lyricsGroupOffset, $0) }) { variant in
             Self.scene(try await self.openPanel(session, surface: .settings, prepare: playingWithLyrics, configure: { vm in
-                vm.settingsSection = .lyrics
+                vm.settingsSection = .music
             }), variant, height: size.height)
         }
         try await shoot.shoot("section-lyrics-delay-preview",
                               variants: [.russianNarrow],
                               size: size, settle: 0.4, defaults: [NotchViewModel.showLyricsKey: true],
-                              notes: "The same at 480 in Russian, where labels wrap before controls.") { variant in
+                              notes: "The same at 480 in Russian, where labels wrap before controls.",
+                              interact: { LabScroll.down(by: Self.lyricsGroupOffset, $0) }) { variant in
             Self.scene(try await self.openPanel(session, surface: .settings, prepare: playingWithLyrics, configure: { vm in
-                vm.settingsSection = .lyrics
+                vm.settingsSection = .music
             }), variant, height: size.height)
         }
-        try await shoot.shoot("section-connections-spotify-connected", variants: [.base, .russian], size: size, settle: 0.4,
-                              notes: "A connected Spotify account, stood in by the lab's isolated account and its temporary credential file.") { variant in
+        try await shoot.shoot("section-music-connections-spotify-connected", variants: [.base, .russian], size: size, settle: 0.4,
+                              notes: "A connected Spotify account, stood in by the lab's isolated account and its temporary credential file (Music, scrolled to its end, where Connections is).",
+                              interact: { LabScroll.toEnd($0) }) { variant in
             await session.connectSpotify(liked: false)
             return Self.scene(try await self.openPanel(session, surface: .settings, configure: { vm in
-                vm.settingsSection = .connections
+                vm.settingsSection = .music
             }), variant, height: size.height)
         }
         await session.disconnectSpotify()
         // MR-H17: a Connect that Spotify refused shows Spotify's own reason as
         // one line under the row (here Development Mode's unlisted account).
-        try await shoot.shoot("section-connections-spotify-refused", variants: [.base, .russian], size: size, settle: 0.4,
-                              notes: "Connect refused by Spotify's token endpoint: its own words and status, one line under the row.") { variant in
+        try await shoot.shoot("section-music-connections-spotify-refused", variants: [.base, .russian], size: size, settle: 0.4,
+                              notes: "Connect refused by Spotify's token endpoint: its own words and status, one line under the row.",
+                              interact: { LabScroll.toEnd($0) }) { variant in
             SpotifyAccount.shared.presentSignInForTests(.failed(SpotifyAccount.SignInFailure(
                 stage: .exchange, status: 403, error: "access_denied", detail: "User not registered in the Developer Dashboard"
             )))
             return Self.scene(try await self.openPanel(session, surface: .settings, configure: { vm in
-                vm.settingsSection = .connections
+                vm.settingsSection = .music
             }), variant, height: size.height)
         }
         SpotifyAccount.shared.presentSignInForTests(nil)

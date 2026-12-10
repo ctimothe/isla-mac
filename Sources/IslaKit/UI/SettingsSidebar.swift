@@ -1,11 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// The sidebar of Settings (redesign 2026-10-15, spec §10; native pass
-/// 2026-10-25): ten rows 32 apart, a 20 pt tile — System Settings' own pane
-/// icon where the system has one — a 13 pt label in `labelColor`, and the
-/// selected row filled with the system accent under a white label, as System
-/// Settings draws its selection while you use it.
+/// The sidebar of Settings (redesign 2026-10-15, spec §10; neutral tiles in the
+/// design target, 2026-12-10): six rows 32 apart, a 20 pt neutral tile with a
+/// white glyph, a 13 pt label in `labelColor`, and the selected row filled with
+/// the system accent under a white label, as System Settings draws its
+/// selection while you use it.
 ///
 /// A long name truncates at its tail and says the whole of itself in a tooltip:
 /// the label is cut to `SettingsLayout.sidebarLabelWidth` so it can never run
@@ -13,7 +13,6 @@ import SwiftUI
 /// sections", and each row is a button that says whether it is the selected one.
 struct SettingsSidebar: View {
     @Binding var selection: SettingsSection
-    var icons: AppIcons = .shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: SettingsLayout.sidebarRowPitch - SettingsLayout.sidebarRowHeight) {
@@ -32,7 +31,7 @@ struct SettingsSidebar: View {
             selection = section
         } label: {
             HStack(spacing: SettingsLayout.sidebarLabelInset - SettingsLayout.sidebarIconInset - SettingsLayout.sidebarIconSide) {
-                SettingsSectionIcon(glyph: section.glyph, icons: icons)
+                SettingsSectionIcon(glyph: section.glyph, isSelected: isSelected)
                     .padding(.leading, SettingsLayout.sidebarIconInset)
                 // Regular whether selected or not: System Settings does not
                 // bolden its selection, the fill says it.
@@ -59,64 +58,32 @@ struct SettingsSidebar: View {
     }
 }
 
-/// The tile at the head of a sidebar row (native pass, 2026-10-25).
-///
-/// System Settings' own pane icon, read from the system at runtime and drawn
-/// so its tile is `side` (`Theme.systemPaneIconOpticalScale`); where the
-/// system has none, a tile drawn the way IconServices draws its own — the
-/// system colour as a top-to-bottom gradient, a white symbol, no lit edge —
-/// so drawn and system tiles line up; Isla's own icon for About.
+/// The tile at the head of a sidebar row: a 20 pt rounded square in white at
+/// 0.12 (0.22 under the selected row's accent, so it stays a tile on it) and a
+/// white glyph 13 pt tall. The same neutral tile for every section, so the
+/// sidebar carries no colour but its selection (design target 2026-12-10: the
+/// ten coloured System Settings icons it replaces made the sidebar the loudest
+/// thing in the panel).
 /// Decoration: the row's label already says what it is.
 struct SettingsSectionIcon: View {
-    let glyph: SettingsSection.Glyph
-    var side: CGFloat = SettingsLayout.sidebarIconSide
-    /// `.shared` in the app; injected by a test that renders the sidebar.
-    @ObservedObject var icons: AppIcons = .shared
+    let glyph: IslandGlyph
+    var isSelected = false
 
     var body: some View {
-        Group {
-            switch glyph {
-            case .symbol(let name, let tint):
-                DrawnPaneTile(symbol: name, tint: tint, side: side)
-            case .system(let source, let fallback, let tint):
-                if let image = icons.systemIcon(source) {
-                    SystemPaneIconImage(image: image, side: side)
-                } else {
-                    DrawnPaneTile(symbol: fallback, tint: tint, side: side)
-                }
-            case .isla:
-                // Isla's icon carries the same transparent margin every macOS
-                // icon does, so it sat visibly smaller than the tiles above it.
-                AppIconImage(image: AppIcons.islaIcon, side: side)
+        RoundedRectangle(cornerRadius: SettingsLayout.sidebarIconRadius, style: .continuous)
+            .fill(Color.white.opacity(isSelected ? SettingsLayout.sidebarTileSelectedOpacity : SettingsLayout.sidebarTileOpacity))
+            .overlay {
+                GlyphImage(glyph, pointSize: SettingsLayout.sidebarGlyphSide)
+                    .foregroundStyle(Theme.settingsIconGlyph)
             }
-        }
-        .frame(width: side, height: side)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A System Settings pane icon drawn so its tile, 832 of the 1024 canvas,
-/// fills `side`; the margin and the icon's own shadow spill outside, as
-/// `AppIconImage` lets an app icon's.
-struct SystemPaneIconImage: View {
-    let image: NSImage
-    var side: CGFloat
-
-    var body: some View {
-        let drawn = side * Theme.systemPaneIconOpticalScale
-        Image(nsImage: image)
-            .resizable()
-            .interpolation(.high)
-            .frame(width: drawn, height: drawn)
-            .frame(width: side, height: side)
+            .frame(width: SettingsLayout.sidebarIconSide, height: SettingsLayout.sidebarIconSide)
             .accessibilityHidden(true)
     }
 }
 
-/// A section tile drawn the System Settings way, where the system has no icon
-/// of its own to lend: the enclosure colour as a gentle top-to-bottom
-/// gradient (IconServices' General grey measured 153 → 177 at 20–128 pt) and
-/// a white symbol.
+/// The stand-in for Apple Music's icon in Connections, drawn when the Music app
+/// is not installed: the system colour as a gentle top-to-bottom gradient
+/// (the way IconServices draws its own tiles) and a white symbol.
 struct DrawnPaneTile: View {
     let symbol: String
     let tint: Theme.SettingsTint

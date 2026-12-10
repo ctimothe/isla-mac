@@ -451,11 +451,11 @@ extension NotchViewModel {
         openSettings(at: .music)
     }
 
-    /// "Lyrics Settings…" in the More menu (spec §5.2): Settings, on the Lyrics
-    /// section (R4 gave the lyric switches a section of their own; until then
-    /// they were rows of Music's and this pointed at the Music section's top).
+    /// "Lyrics Settings…" in the More menu (spec §5.2): Settings, on the Music
+    /// section, which holds the lyric switches under its own "Lyrics" header
+    /// since the design target folded the Lyrics section into it.
     func openLyricsSettings() {
-        openSettings(at: .lyrics)
+        openSettings(at: .music)
     }
 
     /// Whether a pane wants this Escape for itself. Consulted before the panel

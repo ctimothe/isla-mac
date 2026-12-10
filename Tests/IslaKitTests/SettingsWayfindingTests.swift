@@ -12,7 +12,7 @@ import XCTest
 /// was ordered front without activating Isla, so it could open behind the
 /// app in front.
 ///
-/// Redesign 2026-10-15 (spec §10): the pane is a sidebar of ten sections in a
+/// Redesign 2026-10-15 (spec §10): the pane is a sidebar of sections (six since 2026-12-10) in a
 /// 400 pt body. Quit is the last control of the last section, About's, and the
 /// About button is the section's head; Privacy is the second row of the sidebar.
 @MainActor
@@ -44,15 +44,19 @@ final class SettingsWayfindingTests: XCTestCase {
         }
     }
 
-    /// Privacy is the second row of the sidebar, straight after General: it is
-    /// what a person about to share their screen opens Settings for, and it sat
-    /// at y ≈ 900, under Spotify.
-    func testPrivacyComesRightAfterGeneral() async {
+    /// The sidebar names the six sections in the design's order, every one on
+    /// screen at once: a person about to share their screen finds Privacy
+    /// without scrolling anything.
+    func testTheSixSectionsAreOnScreenInOrder() async {
         let (root, isolated) = await probePane(.general, height: Self.viewport.height)
         defer { isolated.release() }
-        XCTAssertEqual(Array(SettingsSection.allCases.prefix(2)), [.general, .privacy])
         let buttons = root.all(where: { $0.label == localized("Settings sections") }).first?.all(role: "AXButton") ?? []
-        XCTAssertEqual(Array(buttons.map(\.label).prefix(2)), [localized("General"), localized("Privacy")], root.dump)
+        XCTAssertEqual(buttons.map(\.label), SettingsSection.allCases.map(\.title), root.dump)
+        XCTAssertEqual(
+            buttons.map(\.label),
+            ["General", "Music", "Lock Screen", "Tools", "Privacy", "About"].map { localized($0) }
+        )
+        XCTAssertTrue(buttons.allSatisfy { ($0.frame?.maxY ?? .infinity) <= Self.viewport.height }, "no sidebar row below the fold")
     }
 
     /// About activates Isla so its window comes to the front, and gives the
