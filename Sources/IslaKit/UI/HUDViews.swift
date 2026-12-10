@@ -247,21 +247,15 @@ struct StripNoticeContent: View {
                 // longer word, those 10 pt cut the name to "AirPods…" in a
                 // capsule it fitted (`AlertCapsuleTests`, 2026-10-29).
                 .frame(maxWidth: .infinity, alignment: .leading)
-            case .batteryLow(let level, _), .batteryFull(let level):
-                // Under the open panel the battery alerts keep their words
-                // and their level in their colour (plan 2026-11-14 S2).
-                let tone = ambient.chargeTint == .red
-                    ? (increaseContrast ? Theme.lowBatteryRedContrast : Theme.lowBatteryRed)
-                    : (increaseContrast ? Theme.chargingGreenContrast : Theme.chargingGreen)
-                HStack(spacing: HUDStripLayout.spacing) {
-                    Text(BatteryAlertView.title(for: ambient))
-                        .foregroundStyle(Color.white.opacity(StripNoticeLayout.textOpacity))
-                    Spacer(minLength: 0)
-                    Text(localized("%d%%", level))
-                        .monospacedDigit()
-                        .foregroundStyle(tone)
-                        .fixedSize()
-                }
+            case .batteryLow, .batteryFull:
+                // Under the open panel the battery alerts keep their title,
+                // "18% Battery", which carries the level since it took the
+                // iPhone's wording (2026-12-10); the capsule's line wears
+                // their red or green.
+                Text(BatteryAlertView.title(for: ambient))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white.opacity(StripNoticeLayout.textOpacity))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             case .timerDone(let duration):
                 HStack(spacing: HUDStripLayout.spacing) {
                     GlyphImage(.timer, pointSize: StripNoticeLayout.textSize)

@@ -606,13 +606,12 @@
 "Spotify ended Isla’s access. Connect again." = "Spotify ended Isla’s access. Connect again.";
 
 /* Battery alerts and new island rows, 2026-11-14 */
-"Battery Low" = "Battery Low";
 "Battery Low, %d percent" = "Battery Low, %d percent";
-"Full Battery" = "Full Battery";
 "Full Battery. You can unplug the charger." = "Full Battery. You can unplug the charger.";
-"Connect a charger soon." = "Connect a charger soon.";
-"Connect a charger soon, or turn on Low Power Mode." = "Connect a charger soon, or turn on Low Power Mode.";
 "You can unplug the charger." = "You can unplug the charger.";
+"%d%% Battery" = "%d%% Battery";
+"Click to open Battery settings." = "Click to open Battery settings.";
+"Low Power Mode is on." = "Low Power Mode is on.";
 "Low Battery Warning" = "Low Battery Warning";
 "Fully Charged" = "Fully Charged";
 "Microphone and Camera" = "Microphone and Camera";

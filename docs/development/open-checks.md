@@ -411,6 +411,14 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   camera and no more black at the ends than Apple's island leaves. Beside an
   iPhone charging: the words, the green digits and the battery read the same
   size and colour; the bolt's black cut reads as a cut, not a halo.
+- **BA-PULSE** Battery Low on the owner's notch (`pmset -g batt` near 20 %,
+  or wait for it): "18% Battery" and the red pill, one ring every 2 s that
+  stays inside the pill, the bar flashing pink with it, no stutter for the
+  5 s hold. A click folds it and opens System Settings › Battery. Turn Low
+  Power Mode on there while a second alert shows (at 10 %): the pill turns
+  yellow in about half a second, the rings stop, the line reads "Low Power
+  Mode is on." Russian: the line wraps inside the box. Reduce Motion: no
+  ring. Full Battery: "100% Battery" and the green pill, no ring.
 - **IC-H2** On battery, Battery Low at 20 % and at 10 %; on power, Full Battery
   once at 100 % and not again until the charge has fallen below 95 %.
 

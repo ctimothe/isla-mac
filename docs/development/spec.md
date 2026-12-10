@@ -144,7 +144,7 @@ The island shows exactly one activity, the highest-ranked one standing
 | 1 | Locked (§12) | compact | while locked | shakes (`RefusalShake`) |
 | 2 | Files dragged to the notch (§9) | drop surface | while the drag is over it | — (the drop decides) |
 | 3 | Volume or brightness (§14) | alert | 1.5 s after the last press | folds it |
-| 4 | Battery Low; Timer Done | alert | 5 s; 10 s with the Glass sound | folds it |
+| 4 | Battery Low; Timer Done | alert | 5 s; 10 s with the Glass sound | folds it; Battery Low also opens Battery settings while Low Power Mode is off |
 | 5 | A confirmation: "Lyrics imported", "Copied", "Added to Shelf" | compact alert | 1.5 s | folds it |
 | 6 | Headphones connected | alert | 4 s | folds it |
 | 7 | Charging (MagSafe or USB-C) | compact alert | 3 s | folds it |
@@ -270,11 +270,28 @@ extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
 Each is one shape from `ExpandedAlertShape`, hung under the notch.
 
 - **Battery Low** fires on battery once as the charge falls through 20 % and
-  once through 10 %; plugging in resets both. The advice mentions Low Power
-  Mode only while it is off. The level pulses (`BatteryAlerts`).
+  once through 10 %; plugging in resets both (`BatteryAlerts`). It takes the
+  Medium shape, 336 × 120 at radii 24 / 36, and the iPhone's words and
+  indicator inside Isla's box: "18% Battery", 14 semibold at 0.86, then
+  "Click to open Battery settings." at 11 medium, 0.55, up to three lines;
+  at right the iOS 26 pill measured from 60 fps footage (`BatteryPill`): a
+  stadium 1.51 : 1 at 40 pt, #2D0F0F, the body #861F25 to #7B1D23, the bar
+  #FF4450. One ring every 2.0 s, starting 0.7 s after it arrives: born as
+  the bar's outline, a circle by 1.18 s, 1.36 bar-heights in radius, gone by
+  1.78 s, while the bar flashes to #FE979F (`BatteryPulse`). A click folds
+  it and opens System Settings › Battery. When Low Power Mode is on (as it
+  arrives, or while it shows: Isla reads the mode, which needs no
+  privilege) the pill turns yellow (#FDBD38, the battery black) in 0.5 s,
+  the rings stop, the line reads "Low Power Mode is on." and a click only
+  folds it. Isla never switches the mode itself. Under Reduce Motion there
+  is no pulse: the pill stands still, and the yellow comes at once.
 - **Full Battery** fires once when the charge reaches 100 % on power, and not
   again until it falls below 95 %. Optimized charging holding at 80 % is not
-  full.
+  full. The Small shape, 306 × 108 at 18 / 36: "100% Battery", "You can
+  unplug the charger.", and the same pill in system green (#09260F, body
+  #196D2E, the level full in #30D158), no ring. The iPhone has no such alert.
+- Both arrive and leave on the outline's own spring (`Theme.islandSpring`).
+  Under the open panel their capsule says the title alone.
 - **Timer Done** takes Full Battery's shape with the timer glyph and the set
   duration, "Timer", "Done".
 - **Headphones connected**: the device's own drawing (AirPods of each model,

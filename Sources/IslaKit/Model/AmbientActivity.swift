@@ -28,9 +28,10 @@ enum AmbientActivity: Equatable {
     )
     /// A Bluetooth audio output appeared.
     case headphones(name: String, symbol: String)
-    /// The battery crossed 20 or 10 percent on battery power (spec §19.5 a,
-    /// built 2026-11-14). `lowPowerMode` picks the line under the title:
-    /// there is no point suggesting Low Power Mode to a Mac already in it.
+    /// The battery crossed 20 or 10 percent on battery power (spec §5.6).
+    /// `lowPowerMode` is the mode as the alert arrived: yellow and "Low Power
+    /// Mode is on." rather than red and a click to Battery settings. The view
+    /// follows the mode from there (`BatteryAlertView`).
     case batteryLow(level: Int, lowPowerMode: Bool)
     /// A charge on power reached 100 percent (spec §19.5 b).
     case batteryFull(level: Int)
@@ -76,6 +77,20 @@ enum AmbientActivity: Equatable {
         case .batteryLow, .batteryFull: return true
         case .charging, .headphones, .timerDone: return false
         }
+    }
+
+    /// Battery settings, where Low Power Mode is switched on: what a click on
+    /// Battery Low opens as it folds the alert. No prompt and no privilege;
+    /// the anchor is from scans of System Settings through macOS 26.2.
+    static let batterySettingsURL = URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!
+
+    /// What a click on the alert opens besides folding it (spec §5.2): Battery
+    /// Low opens Battery settings while Low Power Mode is off, now or as the
+    /// alert arrived; with it on there is nothing left to do. Isla does not
+    /// switch the mode itself: that needs an administrator.
+    func clickOpens(lowPowerModeNow: Bool) -> URL? {
+        guard case .batteryLow(_, let atArrival) = self, !atArrival, !lowPowerModeNow else { return nil }
+        return Self.batterySettingsURL
     }
 
     /// A countdown's end (plan 2026-11-14 S3).

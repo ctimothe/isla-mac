@@ -259,8 +259,7 @@ extension NotchContentView {
             TimerDoneView(duration: duration, size: size, notchHeight: vm.geometry.notchSize.height)
         case .batteryLow, .batteryFull:
             BatteryAlertView(
-                activity: ambient, size: size, notchHeight: vm.geometry.notchSize.height,
-                reduceMotion: reduceMotion, increaseContrast: appearance.increaseContrast
+                activity: ambient, size: size, notchHeight: vm.geometry.notchSize.height, reduceMotion: reduceMotion
             )
         }
     }
