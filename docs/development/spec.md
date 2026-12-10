@@ -313,12 +313,27 @@ the alerts' lines are 0.55.
   the bar and the equalizer where the number is (`NewTrackAlertLayout`). It
   arrives and folds exactly as the pop-up does and keys on the presented song,
   once per song. Open on Hover does not open the panel over it.
-- **Isla update ready** (§15, the Large shape): the version, the release's first sentence,
-  "Isla restarts when it is done.", **Later** and **Install** (the default).
-  After Install it shows the installer's progress until Isla restarts; a
-  failure shows the reason with Later and Try Again (or Settings, or Quit
-  Isla). VoiceOver reads it as one container named "Isla %@ is ready". A
-  click beside its buttons does nothing.
+- **Isla update ready** (§15, the Large shape): the version, the release's
+  first sentence, "Isla restarts when it is done.", **Later** (grey at 0.22)
+  and **Install** (the default: solid system blue, white type). After Install
+  the alert stays and does not change size: the buttons are replaced in place
+  by a 6 pt progress bar, the title by the step ("Downloading Isla %@…",
+  "Verifying…", "Installing…", "Restarting Isla…") and the line under it by
+  the download's bytes ("3.1 MB of 6.2 MB", as Settings › About says them) or,
+  for the later steps, "Isla restarts when it is done." It reads the same
+  installer state as Settings › About (`UpdateInstaller.phase`), so the two
+  agree. It is not timed once Install is pressed: only the unanswered offer
+  folds after its hold, and a hold already running when the install starts
+  (from Settings, say) folds nothing. It leaves for the reasons any alert does
+  (the open panel, the lock, a higher alert) and returns when they pass, since
+  the install it follows is owed its alert. A failure shows the reason with
+  Later and Try Again (or Settings, or Quit Isla). The words stand on fixed
+  baselines while each fits one line; when they do not (Russian) the block
+  flows, centred on the glyph in the 70 pt above the buttons: the title up to
+  two lines, the line under it up to two, and the release's summary gives way
+  before what Install does is cut (`UpdateAlertTextFlow`). VoiceOver reads it
+  as one container named "Isla %@ is ready", with the bar named by the step.
+  A click beside its buttons does nothing.
 
 ## 6. The open panel: surfaces and pages
 

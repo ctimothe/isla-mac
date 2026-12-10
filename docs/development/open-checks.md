@@ -21,6 +21,12 @@ the update feed, and measurements on a quiet Mac last.
   card, the volume pop-up, the right-click and Output menus. No glyph is
   missing, cut off or a different size from its neighbours; the menus tint
   theirs.
+- **IC2-H4** The three-step scale on the notch: Headphones, Full Battery and
+  Timer Done at 306 x 108, the timer and microphone controls and Battery Low
+  at 336 x 120, Update ready at 336 x 158; each hangs from the notch with the
+  same shoulders and bottom curve, "Connected", "Done" and the player's times
+  read clearly at 0.55, and the name in Headphones truncates 40 pt before the
+  right edge.
 - **IC2-H2** AirPods (and any Beats or HomePod at hand) as the output: the
   Output menu, the headphones alert, the volume pop-up and the lock card draw
   that model's own shape, the same size as the Hugeicons glyphs beside it.
@@ -511,6 +517,14 @@ grace and a second user account for DU-H6.
 - **DU-H2** Accessibility (the pop-up), Spotify and the Settings choices survive
   an update.
 - **DU-H3** Later folds the alert and the gear keeps its badge.
+- **DU-H3b** Press Install on the alert in a real update: the buttons give way
+  in place to a 6 pt bar, the title to "Downloading Isla %@…" and the line to
+  "x MB of y MB", then "Installing…" with the bar full, and Isla restarts; the
+  alert never folds or changes size meanwhile, and Settings › About shows the
+  same download. Cancel the download in About: the alert returns to Later and
+  Install. Run it once in Russian, where the title and line may wrap to two
+  lines each, and with Try Again in Install's place after a network failure
+  (the Russian "Повторить попытку" shrinks to fit its button).
 - **DU-H4** Open the panel while the alert shows: it goes with the open and
   returns when the panel closes; a volume key over it replaces it with the
   pop-up, and it returns after.

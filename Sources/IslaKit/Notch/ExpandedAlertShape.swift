@@ -233,8 +233,10 @@ enum UpdateAlertLayout {
     static let installWidth: CGFloat = 128
     static let buttonsRight: CGFloat = 336 - 173 - 128
     static let buttonTitleSize: CGFloat = 14
-    /// Later's capsule, grey 0.22; Install's, blue 0.22.
+    /// Later's capsule, grey 0.22; Install's is solid blue with white type, so
+    /// the default action stands apart (it was blue 0.22, as Later's).
     static let buttonFillOpacity: Double = 0.22
+    static let defaultFillOpacity: Double = 1
 
     static func laterFrame(notchHeight: CGFloat) -> CGRect {
         CGRect(x: shape.x(35), y: shape.y(113, notchHeight: notchHeight), width: laterWidth, height: buttonHeight)
@@ -247,18 +249,44 @@ enum UpdateAlertLayout {
         )
     }
 
-    /// While the install runs the buttons give way to its progress: a 4 pt
-    /// bar across the span the two buttons took, on the line through their
-    /// middle (plan 2026-10-19; the spec is silent after Install).
-    static let progressHeight: CGFloat = 4
+    /// While the install runs the buttons give way to its progress in place
+    /// (canvas boards AlertUpdateDownloading and AlertUpdateInstalling): a 6 pt
+    /// bar from Later's left edge to Install's right edge, at y 127, 3 pt
+    /// above the line through the buttons' middle (130.5) as the boards draw
+    /// it. The outline does not change size, so nothing jumps under the
+    /// pointer.
+    static let progressHeight: CGFloat = 6
+    static let progressTop: CGFloat = 127
     static let progressTrackOpacity: Double = 0.18
 
     static func progressFrame(islandWidth: CGFloat, notchHeight: CGFloat) -> CGRect {
         let later = laterFrame(notchHeight: notchHeight)
         let install = installFrame(islandWidth: islandWidth, notchHeight: notchHeight)
         return CGRect(
-            x: later.minX, y: later.midY - progressHeight / 2,
+            x: later.minX, y: shape.y(progressTop, notchHeight: notchHeight),
             width: install.maxX - later.minX, height: progressHeight
+        )
+    }
+
+    /// The text block when it must flow (canvas board AlertUpdateRu): in
+    /// Russian the title and the line under it do not fit one line each
+    /// beside the glyph, and a longer version number wraps the English title
+    /// too. The block is 70 pt tall from y 40, centred on the glyph; the title
+    /// may take two lines at 17 pt leading, the line under it two at 13 pt,
+    /// 4 pt apart — two and two take 64. Otherwise the words keep the fixed
+    /// baselines above.
+    static let flowTop: CGFloat = 40
+    static let flowHeight: CGFloat = 70
+    static let flowTitleLeading: CGFloat = 17
+    static let flowDetailLeading: CGFloat = 13
+    static let flowGap: CGFloat = 4
+    static let flowTitleLines = 2
+    static let flowDetailLines = 2
+
+    static func flowFrame(islandWidth: CGFloat, notchHeight: CGFloat) -> CGRect {
+        CGRect(
+            x: textLeading, y: shape.y(flowTop, notchHeight: notchHeight),
+            width: textWidth(islandWidth: islandWidth), height: flowHeight
         )
     }
 }
