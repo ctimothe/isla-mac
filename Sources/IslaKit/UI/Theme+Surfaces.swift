@@ -159,7 +159,7 @@ extension Theme {
     /// The lock card's Solid panel (spec §7.2): `#1C1C1E`, the same grey the
     /// island takes under the pointer. Also what stands in for the cover's light
     /// when a song has no cover (`LockCardMaterial.Layer.neutralFill`) — Automatic
-    /// and Tinted keep their opacity floor with or without a picture.
+    /// keeps its opacity floor with or without a picture.
     static let lockCardSolid = islandHover
 
     /// The same black at the alpha the decision gave it: 0.30 over a dark

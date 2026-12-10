@@ -327,7 +327,7 @@ Panel Width at 480, 560 and 620 in turn; VoiceOver and Reduce Motion ready.
   Yellow accents look right.
 - **B10-H1** Russian at 480, Clipboard with Paste from Other Apps on Don't
   Allow: the whole sentence shows beside «Открыть настройки» and the button
-  opens Paste from Other Apps. Settings › Блокировка: the four card styles sit
+  opens Paste from Other Apps. Settings › Блокировка: the three card styles sit
   inside the form with «Автоматически» whole; at 560 and 620 they look as
   before.
 - **TRUNCATION** (the look) Every surface in Russian at 480 and 620: no text
@@ -378,8 +378,14 @@ with lyrics; AirPods.
   the artist line and times read; over Aerial it stays at 0.30.
 - **R2-H8** Picking a device on the Output pane stays on the pane; with Rest as
   Banner off the card shows directly.
-- **LC-01** A white or pastel cover, in Tinted and in Transparent: the artist
+- **LC-01** A white or pastel cover, in Automatic and in Transparent: the artist
   line, the times and the lyric status read; a dark cover looks as before.
+- **LC-02** A Mac that had Tinted chosen before this change (`defaults write
+  com.ctimothe.isla lockCardStyle glass`, then Settings › Lock Screen): the
+  Automatic preview is the ringed one, and the card on the lock screen is the
+  cover's light, not the black Transparent card. On a Standard card with synced
+  lyrics, the next line shows under the sung one and turns with it; with
+  Translate Lyrics on, the translation takes its place.
 - **CT-02** Over a pale cover, the card's lyric context lines keep their depth;
   in a dark room, the lyric stage's do too.
 - **CARD-GLASS** On a locked macOS 26 Mac with a coverless song, say whether the

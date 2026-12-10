@@ -247,7 +247,7 @@ final class VisualLabLockCardTests: VisualLabCase {
             await self.card(session, variant: variant, track: LabFixtures.longTitle)
         }
         try await shoot.shoot("no-artwork", variants: [.base], size: canvas, settle: 0.25,
-                              notes: "No cover: the Tinted card samples the desktop through NSVisualEffectView, which neither renderer can draw — it comes out flat. Only the hosting render is taken (ImageRenderer would draw a placeholder plate).") { variant in
+                              notes: "No cover: an Automatic card with no cover samples the desktop through NSVisualEffectView, which neither renderer can draw — it comes out flat. Only the hosting render is taken (ImageRenderer would draw a placeholder plate).") { variant in
             await self.card(session, variant: variant, track: .init(cover: nil))
         }
 

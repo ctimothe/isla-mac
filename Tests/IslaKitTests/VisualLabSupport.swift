@@ -375,7 +375,7 @@ final class LabSession {
             NotchViewModel.opensOnHoverKey: false,
             NotchViewModel.newTracksKey: true,
             NotchViewModel.showOnLockScreenKey: true,
-            NotchViewModel.lockCardStyleKey: NotchViewModel.LockCardStyle.glass.rawValue,
+            NotchViewModel.lockCardStyleKey: NotchViewModel.LockCardStyle.automatic.rawValue,
             NotchViewModel.lockCardSizeKey: NotchViewModel.LockCardSize.standard.rawValue,
             NotchViewModel.chargingKey: true,
             NotchViewModel.headphonesKey: true,

@@ -13,7 +13,7 @@ final class LockCardCoverLightTests: XCTestCase {
     func testTheGlassCardRendersLitByItsCover() async throws {
         let defaults = UserDefaults.standard
         let hadStyle = defaults.object(forKey: NotchViewModel.lockCardStyleKey)
-        defaults.set(NotchViewModel.LockCardStyle.glass.rawValue, forKey: NotchViewModel.lockCardStyleKey)
+        defaults.set(NotchViewModel.LockCardStyle.automatic.rawValue, forKey: NotchViewModel.lockCardStyleKey)
         defer {
             if let hadStyle { defaults.set(hadStyle, forKey: NotchViewModel.lockCardStyleKey) }
             else { defaults.removeObject(forKey: NotchViewModel.lockCardStyleKey) }

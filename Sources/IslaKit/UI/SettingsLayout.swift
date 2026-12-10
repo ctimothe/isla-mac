@@ -135,15 +135,18 @@ enum SettingsLayout {
 
     /// Four previews across the form, 80 × 52 wherever the form is 352 or
     /// wider. Narrower, they shrink with it — 69 × 44 in the 310 pt form of a
-    /// panel under 540 — so the four options always fit with 6 pt between the
-    /// previews at the least, rather than the row running past the edge.
+    /// panel under 540 — so the options always fit with 6 pt between the
+    /// previews at the least, rather than the row running past the edge. There
+    /// are three since Tinted went (2026-12-10), and three 80 pt previews fit
+    /// the narrowest form at full size; the rule stays so a fourth cannot run
+    /// past the edge unseen.
     ///
     /// An option is its preview and the label under it, and the label is
     /// framed `previewLabelOverhang` wider than the preview on either side, so
     /// a word longer than the preview has room. The sizes used to leave room
     /// for the previews alone: at 310 the four options were 332 pt in a 310 pt
     /// form, and the row was cut 15 pt either side (Batch 10, 2026-10-29). So
-    /// an option takes a quarter of the row at the most
+    /// an option takes its share of the row at the most
     /// (`previewOptionWidth`), and the preview leaves the minimum gap inside it.
     static let previewNominalSize = CGSize(width: 80, height: 52)
     static let previewRadius: CGFloat = 7
@@ -155,23 +158,25 @@ enum SettingsLayout {
     /// view clips at its own edge.
     static let previewRowInset: CGFloat = 4
 
-    static func previewSize(formWidth width: CGFloat, count: Int = 4) -> CGSize {
-        let side = min(previewNominalSize.width, (previewSlot(formWidth: width, count: count) - previewMinimumGap).rounded(.down))
+    /// How many options the row holds: one per Card Style.
+    static let previewCount = NotchViewModel.LockCardStyle.allCases.count
+
+    static func previewSize(formWidth width: CGFloat) -> CGSize {
+        let side = min(previewNominalSize.width, (previewSlot(formWidth: width) - previewMinimumGap).rounded(.down))
         return CGSize(
             width: side,
             height: (side * previewNominalSize.height / previewNominalSize.width).rounded(.down)
         )
     }
 
-    /// One option's width: its preview and the label's overhang, or a quarter
+    /// One option's width: its preview and the label's overhang, or its share
     /// of the row where that is less.
-    static func previewOptionWidth(formWidth width: CGFloat, count: Int = 4) -> CGFloat {
-        min(previewSize(formWidth: width, count: count).width + previewLabelOverhang * 2,
-            previewSlot(formWidth: width, count: count))
+    static func previewOptionWidth(formWidth width: CGFloat) -> CGFloat {
+        min(previewSize(formWidth: width).width + previewLabelOverhang * 2, previewSlot(formWidth: width))
     }
 
-    private static func previewSlot(formWidth width: CGFloat, count: Int) -> CGFloat {
-        (width - previewRowInset * 2) / CGFloat(count)
+    private static func previewSlot(formWidth width: CGFloat) -> CGFloat {
+        (width - previewRowInset * 2) / CGFloat(previewCount)
     }
 
     // MARK: Content coordinates

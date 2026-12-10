@@ -134,7 +134,7 @@ struct LockScreenCard: View {
     /// (`LockCardMaterial.effectiveStyle`), and otherwise the stored choice.
     private var style: NotchViewModel.LockCardStyle {
         LockCardMaterial.effectiveStyle(
-            stored: NotchViewModel.LockCardStyle(rawValue: styleRaw) ?? .clear,
+            stored: NotchViewModel.lockCardStyle(rawValue: styleRaw),
             reduceTransparency: appearance.reduceTransparency
         )
     }
@@ -188,7 +188,7 @@ struct LockScreenCard: View {
     /// shield is protected content, no window above it is given a backdrop to
     /// blur, so the glass is a recipe and not a sample, as the system's own
     /// lock-screen widgets are. The code disagreed (F-012). A coverless
-    /// Transparent or Tinted card asked for a backdrop and nothing more, so on
+    /// Transparent or Automatic card asked for a backdrop and nothing more, so on
     /// macOS 26 it took `glassEffect` with nothing to sample and the cover
     /// light gone, while a card with a cover drew the recipe.
     ///
@@ -499,7 +499,7 @@ struct LockScreenCard: View {
     ///
     /// Its opacity is the material (`LockCardMaterial.decision`): Automatic draws
     /// it at the alpha the wallpaper behind the card asks for
-    /// (`LockCardMaterial.automaticAlpha`, never under 0.84), Tinted at 0.88; the
+    /// (`LockCardMaterial.automaticAlpha`, never under 0.84); the
     /// spec's Transparent is not the cover's light at all but black at 0.30. It is
     /// drawn at the size of the shape — the banner's or the card's — so it grows
     /// with it.
@@ -538,7 +538,7 @@ struct LockScreenCard: View {
                 )
             }
             .frame(width: size.width, height: size.height)
-            // Automatic and Tinted let a little of the wallpaper through the
+            // Automatic lets a little of the wallpaper through the
             // cover's light (no window above the shield is given a backdrop to
             // blur, so this is as much glass as the card can be), never under
             // the 0.84 floor of Automatic.
@@ -827,12 +827,12 @@ struct LockScreenCard: View {
         duration.isFinite && duration > 0
     }
 
-    /// The line being sung, set where the board puts it (20, 104), with its
-    /// translation under it at (20, 125) when Translate Lyrics is on and the
-    /// batch has landed. Nothing at all when there are no synced lyrics: the
-    /// banner-sized gap is the card's honest answer, and the Lyrics pane is
-    /// where the reason is told. Not on the compact card, which is the standard
-    /// card without its lyric.
+    /// The line being sung, set where the board puts it (20, 104), with the
+    /// line after it under it (`nextLine`) or, when Translate Lyrics is on and
+    /// the batch has landed, its translation. Nothing at all when there are no
+    /// synced lyrics: the banner-sized gap is the card's honest answer, and the
+    /// Lyrics pane is where the reason is told. Not on the compact card, which
+    /// is the standard card without its lyric.
     @ViewBuilder
     private var sungLine: some View {
         if let origin = LockCardLayout.lyric(cardSize),
@@ -845,7 +845,10 @@ struct LockScreenCard: View {
             let lit = LyricSweep.litSlotIndex(resolution.moment, in: slots)
             if case .line(let index) = slots[centre] {
                 let rows = translation.displayRows(for: lines)
-                VStack(alignment: .leading, spacing: LyricRow.translationGap) {
+                let next = Self.nextLine(
+                    below: index, upcoming: resolution.moment.upcoming, hasTranslation: rows[index] != nil
+                )
+                VStack(alignment: .leading, spacing: next == nil ? LyricRow.translationGap : Self.lyricRowSpacing) {
                     lyricRow(
                         lines: lines, index: index, resolution: resolution,
                         distance: LyricSweep.distance(ofSlot: centre, lit: lit), lineLimit: 1,
@@ -853,12 +856,38 @@ struct LockScreenCard: View {
                     )
                     if let text = rows[index] {
                         translationText(text, sung: true)
+                    } else if let next {
+                        // The line the voice reaches next, one row down at the
+                        // Lyrics pane's own pitch and drawn as that pane draws a
+                        // neighbour (distance 1: the card's quieter step).
+                        lyricRow(
+                            lines: lines, index: next, resolution: resolution,
+                            distance: 1, lineLimit: 1,
+                            displaysText: Self.bilingualPrimary(lines[next])
+                        )
                     }
                 }
                 .frame(width: LockCardLayout.progress(cardSize).width, alignment: .leading)
                 .offset(x: origin.x, y: origin.y)
             }
         }
+    }
+
+    /// The line shown under the sung one on the standard card (design target,
+    /// 2026-12-10: "the sung line and the next one"), or nil for none.
+    ///
+    /// It is `LyricMoment.upcoming`, the timeline's own answer to "which line
+    /// does the voice reach next" — the card does not search the lines for it
+    /// (`LyricSweep` is the one timeline; AGENTS.md). Three cases have none:
+    /// the last line of the song, where `upcoming` is nil; the intro, where
+    /// `upcoming` is the opening line already standing in the sung slot, so
+    /// showing it again would print one line twice; and a sung line that has
+    /// its translation, which takes the row — the card has 54 pt between the
+    /// sung line and the seek bar, room for two rows of words and not for
+    /// three, and a translation is something the person switched on.
+    static func nextLine(below index: Int, upcoming: Int?, hasTranslation: Bool) -> Int? {
+        guard !hasTranslation, let upcoming, upcoming != index else { return nil }
+        return upcoming
     }
 
     /// A translation under a lyric line: the sung line's a step larger and

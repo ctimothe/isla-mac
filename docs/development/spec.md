@@ -744,15 +744,30 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   ring; a click grows it into the card in place (`Theme.lockCardMorph`), and
   the chevron shrinks it back.
 - **The card**: cover, title, artist, the favourite where available, the sung
-  line, a progress bar, the transport, and a foot with Lyrics, the output
-  volume and Output. Lyrics opens a lyrics pane, Output a Sound pane listing
+  line and, under it, the next one (Standard only; below), a progress bar, the
+  transport, and a foot with Lyrics, the output volume and Output. Lyrics opens a lyrics pane, Output a Sound pane listing
   devices (picking one fires the haptic and stays on the pane). **Card Size**:
   Compact (default) or Standard.
+- **The next line.** The Standard card's player pane draws the line after the
+  sung one under it, one row down at the Lyrics pane's 26 pt pitch and dimmed
+  as that pane dims a neighbour. It is `LyricMoment.upcoming`, the one lyric
+  timeline's own answer (`LyricSweep`; the card searches nothing). There is
+  none after the song's last line, none through the intro (where the opening
+  line already stands in the sung row), and none while the sung line has its
+  translation, which takes the row: there are 54 pt between the sung line and
+  the seek bar, room for two rows of words. The Compact card draws no lyric on
+  its player pane, so no next line either.
 - **Material.** Nothing above the shield can sample the wallpaper, so the card
   always draws its own recipe. **Card Style**: Transparent (default; black with
   the least alpha at which the dimmest type clears 4.5:1 over the wallpaper's
   luminance behind the card, from 0.30 up), Automatic (the cover's light at
-  an alpha chosen from the wallpaper), Tinted (the cover's light) and Solid.
+  an alpha chosen from the wallpaper) and Solid, three styles stored as
+  `automatic`, `clear` and `solid` under `lockCardStyle`. Tinted, a fourth (the
+  cover's light at a fixed 0.88, stored as `glass`), was removed on 2026-12-10;
+  a stored `glass` is read as Automatic (`NotchViewModel.lockCardStyle(rawValue:)`,
+  the one place the card and Settings both read the word through). The
+  Transparent style is still called that in both languages though the design
+  board names it Clear: "Clear" is already the Russian table's verb «Очистить».
   Reduce Transparency draws Solid; Increase Contrast draws Transparent as
   Solid. `WallpaperTone` measures the wallpaper for this alone.
 - The volume and media keys while locked are taken only while the island is

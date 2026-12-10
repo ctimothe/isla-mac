@@ -156,7 +156,7 @@ final class SettingsAccessibilityTests: XCTestCase {
         XCTAssertNotNil(groups.first { $0.label == "Card Size" }, root.dump)
         XCTAssertEqual(
             style?.all(role: "AXRadioButton").map(Self.name),
-            ["Automatic", "Transparent", "Tinted", "Solid"].map { localized($0) }, root.dump
+            ["Automatic", "Transparent", "Solid"].map { localized($0) }, root.dump
         )
     }
 
@@ -168,7 +168,7 @@ final class SettingsAccessibilityTests: XCTestCase {
     func testCardStyleIsARadioGroup() async {
         var picked: [NotchViewModel.LockCardStyle] = []
         let root = await AXProbe.tree(
-            of: ChoiceHarness(initial: .glass) { picked.append($0) },
+            of: ChoiceHarness(initial: .automatic) { picked.append($0) },
             size: CGSize(width: 440, height: 26)
         )
         let groups = root.all(role: "AXRadioGroup")
@@ -183,7 +183,7 @@ final class SettingsAccessibilityTests: XCTestCase {
                        NotchViewModel.LockCardStyle.allCases.map(\.title), root.dump)
         XCTAssertEqual(buttons.filter { $0.value == "1" }.count, 1, root.dump)
         XCTAssertEqual(buttons.first { $0.value == "1" }.map(Self.name),
-                       NotchViewModel.LockCardStyle.glass.title, root.dump)
+                       NotchViewModel.LockCardStyle.automatic.title, root.dump)
         XCTAssertTrue(root.all(role: "AXImage").isEmpty, root.dump)
 
         guard let solid = buttons.first(where: { Self.name($0) == NotchViewModel.LockCardStyle.solid.title }) else {

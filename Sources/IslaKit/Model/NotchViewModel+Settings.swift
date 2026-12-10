@@ -359,31 +359,37 @@ extension NotchViewModel {
     /// amended). Its black wash is only a floor — the contrast solver raises
     /// it until the dimmest type clears 4.5:1 — so the lyric stays legible on
     /// a bright wallpaper. **Automatic** (redesign 2026-10-15) was the default
-    /// before that: the cover's light, today's Tinted recipe, at an
-    /// opacity chosen from how bright the wallpaper behind the card is
-    /// (`LockCardMaterial.automaticAlpha`) and never under 0.84 (owner
-    /// decision 5), because a lighter tint let Aerial's bright lines run
-    /// straight through the sung lyric. The other three are what they were:
-    /// the most see-through, a tinted pane, and the opaque panel Reduce
-    /// Transparency draws — the three steps macOS itself offers for its own
-    /// glass. Stored values are kept: "glass" is Tinted, the card's look since
-    /// the cover lit it, and a person who chose one keeps it.
+    /// before that: the cover's light at an opacity chosen from how bright the
+    /// wallpaper behind the card is (`LockCardMaterial.automaticAlpha`) and
+    /// never under 0.84 (owner decision 5), because a lighter tint let Aerial's
+    /// bright lines run straight through the sung lyric. The third is the
+    /// opaque panel Reduce Transparency draws.
+    ///
+    /// **Three styles, not four** (design target, 2026-12-10): a fourth,
+    /// Tinted (stored as "glass"), was the same cover light at a fixed 0.88,
+    /// four hundredths of alpha away from what Automatic draws on an ordinary
+    /// wallpaper, so it was a choice nobody could see. It folded into
+    /// Automatic; `lockCardStyle(rawValue:)` is where a stored "glass" lands.
     enum LockCardStyle: String, CaseIterable, Identifiable {
         case automatic
         case clear
-        case glass
         case solid
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .automatic: return localized("Automatic")
+            // Still "Transparent" on screen though the board names it Clear:
+            // "Clear" is already the Russian table's verb «Очистить», and one
+            // key cannot be both.
             case .clear: return localized("Transparent")
-            case .glass: return localized("Tinted")
             case .solid: return localized("Solid")
             }
         }
     }
+
+    /// What Tinted was stored as, until it was removed (2026-12-10).
+    private static let retiredTintedStyle = "glass"
 
     /// How much room the lock card takes: the full player, or a shorter one
     /// with three lines of words rather than five.
@@ -418,7 +424,22 @@ extension NotchViewModel {
     /// again on 2026-10-31 (spec §7.2, §14), so a person who picked a style
     /// keeps it.
     static func lockCardStyle(in defaults: UserDefaults) -> LockCardStyle {
-        LockCardStyle(rawValue: defaults.string(forKey: lockCardStyleKey) ?? "") ?? .clear
+        lockCardStyle(rawValue: defaults.string(forKey: lockCardStyleKey) ?? "")
+    }
+
+    /// A stored word as a style: the one place the card and Settings both read
+    /// it through, so neither can disagree about a value this build retired.
+    ///
+    /// A stored **"glass" (Tinted) is Automatic**, not the default: Tinted was
+    /// the cover's light at a fixed 0.88 and Automatic is the same light at
+    /// 0.84 to 0.92 by the wallpaper, so Automatic is what a person who chose
+    /// Tinted was already looking at, give or take a few hundredths. Falling
+    /// through to Transparent would have swapped a coloured card for a black
+    /// one on the first lock after the update. The stored word is left alone;
+    /// the next choice made in Settings overwrites it.
+    static func lockCardStyle(rawValue: String) -> LockCardStyle {
+        if rawValue == retiredTintedStyle { return .automatic }
+        return LockCardStyle(rawValue: rawValue) ?? .clear
     }
 
     static var lockCardStyle: LockCardStyle { lockCardStyle(in: .standard) }

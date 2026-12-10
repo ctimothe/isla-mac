@@ -91,28 +91,27 @@ final class SettingsLayoutTests: XCTestCase {
         XCTAssertEqual(ToolbarPushButtonStyle.height, 22, "a push button fits the 28 pt row with 3 pt either side")
     }
 
-    /// Four previews across the form, 80 × 52 at 390, shrinking with it so the
-    /// four options never run past the edge. At the narrow 310 they are
-    /// 69 × 44: a quarter of the row (310 less 8) is 75.5, less the 6 pt gap.
-    /// An option is its preview and its label, which overhangs the preview 6 pt
-    /// either side where there is room; the four options fit the row, and the
-    /// previews keep 6 pt between them (Batch 10: the options were 332 pt in
-    /// the 310 pt form). `SettingsFormTests` holds the drawn picker.
+    /// Three previews across the form, 80 × 52 (the board's) at every width:
+    /// a third of the narrow 310 form's row (310 less 8) is 100.7, so they no
+    /// longer have to shrink as four did (69 × 44 at 310). An option is its
+    /// preview and its label, which overhangs the preview 6 pt either side; the
+    /// options fit the row, and the previews keep 6 pt between them (Batch 10:
+    /// the options were 332 pt in the 310 pt form). `SettingsFormTests` holds
+    /// the drawn picker.
     func testTheStylePreviewsFitTheFormAtEveryWidth() {
         XCTAssertEqual(SettingsLayout.previewSize(formWidth: 390), CGSize(width: 80, height: 52))
         XCTAssertEqual(SettingsLayout.previewSize(formWidth: 450), CGSize(width: 80, height: 52))
         XCTAssertEqual(SettingsLayout.previewOptionWidth(formWidth: 390), 92, "the label overhangs 6 pt either side")
-        let narrow = SettingsLayout.previewSize(formWidth: 310)
-        XCTAssertEqual(narrow.width, 69)
-        XCTAssertEqual(narrow.height, 44)
-        XCTAssertEqual(SettingsLayout.previewOptionWidth(formWidth: 310), 75.5, "a quarter of the row")
+        XCTAssertEqual(SettingsLayout.previewCount, 3, "Automatic, Transparent, Solid")
+        XCTAssertEqual(SettingsLayout.previewSize(formWidth: 310), CGSize(width: 80, height: 52), "no shrinking at 310")
+        XCTAssertEqual(SettingsLayout.previewOptionWidth(formWidth: 310), 92)
         for form: CGFloat in [310, 370, 390, 450] {
             let size = SettingsLayout.previewSize(formWidth: form)
             let option = SettingsLayout.previewOptionWidth(formWidth: form)
             let row = form - SettingsLayout.previewRowInset * 2
-            XCTAssertLessThanOrEqual(option * 4, row + 0.001, "four options fit \(form)")
+            XCTAssertLessThanOrEqual(option * 3, row + 0.001, "three options fit \(form)")
             XCTAssertGreaterThanOrEqual(option, size.width, "a label is never narrower than its preview at \(form)")
-            let previewGap = (row - option * 4) / 3 + (option - size.width)
+            let previewGap = (row - option * 3) / 2 + (option - size.width)
             XCTAssertGreaterThanOrEqual(previewGap, SettingsLayout.previewMinimumGap, "the previews keep their gap at \(form)")
             XCTAssertEqual(size.width / size.height, 80.0 / 52.0, accuracy: 0.05, "the card's own proportions")
         }

@@ -76,8 +76,8 @@ final class LockCardMaterialTests: XCTestCase {
     }
 
     /// Transparent is the default only when nothing is stored (owner,
-    /// 2026-10-31); a person who chose Automatic, Tinted or Solid keeps their
-    /// choice, and Tinted's stored word is still "glass" (spec §7.2, §14).
+    /// 2026-10-31); a person who chose Automatic or Solid keeps their choice
+    /// (spec §7.2, §14).
     func testTransparentIsTheDefaultOnlyWhenNothingIsStored() {
         let defaults = suite()
         XCTAssertEqual(NotchViewModel.lockCardStyle(in: defaults), .clear)
@@ -85,7 +85,7 @@ final class LockCardMaterialTests: XCTestCase {
         XCTAssertEqual(NotchViewModel.LockCardStyle.automatic.rawValue, "automatic")
         XCTAssertEqual(NotchViewModel.lockCardStyleKey, "lockCardStyle")
 
-        for stored in [NotchViewModel.LockCardStyle.automatic, .glass, .solid] {
+        for stored in NotchViewModel.LockCardStyle.allCases {
             defaults.set(stored.rawValue, forKey: NotchViewModel.lockCardStyleKey)
             XCTAssertEqual(NotchViewModel.lockCardStyle(in: defaults), stored, "a stored \(stored.rawValue) is kept")
         }
@@ -98,14 +98,38 @@ final class LockCardMaterialTests: XCTestCase {
         XCTAssertEqual(NotchViewModel.lockCardStyle(in: defaults), .clear)
     }
 
+    /// **Tinted folded into Automatic** (design target, 2026-12-10). A Mac whose
+    /// owner chose Tinted has "glass" stored, and the first lock after the
+    /// update must show them Automatic (the same cover light, 0.84 to 0.92
+    /// against Tinted's fixed 0.88), not the default Transparent, which is a
+    /// black card where they had a coloured one. Both readers of the stored word
+    /// go through the same function, so the card on the lock screen and the
+    /// Settings picker agree about it.
+    func testAStoredTintedIsAutomatic() {
+        let defaults = suite()
+        defaults.set("glass", forKey: NotchViewModel.lockCardStyleKey)
+        XCTAssertEqual(NotchViewModel.lockCardStyle(in: defaults), .automatic, "what Settings selects")
+        XCTAssertEqual(NotchViewModel.lockCardStyle(rawValue: "glass"), .automatic, "what the card draws")
+        // The stored word is read, not rewritten: only a new choice replaces it.
+        XCTAssertEqual(defaults.string(forKey: NotchViewModel.lockCardStyleKey), "glass")
+        // And it draws as Automatic does, at the wallpaper's alpha.
+        let drawn = LockCardMaterial.decision(
+            style: NotchViewModel.lockCardStyle(rawValue: "glass"), hasArtwork: true, luminance: 0.03,
+            reduceTransparency: false
+        )
+        XCTAssertEqual(drawn.layer, .coverLight)
+        XCTAssertEqual(drawn.alpha, LockCardMaterial.automaticAlpha(luminance: 0.03))
+        // Tinted is gone as a choice: three styles, in the board's order.
+        XCTAssertEqual(NotchViewModel.LockCardStyle.allCases.map(\.rawValue), ["automatic", "clear", "solid"])
+    }
+
     /// Automatic is the first choice in Settings, and every style has a title in
     /// the tables.
     func testAutomaticLeadsTheChoicesAndEveryStyleIsTitled() {
         XCTAssertEqual(NotchViewModel.LockCardStyle.allCases.first, .automatic)
-        XCTAssertEqual(NotchViewModel.LockCardStyle.allCases, [.automatic, .clear, .glass, .solid])
+        XCTAssertEqual(NotchViewModel.LockCardStyle.allCases, [.automatic, .clear, .solid])
         XCTAssertEqual(NotchViewModel.LockCardStyle.automatic.title, localized("Automatic"))
         XCTAssertEqual(NotchViewModel.LockCardStyle.clear.title, localized("Transparent"))
-        XCTAssertEqual(NotchViewModel.LockCardStyle.glass.title, localized("Tinted"))
         XCTAssertEqual(NotchViewModel.LockCardStyle.solid.title, localized("Solid"))
     }
 
@@ -141,10 +165,9 @@ final class LockCardMaterialTests: XCTestCase {
     private typealias Decision = LockCardMaterial.Decision
 
     /// **Spec §7.2, row by row.** Automatic: the cover's light at the wallpaper's
-    /// alpha. Transparent: black at 0.30, hairline. Tinted: the cover's light at
-    /// 0.88. Solid: `#1C1C1E`, hairline. The old code kept Tinted at 1.0 and drew
-    /// Transparent as the cover's light at 0.62, and its test asserted the code's
-    /// own numbers (review 2026-10-15).
+    /// alpha. Transparent: black at 0.30, hairline. Solid: `#1C1C1E`, hairline.
+    /// The old code drew Transparent as the cover's light at 0.62, and its test
+    /// asserted the code's own numbers (review 2026-10-15).
     func testEachStyleIsWhatSection72Says() {
         func decide(_ style: NotchViewModel.LockCardStyle, artwork: Bool = true, l: Double? = nil) -> Decision {
             LockCardMaterial.decision(style: style, hasArtwork: artwork, luminance: l, reduceTransparency: false)
@@ -158,9 +181,6 @@ final class LockCardMaterialTests: XCTestCase {
         // where the type would not clear AA (testTransparentIs...).
         XCTAssertEqual(decide(.clear, l: 0.03), Decision(layer: .blackWash, alpha: 0.30))
         XCTAssertEqual(LockCardMaterial.transparentAlpha, 0.30)
-        // Tinted: "the cover's light at 0.88".
-        XCTAssertEqual(decide(.glass), Decision(layer: .coverLight, alpha: 0.88))
-        XCTAssertEqual(LockCardMaterial.tintedAlpha, 0.88)
         // Solid: #1C1C1E, hairline.
         XCTAssertEqual(decide(.solid), Decision(layer: .solid, alpha: 1))
     }
@@ -177,8 +197,8 @@ final class LockCardMaterialTests: XCTestCase {
         XCTAssertEqual(clear.alphaComponent, 0.30, accuracy: 0.001)
     }
 
-    /// **No cover is not no material** (review 2026-10-15): Automatic and Tinted
-    /// without artwork lay the same alpha as a dark neutral, so the 0.84 floor of
+    /// **No cover is not no material** (review 2026-10-15): Automatic
+    /// without artwork lays the same alpha as a dark neutral, so the 0.84 floor of
     /// owner decision 5 holds for a podcast or a browser tab. Before, the view
     /// drew no light at all and the card was the bare recipe over a shield it
     /// cannot sample.
@@ -195,10 +215,6 @@ final class LockCardMaterialTests: XCTestCase {
                 ).alpha, "the same alpha as with a cover"
             )
         }
-        XCTAssertEqual(
-            LockCardMaterial.decision(style: .glass, hasArtwork: false, luminance: nil, reduceTransparency: false),
-            Decision(layer: .neutralFill, alpha: 0.88)
-        )
         // Styles that never wanted a cover are unaffected by its absence.
         XCTAssertEqual(
             LockCardMaterial.decision(style: .clear, hasArtwork: false, luminance: 0.03, reduceTransparency: false),
@@ -245,15 +261,14 @@ final class LockCardMaterialTests: XCTestCase {
         XCTAssertEqual(shadow(.clear, rt: true), 0)
         XCTAssertEqual(shadow(.solid), 0)
         XCTAssertEqual(shadow(.automatic), 0.35)
-        XCTAssertEqual(shadow(.glass), 0.35)
     }
 
     /// The panel routing follows the decision: Solid and Transparent are panels.
     func testSolidAndTransparentAreRoutedToThePanel() {
         XCTAssertTrue(LockScreenCard.glassRouting(style: .clear, hasArtwork: true).solid)
         XCTAssertTrue(LockScreenCard.glassRouting(style: .clear, hasArtwork: false).solid)
-        XCTAssertFalse(LockScreenCard.glassRouting(style: .glass, hasArtwork: true).solid)
-        XCTAssertFalse(LockScreenCard.glassRouting(style: .glass, hasArtwork: false).solid)
+        XCTAssertFalse(LockScreenCard.glassRouting(style: .automatic, hasArtwork: true).solid)
+        XCTAssertFalse(LockScreenCard.glassRouting(style: .automatic, hasArtwork: false).solid)
         XCTAssertTrue(LockScreenCard.glassRouting(style: .automatic, hasArtwork: false, increaseContrast: false).samplesBackdrop)
     }
 

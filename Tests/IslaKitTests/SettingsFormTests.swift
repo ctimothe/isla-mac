@@ -183,9 +183,9 @@ final class SettingsFormTests: XCTestCase {
         )
     }
 
-    // MARK: - Lock Screen: four real previews
+    // MARK: - Lock Screen: three real previews
 
-    /// The four styles stay inside the form at every width, in both languages,
+    /// The three styles stay inside the form at every width, in both languages,
     /// whichever is chosen (Batch 10, 2026-10-29). At 480 the row was 332 pt
     /// of options in a 310 pt form: each label is framed wider than its
     /// preview, and the sizes left room for the previews alone, so the row
@@ -254,12 +254,10 @@ final class SettingsFormTests: XCTestCase {
                 )
             }
         }
-        // Spec §7.2's four, as the previews show them.
+        // Spec §7.2's three, as the previews show them.
         let automatic = LockStylePreview.decision(style: .automatic, reduceTransparency: false, increaseContrast: false)
         XCTAssertEqual(automatic.layer, .coverLight)
         XCTAssertEqual(automatic.alpha, LockCardMaterial.floorAlpha, accuracy: 0.001, "Automatic at its 0.84 floor over Sonoma")
-        let tinted = LockStylePreview.decision(style: .glass, reduceTransparency: false, increaseContrast: false)
-        XCTAssertEqual(tinted, LockCardMaterial.Decision(layer: .coverLight, alpha: 0.88))
         XCTAssertEqual(LockStylePreview.decision(style: .clear, reduceTransparency: false, increaseContrast: false).layer, .blackWash)
         XCTAssertEqual(
             LockStylePreview.decision(style: .solid, reduceTransparency: false, increaseContrast: false),
@@ -273,9 +271,9 @@ final class SettingsFormTests: XCTestCase {
         }
     }
 
-    /// The four previews are one radio group named Card Style, Automatic chosen
+    /// The three previews are one radio group named Card Style, Automatic chosen
     /// until the person chooses, and a press moves the choice and stores it.
-    func testCardStyleIsFourPreviewsAndAPressStoresTheChoice() async {
+    func testCardStyleIsThreePreviewsAndAPressStoresTheChoice() async {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
         let root = await SettingsFixture.tree(isolated, section: .lockScreen)
@@ -284,7 +282,7 @@ final class SettingsFormTests: XCTestCase {
         }
         let name = { (node: AXNode) in node.title.isEmpty ? node.label : node.title }
         let radios = group.all(role: "AXRadioButton")
-        XCTAssertEqual(radios.map(name), ["Automatic", "Transparent", "Tinted", "Solid"].map { localized($0) }, root.dump)
+        XCTAssertEqual(radios.map(name), ["Automatic", "Transparent", "Solid"].map { localized($0) }, root.dump)
         XCTAssertEqual(radios.filter { $0.value == "1" }.map(name), [localized("Transparent")], "Transparent until chosen\n\(root.dump)")
         XCTAssertNil(isolated.suite.object(forKey: NotchViewModel.lockCardStyleKey), "looking stores nothing")
 
