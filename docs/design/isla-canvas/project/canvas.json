@@ -33,6 +33,10 @@
     {
       "id": "lock",
       "name": "6 · Lock screen"
+    },
+    {
+      "id": "proposals",
+      "name": "7 · Proposals"
     }
   ],
   "boards": {
@@ -427,6 +431,102 @@
       "h": 452,
       "page": "lock",
       "title": "Card · Output pane"
+    },
+    "PropShapeScale.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 500,
+      "page": "proposals",
+      "title": "Proposed · Three expanded shapes"
+    },
+    "PropContrast.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 860,
+      "h": 460,
+      "page": "proposals",
+      "title": "Proposed · Contrast floor 0.55"
+    },
+    "PropUpdate.dc.html": {
+      "x": 0,
+      "y": 620,
+      "w": 640,
+      "h": 300,
+      "page": "proposals",
+      "title": "Proposed · Update ready"
+    },
+    "PropBatteryLowRu.dc.html": {
+      "x": 720,
+      "y": 620,
+      "w": 640,
+      "h": 270,
+      "page": "proposals",
+      "title": "Proposed · Battery Low, Russian"
+    },
+    "PropHeadphones.dc.html": {
+      "x": 1440,
+      "y": 620,
+      "w": 640,
+      "h": 250,
+      "page": "proposals",
+      "title": "Proposed · Headphones"
+    },
+    "PropWelcome.dc.html": {
+      "x": 0,
+      "y": 1040,
+      "w": 760,
+      "h": 334,
+      "page": "proposals",
+      "title": "Proposed · Welcome"
+    },
+    "PropShelfEmpty.dc.html": {
+      "x": 840,
+      "y": 1040,
+      "w": 760,
+      "h": 322,
+      "page": "proposals",
+      "title": "Proposed · Shelf, empty"
+    },
+    "PropClipboardEmpty.dc.html": {
+      "x": 1680,
+      "y": 1040,
+      "w": 760,
+      "h": 322,
+      "page": "proposals",
+      "title": "Proposed · Clipboard, empty"
+    },
+    "PropLyricsEditor.dc.html": {
+      "x": 0,
+      "y": 1500,
+      "w": 760,
+      "h": 470,
+      "page": "proposals",
+      "title": "Proposed · Lyrics editor"
+    },
+    "PropSettings.dc.html": {
+      "x": 840,
+      "y": 1500,
+      "w": 760,
+      "h": 552,
+      "page": "proposals",
+      "title": "Proposed · Settings, six sections"
+    },
+    "PropLockStandard.dc.html": {
+      "x": 0,
+      "y": 2180,
+      "w": 640,
+      "h": 452,
+      "page": "proposals",
+      "title": "Proposed · Card, Standard"
+    },
+    "PropLockStyles.dc.html": {
+      "x": 720,
+      "y": 2180,
+      "w": 1420,
+      "h": 444,
+      "page": "proposals",
+      "title": "Proposed · Three card styles"
     }
   },
   "order": [
@@ -478,7 +578,19 @@
     "LockCardClear.dc.html",
     "LockCardSolid.dc.html",
     "LockCardLyrics.dc.html",
-    "LockCardOutput.dc.html"
+    "LockCardOutput.dc.html",
+    "PropShapeScale.dc.html",
+    "PropContrast.dc.html",
+    "PropUpdate.dc.html",
+    "PropBatteryLowRu.dc.html",
+    "PropHeadphones.dc.html",
+    "PropWelcome.dc.html",
+    "PropShelfEmpty.dc.html",
+    "PropClipboardEmpty.dc.html",
+    "PropLyricsEditor.dc.html",
+    "PropSettings.dc.html",
+    "PropLockStandard.dc.html",
+    "PropLockStyles.dc.html"
   ],
   "notes": {},
   "designSystems": []
