@@ -32,6 +32,9 @@ final class HUDStripPlacementTests: XCTestCase {
     }
 
     private func openModel(on surface: Surface) throws -> NotchViewModel {
+        // Full pages: an empty Shelf is the short empty pattern, and these
+        // tests are about a Shelf taller than Music.
+        isolated.fillShelfAndClipboard()
         let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: isolated.stores)
         vm.pageTravel.clock = clock
         vm.surface = surface
