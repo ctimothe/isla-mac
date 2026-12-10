@@ -25,7 +25,11 @@ final class BatteryAlertLookTests: XCTestCase {
     func testOnlyBatteryLowWithLowPowerModeOffOpensBatterySettings() {
         XCTAssertEqual(low.clickOpens(lowPowerModeNow: false), AmbientActivity.batterySettingsURL)
         XCTAssertNil(low.clickOpens(lowPowerModeNow: true), "switched on while the alert showed")
-        XCTAssertNil(lowInLowPower.clickOpens(lowPowerModeNow: false), "on as it arrived: nothing left to click")
+        XCTAssertNil(lowInLowPower.clickOpens(lowPowerModeNow: true), "on as it arrived: nothing left to click")
+        XCTAssertEqual(
+            lowInLowPower.clickOpens(lowPowerModeNow: false), AmbientActivity.batterySettingsURL,
+            "switched off while the alert showed: the line says Battery settings again, and so does the click"
+        )
         XCTAssertNil(full.clickOpens(lowPowerModeNow: false))
         XCTAssertNil(AmbientActivity.headphones(name: "AirPods", symbol: "airpods").clickOpens(lowPowerModeNow: false))
         XCTAssertEqual(AmbientActivity.batterySettingsURL.scheme, "x-apple.systempreferences")

@@ -220,18 +220,28 @@ final class LowPowerApproval: ObservableObject {
     /// the click opens Battery settings instead.
     ///
     /// A failure whose rule `sudo` no longer takes marks the row
-    /// `notWorking`, so the next alert says it opens Battery settings.
+    /// `notWorking`, so the next alert says it opens Battery settings. A
+    /// failure whose rule file is gone (removed by hand while Isla ran) puts
+    /// the row back off, as `reconcile()` does at launch: `notWorking` would
+    /// have said "Approved, but macOS still asks for a password" of a rule
+    /// that no longer exists (review of 2026-12-10).
     func turnOnLowPowerMode() async -> Bool {
         guard clickTurnsItOn else { return false }
         let shell = self.shell
-        let (turnedOn, live) = await Task.detached {
+        let (turnedOn, exists, live) = await Task.detached {
             if shell.run(Self.sudo, ["-n", Self.pmset] + Self.pmsetArguments, timeout: Self.timeout) == 0 {
-                return (true, true)
+                return (true, true, true)
             }
-            return (false, Self.ruleIsLive(shell))
+            guard shell.fileExists(Self.rulePath) else { return (false, false, false) }
+            return (false, true, Self.ruleIsLive(shell))
         }.value
-        if !turnedOn, !live, isOn { note = .notWorking }
-        return turnedOn
+        guard !turnedOn, isOn else { return turnedOn }
+        if !exists {
+            settle(on: false, note: nil)
+        } else if !live {
+            note = .notWorking
+        }
+        return false
     }
 }
 

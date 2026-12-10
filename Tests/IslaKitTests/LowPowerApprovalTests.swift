@@ -156,6 +156,20 @@ final class LowPowerApprovalTests: XCTestCase {
         XCTAssertTrue(approval.isOn)
     }
 
+    func testAClickWhoseRuleWasRemovedByHandPutsTheRowBackOff() async {
+        let approval = approval()
+        await approval.set(true)
+        // `sudo rm /etc/sudoers.d/isla-lowpowermode` while Isla runs.
+        shell.ruleInstalled = false
+        shell.pmsetStatus = 1
+        shell.sudoListStatus = 1
+        let turnedOn = await approval.turnOnLowPowerMode()
+        XCTAssertFalse(turnedOn)
+        XCTAssertFalse(approval.isOn, "no rule, so the row is off, as at launch")
+        XCTAssertNil(approval.note, "not 'macOS still asks for a password' of a rule that is gone")
+        XCTAssertFalse(defaults.bool(forKey: LowPowerApproval.key))
+    }
+
     func testAtLaunchAnInstalledRuleSudoRefusesStaysOnAndSaysSo() async {
         defaults.set(true, forKey: LowPowerApproval.key)
         shell.ruleInstalled = true

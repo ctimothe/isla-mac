@@ -66,8 +66,11 @@ extension NotchController {
     /// later. If `pmset` fails it folds at once and opens Battery settings, as
     /// with the row off, so the click always does something.
     ///
-    /// Only the alert that was clicked is folded: if another took the island
-    /// while `pmset` ran (a charger, a timer's end), it keeps its own hold.
+    /// Only the alert that was clicked is folded, and Battery settings opens
+    /// only while it is still on the island: if another took it while `pmset`
+    /// ran (a charger, a timer's end) it keeps its own hold, and if the Mac
+    /// locked meanwhile, clearing the island, System Settings must not open
+    /// behind the lock screen to be found on unlocking (review of 2026-12-10).
     func turnOnLowPowerMode(for clicked: AmbientActivity, otherwiseOpening fallback: URL) {
         guard !lowPowerClickInFlight else { return }
         lowPowerClickInFlight = true
@@ -81,8 +84,8 @@ extension NotchController {
             let stillShowing = self.viewModel?.ambient == clicked
             if turnedOn {
                 if stillShowing { self.scheduleAmbientFold(after: Self.lowPowerFoldDelay) }
-            } else {
-                if stillShowing { self.foldAlert() }
+            } else if stillShowing {
+                self.foldAlert()
                 NSWorkspace.shared.open(fallback)
             }
         }

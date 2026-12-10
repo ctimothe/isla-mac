@@ -300,10 +300,15 @@ the alerts' lines are 0.55.
   yellow on the system's own power-state notification and folds 2.6 s after
   the click (`NotchController.lowPowerFoldDelay`, board `PlayBatteryLow`).
   With the row off, or if `pmset` fails, the click folds the alert and opens
-  System Settings › Battery. When Low Power Mode is on (as it arrives, or
-  while it shows: Isla reads the mode, which needs no privilege) the pill
-  turns yellow (#FDBD38, the battery black) in 0.5 s, the rings stop, the
-  line reads "Low Power Mode is on." and a click only folds it. Under Reduce Motion there
+  System Settings › Battery; after a failed `pmset` only while the alert is
+  still on the island, so a lock or another alert meanwhile opens nothing. A
+  failure whose rule file is gone turns the row back off. When Low Power Mode
+  is on (as it arrives, or while it shows: Isla reads the mode, which needs
+  no privilege) the pill turns yellow (#FDBD38, the battery black) in 0.5 s,
+  the rings stop, the line reads "Low Power Mode is on." and a click only
+  folds it. Switched off while it shows, the pill goes back to red and the
+  line and the click to Battery settings (or Low Power Mode) again: the
+  click follows the mode now, as the line does. Under Reduce Motion there
   is no pulse: the pill stands still, and the yellow comes at once.
 - **Full Battery** fires once when the charge reaches 100 % on power, and not
   again until it falls below 95 %. Optimized charging holding at 80 % is not
