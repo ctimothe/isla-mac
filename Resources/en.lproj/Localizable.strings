@@ -391,7 +391,6 @@
 "Only the first %@ characters were translated online." = "Only the first %@ characters were translated online.";
 "This text is too long to translate at once. Shorten it and try again." = "This text is too long to translate at once. Shorten it and try again.";
 "Isla %@" = "Isla %@";
-"No Dock or menu-bar icon. Click the notch or press %@ to come back." = "No Dock or menu-bar icon. Click the notch or press %@ to come back.";
 "No Dock or menu-bar icon. Click the notch to come back." = "No Dock or menu-bar icon. Click the notch to come back.";
 "Nothing but update checks leaves your Mac unasked." = "Nothing but update checks leaves your Mac unasked.";
 "Needs your approval in Login Items." = "Needs your approval in Login Items.";
@@ -563,8 +562,8 @@
 "Remove from Favorites" = "Remove from Favorites";
 "Nothing on the Shelf" = "Nothing on the Shelf";
 "Drop files here to keep them handy." = "Drop files here to keep them handy.";
-"Click the island to open what’s playing." = "Click the island to open what’s playing.";
-"Swipe sideways for the Shelf, Clipboard and Translate." = "Swipe sideways for the Shelf, Clipboard and Translate.";
+"Click the island to open it." = "Click the island to open it.";
+"Swipe sideways to turn the page." = "Swipe sideways to turn the page.";
 "Pages" = "Pages";
 "Page %d of %d, %@" = "Page %d of %d, %@";
 "Drag files to the notch to keep them." = "Drag files to the notch to keep them.";

@@ -39,10 +39,16 @@ right-click menu, the Services menu, a Shortcuts action, or Spotlight opening
 the app (which hands over to the running copy).
 
 - **First run.** The first launch on an account opens the panel on its own,
-  about 0.8 s after launch, on the **welcome** surface: Isla is running, it
-  lives at the notch, how to open it, the hot keys, that nothing leaves the
-  Mac but update checks, and Get Started. Only Get Started (or choosing a
-  page) sets `hasCompletedFirstRun`; any other way the welcome leaves the
+  about 0.8 s after launch, on the **welcome** surface (`WelcomePane`), in two
+  columns. On the left three gestures, one line each at 13 pt on a 28 pt
+  glyph tile: click the island to open it, swipe sideways to turn the page,
+  drag files to the notch to keep them (Russian may wrap each to two lines).
+  On the right "Isla is running.", "No Dock or menu-bar icon. Click the notch
+  to come back." and a 32 pt Get Started in the person's accent with white
+  type, the one action on the screen. The hot keys are in Settings › General
+  and the line that nothing leaves the Mac but update checks is under Settings
+  › About's version; neither is on the welcome. Only Get Started (or choosing
+  a page) sets `hasCompletedFirstRun`; any other way the welcome leaves the
   screen offers it again at the next launch.
 - **About, Quit, Open Panel** and every privacy switch live in Settings
   (`SettingsPane`). The right-click menu also has Quit Isla.

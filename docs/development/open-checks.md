@@ -471,6 +471,14 @@ external display and update checks.
 - **R5-H10** The Spotify row shows Spotify's own icon; About's head shows
   Isla's; Connections (the end of Settings › Music) lists Яндекс Музыка and
   both Telegrams with their icons.
+- **WEL-1** First run on a notched MacBook (reset it with `defaults delete
+  com.ctimothe.isla hasCompletedFirstRun` while Isla is quit), English and
+  Russian, panel width 480 and 620: the three gestures read one line each
+  (Russian two) with their glyph tiles, nothing is cut at the foot under the
+  deepest notch, Get Started is a full-width pill in the accent colour
+  (try Graphite and Yellow: white type on Yellow is the least legible, which is
+  the system's own pairing for a default button), and pressing it closes the
+  welcome for good.
 - **SET-6** Settings has six sections on neutral tiles. On a notched MacBook
   in the dark and in the light: the glyphs read at 13 pt on the 20 pt tiles,
   the selected row's tile stays a tile on the accent, a long section (Music,

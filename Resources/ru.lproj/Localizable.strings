@@ -397,7 +397,6 @@
 "Only the first %@ characters were translated online." = "Онлайн переведены только первые %@ символов.";
 "This text is too long to translate at once. Shorten it and try again." = "Этот текст слишком длинный для перевода за раз. Сократите его и попробуйте снова.";
 "Isla %@" = "Isla %@";
-"No Dock or menu-bar icon. Click the notch or press %@ to come back." = "Значка в Dock и строке меню нет. Нажмите на вырез или %@, чтобы вернуться.";
 "No Dock or menu-bar icon. Click the notch to come back." = "Значка в Dock и строке меню нет. Нажмите на вырез, чтобы вернуться.";
 "Nothing but update checks leaves your Mac unasked." = "Без спроса Mac покидают лишь проверки обновлений.";
 "Needs your approval in Login Items." = "Нужно ваше разрешение в разделе «Объекты входа».";
@@ -568,9 +567,9 @@
 "Favorite" = "В избранное";
 "Remove from Favorites" = "Убрать из избранного";
 "Nothing on the Shelf" = "Полка пуста";
-"Drop files here to keep them handy." ="Перетащите сюда файлы, чтобы они были под рукой.";
-"Click the island to open what’s playing." = "Нажмите на остров, чтобы открыть то, что играет.";
-"Swipe sideways for the Shelf, Clipboard and Translate." = "Смахните в сторону, чтобы открыть полку, буфер обмена и перевод.";
+"Drop files here to keep them handy." = "Перетащите сюда файлы, чтобы они были под рукой.";
+"Click the island to open it." = "Нажмите на остров, чтобы открыть его.";
+"Swipe sideways to turn the page." = "Смахните в сторону, чтобы сменить страницу.";
 "Pages" = "Страницы";
 "Page %d of %d, %@" = "Страница %d из %d, %@";
 "Drag files to the notch to keep them." = "Перетащите файлы к вырезу, чтобы сохранить их.";

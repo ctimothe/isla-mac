@@ -385,59 +385,49 @@ final class FirstRunTests: XCTestCase {
         }
     }
     /// H-020: none of the features was named on the one screen every user of
-    /// an invisible app sees. The legend is four lines, each led by a glyph
-    /// (spec §19.8): a click opens what is playing, a right-click everything
-    /// else, files dragged to the notch are kept, and the live shortcuts.
-    func testTheWelcomeLegendHasFourDistinctLinesAndPrintsTheLiveShortcuts() {
-        let pane = WelcomePane(onDismiss: {}, openKeys: "⌃⌥⌘I", shortcuts: WelcomePane.liveShortcuts(
-            bindings: Dictionary(uniqueKeysWithValues: HotKeyAction.allCases.map { ($0, $0.defaultBinding) }),
-            copy: .english
-        ))
-        let legend = pane.legend
-        XCTAssertEqual(legend.count, 4)
-        XCTAssertEqual(Set(legend.map(\.text)).count, legend.count, "two lines share their words: \(legend)")
-        XCTAssertEqual(Set(legend.map(\.symbol)).count, legend.count, "two lines share a glyph: \(legend)")
-        XCTAssertFalse(legend.contains(where: { $0.text.isEmpty || $0.symbol.isEmpty }), "\(legend)")
-        // §19.8's fourth line, in its order, from the bindings as they ship.
-        XCTAssertEqual(pane.keysLine, "⌃⌥⌘V Clipboard · ⌃⌥⌘T Translate · ⌃⌥⌘L Lyrics")
-        XCTAssertEqual(legend.last?.text, pane.keysLine)
-        XCTAssertTrue(pane.comeBackLine.contains("⌃⌥⌘I"), pane.comeBackLine)
-        // "Click it to open", said on a panel that was already open, read as
-        // done. The way back is what the line is for now.
-        XCTAssertFalse(pane.comeBackLine.contains("Click it to open"))
+    /// an invisible app sees. Three gestures, each led by its own glyph (design
+    /// target, board `PanelWelcome`): a click opens the island, a sideways swipe
+    /// turns the page, files dragged to the notch are kept. The shortcuts and
+    /// the privacy line are Settings' now, and the way back no longer names a
+    /// key, so none of them can drift out of date on the first screen.
+    func testTheWelcomeNamesThreeDistinctGesturesAndNothingElse() {
+        let pane = WelcomePane(onDismiss: {})
+        let gestures = pane.gestures
+        XCTAssertEqual(gestures.count, 3)
+        XCTAssertEqual(gestures.map(\.text), [
+            WelcomePane.Copy.english.click, WelcomePane.Copy.english.swipe, WelcomePane.Copy.english.drag,
+        ])
+        XCTAssertEqual(Set(gestures.map(\.glyph)).count, gestures.count, "two lines share a glyph: \(gestures)")
+        XCTAssertFalse(gestures.contains(where: { $0.text.isEmpty }), "\(gestures)")
+        // The way back says what to click and no key: with the shortcut cleared
+        // in Settings a printed "press ⌃⌥⌘I" would be wrong, and an unbound one
+        // once printed "press  to come back".
+        XCTAssertEqual(pane.copy.comeBack, "No Dock or menu-bar icon. Click the notch to come back.")
+        for text in WelcomePane.Copy.english.all {
+            XCTAssertFalse(text.contains("%@"), text)
+            XCTAssertFalse(text.contains("  "), text)
+            XCTAssertFalse(text.hasPrefix(" "), text)
+        }
     }
 
-    /// A shortcut can be cleared in Settings, and a reset first run then shows
-    /// the welcome without it. The line that names it must not print an empty
-    /// gap where the keys were — "press  to come back" — and with every
-    /// shortcut cleared the fourth line drops out instead of printing nothing.
-    func testAClearedShortcutLeavesNoGapInTheWelcome() {
-        let pane = WelcomePane(onDismiss: {}, openKeys: "", shortcuts: [])
-        XCTAssertEqual(pane.legend.count, 3, "no shortcut, no fourth line")
-        for line in pane.legend.map(\.text) + [pane.comeBackLine] {
-            XCTAssertFalse(line.contains("%@"), line)
-            XCTAssertFalse(line.contains("()"), line)
-            XCTAssertFalse(line.contains("  "), line)
-            XCTAssertFalse(line.hasPrefix(" "), line)
-        }
-
-        // `liveShortcuts` drops a cleared binding from the line rather than
-        // leaving its name without keys.
-        let live = WelcomePane.liveShortcuts(bindings: [:], copy: .english)
-        XCTAssertEqual(live, [])
-        XCTAssertEqual(
-            WelcomePane.liveShortcuts(
-                bindings: [.translateClipboard: HotKeyAction.translateClipboard.defaultBinding],
-                copy: .english
-            ).map(\.name),
-            ["Translate"]
+    /// The shortcuts legend and the privacy line left the welcome on
+    /// 2026-12-10, so each has to be somewhere a person can still find it: the
+    /// four hot keys as General's rows, and the privacy sentence under
+    /// About's version.
+    func testWhatTheWelcomeGaveUpStillLivesInSettings() {
+        let general = SettingsTable.rows(for: .general, context: SettingsContext())
+        XCTAssertTrue(
+            [SettingsRowID.shortcutOpenPanel, .shortcutClipboard, .shortcutTranslate, .shortcutLyrics]
+                .allSatisfy(general.contains),
+            "the shortcuts left General: \(general)"
         )
-        // Every key but the clipboard's: the line starts at Translate.
-        var withoutClipboard = Dictionary(uniqueKeysWithValues: HotKeyAction.allCases.map { ($0, $0.defaultBinding) })
-        withoutClipboard[.showClipboard] = nil
-        XCTAssertEqual(
-            WelcomePane.liveShortcuts(bindings: withoutClipboard, copy: .english).map(\.name),
-            ["Translate", "Lyrics"]
+        let about = SettingsTable.blocks(for: .about, context: SettingsContext())
+        XCTAssertTrue(
+            about.contains { block in
+                if case .free(let row) = block { return row == .quit }
+                return false
+            },
+            "About carries the Quit row, which holds the privacy sentence"
         )
     }
 
@@ -517,12 +507,14 @@ final class FirstRunTests: XCTestCase {
                        [english.running], welcome.dump)
         // What VoiceOver says, which is not the order the tree is laid out in.
         let spoken = AXProbe.spokenOrder(host).drop { $0 != "Welcome" }.dropFirst()
-        let lines = Array(spoken.prefix(8))
-        XCTAssertEqual(lines.count, 8, "\(spoken)")
+        let lines = Array(spoken.prefix(6))
+        XCTAssertEqual(lines.count, 6, "\(spoken)")
         XCTAssertEqual(lines.first, english.running, "the headline first\n\(spoken)")
-        XCTAssertTrue(lines.dropFirst().first?.hasPrefix("No Dock") == true, "then the way back\n\(spoken)")
-        XCTAssertEqual(lines.dropFirst(2).first, english.staysOnMac, "\(spoken)")
-        XCTAssertEqual(lines.dropFirst(3).first, english.click, "then how the island is used\n\(spoken)")
+        XCTAssertEqual(lines.dropFirst().first, english.comeBack, "then the way back\n\(spoken)")
+        XCTAssertEqual(
+            Array(lines.dropFirst(2).prefix(3)), [english.click, english.swipe, english.drag],
+            "then how the island is used\n\(spoken)"
+        )
         XCTAssertEqual(lines.last, english.action, "Get Started last, after everything it answers\n\(spoken)")
     }
 
@@ -542,11 +534,15 @@ final class FirstRunTests: XCTestCase {
                     "ru.lproj leaves the welcome key \(key) untranslated"
                 )
             }
-            // The 2026-10-11 rewrite (H-020) retired these two; a table that
-            // still carries them is carrying copy nothing shows.
+            // Copy the welcome no longer shows (H-020's rewrite, then the three
+            // gestures of 2026-12-10); a table that still carries it is
+            // carrying copy nothing shows.
             for retired in [
                 "It lives at the notch. Click it to open.",
                 "Quit and everything else lives in Settings, at the bottom left.",
+                "Click the island to open what’s playing.",
+                "Swipe sideways for the Shelf, Clipboard and Translate.",
+                "No Dock or menu-bar icon. Click the notch or press %@ to come back.",
             ] {
                 XCTAssertFalse(table.contains("\"\(retired)\" = "), "\(language).lproj still carries \(retired)")
             }
@@ -582,7 +578,7 @@ final class FirstRunTests: XCTestCase {
         XCTAssertNotEqual(Self.value(for: "Word Karaoke", in: try Self.table("ru")), "Word Karaoke")
     }
 
-    /// The legend takes a share of the width and wraps inside it; the message
+    /// The gestures take a share of the width and wrap inside it; the message
     /// column gets the rest. At the narrowest body a user can choose, what is
     /// left must still be a column — or the title and the button are squeezed
     /// to a word a line and the height test below fails for a reason it cannot
@@ -590,11 +586,15 @@ final class FirstRunTests: XCTestCase {
     /// arithmetic at every width the body can take, not by measuring the
     /// longest legend (§19.8: the legend wraps rather than pushing the message
     /// off the body).
-    func testTheLegendLeavesTheMessageAColumnAtEveryBodyWidth() {
+    func testTheGesturesLeaveTheMessageAColumnAtEveryBodyWidth() {
         let floor: CGFloat = 150
         for width in [NotchMetrics.minimumBodyWidth, 560, NotchMetrics.maximumBodyWidth] {
             let columns = WelcomePane.columns(bodyWidth: width)
             XCTAssertGreaterThanOrEqual(columns.message, floor, "body \(width)")
+            if width == 560 {
+                // The board's numbers: 300 for the gestures, 196 + 3 for the message.
+                XCTAssertEqual(columns.legend, 300)
+            }
             XCTAssertEqual(
                 columns.legend + WelcomePane.columnGap + columns.message,
                 width - WelcomePane.margins.leading - WelcomePane.margins.trailing,
@@ -716,18 +716,7 @@ final class FirstRunTests: XCTestCase {
         return 0
     }
 
-    /// The pane as a first run shows it: the default shortcuts, both bound.
     private static func pane(_ copy: WelcomePane.Copy) -> WelcomePane {
-        WelcomePane(
-            onDismiss: {}, copy: copy,
-            openKeys: HotKeyAction.openPanel.defaultBinding.displayString,
-            shortcuts: WelcomePane.liveShortcuts(
-                bindings: [
-                    .translateClipboard: HotKeyAction.translateClipboard.defaultBinding,
-                    .showLyrics: HotKeyAction.showLyrics.defaultBinding,
-                ],
-                copy: copy
-            )
-        )
+        WelcomePane(onDismiss: {}, copy: copy)
     }
 }
