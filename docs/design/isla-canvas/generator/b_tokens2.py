@@ -7,8 +7,8 @@ radii = [
  ('Panel · shoulder / bottom', '34 / 44', 'Surface.topRadius / bottomRadius', 220, 120, 34, 44),
  ('Drop surface', '24 / 34', 'Surface.drop', 200, 100, 24, 34),
  ('Volume pop-up', '18.67 / 22.67', 'ExpandedAlertShape.volume', 200, 65, 18.67, 22.67),
- ('Headphones alert', '20 / 38', 'ExpandedAlertShape.headphones', 220, 57, 20, 38),
- ('Update alert', '24 / 36', 'ExpandedAlertShape.update', 220, 100, 24, 36),
+ ('Expanded, Small · 306 × 108', '18 / 36', 'target: status alerts', 220, 70, 18, 36),
+ ('Expanded, Medium and Large · 336 × 120, 158', '24 / 36', 'target: controls, advice, update', 220, 100, 24, 36),
 ]
 rshapes = ''.join(f'''<div style="width: 300px; display: flex; flex-direction: column; gap: 8px">
 <div style="height: 130px; background: #2C2C2E; border-radius: 12px; display: flex; justify-content: center; align-items: flex-start; overflow: hidden">{island(w*0.9 if w>250 else w, h, a, b)}</div>
@@ -37,7 +37,7 @@ body = f'''<div style="padding: 48px 56px; display: flex; flex-direction: column
 <div style="display: flex; gap: 56px; flex-wrap: wrap">
 <div style="flex: 1 1 620px">{h2("Corner radii inside surfaces")}{rrs}</div>
 <div style="flex: 1 1 620px">{h2("Sizes")}{sz}</div></div></div>'''
-print('Shape', page('TokensShape.dc.html', 'Shape and size tokens', 1440, 1945, body))
+print('Shape', page('TokensShape.dc.html', 'Shape and size tokens', 1440, 1320, body))
 
 # ---------------- Motion ----------------
 def spring(resp, damp, t):
@@ -82,4 +82,4 @@ body = f'''<div style="padding: 48px 56px; display: flex; flex-direction: column
 <div style="display: flex; gap: 56px; flex-wrap: wrap">
 <div style="flex: 1 1 720px">{h2("Eases")}{es}</div>
 <div style="flex: 1 1 440px">{h2("Timing")}{ts}<div style="margin-top: 10px">{src("Theme.swift · NotchMetrics.swift · MotionValuesTests")}</div></div></div></div>'''
-print('Motion', page('TokensMotion.dc.html', 'Motion tokens', 1440, 1189, body))
+print('Motion', page('TokensMotion.dc.html', 'Motion tokens', 1440, 1000, body))

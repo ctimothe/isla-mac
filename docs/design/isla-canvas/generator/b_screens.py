@@ -11,7 +11,8 @@ def desk(W_, H_, ow, oh, tr, br, inner, label, menu=True):
 <div style="position: absolute; inset: 0">{inner}</div></div></div>'''
 def board(fname, title, W_, H_, ow, oh, tr, br, inner, caption):
     body = desk(W_, H_, ow, oh, tr, br, inner, title) + f'<div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">{caption}</div>'
-    return page(fname, title, W_, H_ + 70, body)
+    lines = max(2, -(-len(caption) // int((W_ - 40) / 5.55)))  # the caption wraps at about 5.55 px a character
+    return page(fname, title, W_, H_ + 36 + 17*lines, body)
 NOTCH = 185
 # ---------------- Island page ----------------
 c = []
@@ -35,10 +36,10 @@ inner = T(34, 58, 15, 'Volume', 500, .90) + ab(35.5, 72.5, 22, 16, G('audioOutpu
   T(vw-34.5-18, 86, 14, '62', 500, .80)
 c.append(board('IslandVolume.dc.html', 'Volume pop-up', 640, 190, vw, vh, 18.67, 22.67, inner,
   'A volume or brightness key: the pop-up grows out of the notch on a 0.3 critically damped spring and stays 1.5 s after the last press. Bar 8 tall, track 0.18, level 0.92; it steps with the key, no curve.'))
-hw, hh = 370.3, 95
-inner = ab(40.6, 38.75, 43, 34, G('headphones', 40, '#fff', .85), 'display: flex; align-items: center; justify-content: center') + T(102.4, 54, 13, 'Connected', 500, .40) + T(102.4, 75, 15, 'Headphones', 500, .82)
-c.append(board('IslandHeadphones.dc.html', 'Headphones connected', 640, 180, hw, hh, 20, 38, inner,
-  'Headphones connect: the device glyph at 0.85, "Connected" 13 at 0.40 and the name 15 at 0.82. Radii 20 / 38.'))
+hw, hh = 306, 108  # Small, the first step of the expanded scale
+inner = ab(40.6, 45.25, 43, 34, G('headphones', 40, '#fff', .85), 'display: flex; align-items: center; justify-content: center') + T(102.4, 60.5, 13, 'Connected', 500, .55) + T(102.4, 81.5, 15, 'Headphones', 500, .82)
+c.append(board('IslandHeadphones.dc.html', 'Headphones connected', 640, 193, hw, hh, 18, 36, inner,
+  'Headphones connect: the device glyph at 0.85, "Connected" 13 at 0.55 and the name 15 at 0.82, on the Small shape, 306 × 108 at 18 / 36. Design target, ahead of release 0.5.0. The app draws 370.3 × 95 at 20 / 38 with the label at 0.40.'))
 # bubble: music island plus a second live activity waiting
 bw_ = 58
 inner = ab(8.67+17.3, 8, 22, 22, cover_well(22, 5, 13)) + ab(cw-8.67-19.3-18, 10, 18, 18, eq())
@@ -62,7 +63,7 @@ inner = header(357.4, sh, None, 'Music')
 inner += ab(54, 43, 60, 60, cover_well(60, 10))
 inner += T(129.2, 70, 16, 'Song title', 600, .80) + T(129.2, 89.5, 14, 'Artist', 500, .50)
 inner += ab(ow-54.2-23, 54, 23, 18, eq((5,11,15,8,13,6), 23, 2.6))
-inner += T(53.5, 122, 11, '1:12', 500, .40) + ab(96.7, 117.4, ow-97.4-96.7, 7, scrubber(ow-97.4-96.7)) + T(ow-54.2-22, 122, 11, '3:43', 500, .40)
+inner += T(53.5, 122, 11, '1:12', 500, .55) + ab(96.7, 117.4, ow-97.4-96.7, 7, scrubber(ow-97.4-96.7)) + T(ow-54.2-22, 122, 11, '3:43', 500, .55)
 for g, hgt, op, off in transport():
     gs = hgt if g in ('pause', 'play') else (36 if 'Track' in g else 28)
     inner += ab(ow/2 + off - 21, 164.6 - 21, 42, 42, G(g, gs, '#fff', op), 'display: flex; align-items: center; justify-content: center')
@@ -104,17 +105,21 @@ board('PanelTranslate.dc.html', 'Translate', 760, 372, ow, oh, 34, 44, inner,
 # Settings (no dots, 400 tall)
 oh = 400
 inner = header(bw, sh, 'gearFilled', 'Settings', ab(sh+bw-46, 6, 26, 26, header_well('close', on=True)))
-secs = [('General','#8E8E93','gearFilled'),('Privacy','#0A84FF','lock'),('Shortcuts','#8E8E93','keyboard'),('Music','#FF375F','music'),('Lyrics','#FF9F0A','lyricsFilled'),('Lock Screen','#5E5CE6','lock'),('Translate','#0A84FF','translate'),('Connections','#0A84FF','globe'),('Screenshots','#8E8E93','photo'),('About','#3A3A3C','info')]
-for i, (n, t, g) in enumerate(secs):
-    inner += ab(sh+16, 46 + i*32, 122, 28, sidebar_row(n, t, g, i == 0))
+secs = [('General','gearFilled'),('Music','music'),('Lock Screen','lock'),('Tools','translate'),('Privacy','lock'),('About','info')]
+def srow(label, glyph, sel):
+    bg = 'background: #0A64D8;' if sel else ''
+    return f'<div style="height: 28px; border-radius: 6px; {bg} display: flex; align-items: center; gap: 8px; padding-left: 6px; box-sizing: border-box"><span style="width: 20px; height: 20px; border-radius: 4.5px; background: {W(.22) if sel else W(.12)}; display: flex; align-items: center; justify-content: center">{G(glyph, 13)}</span><span style="font-size: 13px; font-weight: 500">{label}</span></div>'
+for i, (n, g) in enumerate(secs):
+    inner += ab(sh+16, 46 + i*32, 122, 28, srow(n, g, i == 0))
 inner += ab(sh+16+122+5, 46, 0.5, oh-46-14, '', 'background: rgba(255,255,255,0.12)')
 fw = bw - 150 - 16
 g1 = settings_group([('Launch at Login', switch(True))], fw)
 g2 = settings_group([('Open on Hover', switch(True)), ('Hover Delay', popup('Short')), ('Swipe to Open and Close', switch(True)), ('Panel Width', popup('Default'))], fw)
 g3 = settings_group([('Charger Connected', switch(True)), ('Headphones Connecting', switch(True)), ('New Tracks', switch(False))], fw)
-inner += ab(sh+150, 46, fw, oh-46-14, f'<div style="display: flex; flex-direction: column; gap: 14px">{g1}{g2}{g3}</div>', 'overflow: hidden')
+g4 = settings_group([('Shortcuts', popup('4 set'))], fw)
+inner += ab(sh+150, 46, fw, oh-46-14, f'<div style="display: flex; flex-direction: column; gap: 14px">{g1}{g2}{g3}{g4}</div>', 'overflow: hidden')
 board('PanelSettings.dc.html', 'Settings', 760, 456, ow, oh, 34, 44, inner,
-  'Settings opens from the gear, which becomes its close button. Ten sections in the sidebar, the form from x 150. Every row and default comes from SettingsTable; General is shown (control values here are examples).')
+  'Settings opens from the gear, which becomes its close button. Six sections in the sidebar on neutral tiles, so the only colour is the selected row in the system accent; the form from x 150. General takes Shortcuts, Music takes Lyrics and Connections, Tools holds Clipboard, Translate and Screenshots. Design target, ahead of release 0.5.0. The app has ten sections on coloured tiles. Control values are examples.')
 # Lyrics stage (400, no dots)
 inner = header(bw, sh, None, 'Lyrics')
 lines = [(-2, 'A line already sung'), (-1, 'The line before this one'), (0, 'The line being sung now'), (1, 'The next line to come'), (2, 'And the one after it'), (3, 'Further down the verse')]
@@ -147,8 +152,9 @@ cx = (640-460)/2
 card = ab(20, 20, 64, 64, cover_well(64, 10, 36)) + ab(98, 28, 276, 20, '<div style="font-size: 16px; font-weight: 600; letter-spacing: -0.2px">Song title</div>') + ab(98, 50, 276, 18, f'<div style="font-size: 13px; color: {W(.75)}">Artist</div>')
 card += ab(384, 18, 28, 28, G('star', 18, '#fff', .62), 'display: flex; align-items: center; justify-content: center') + ab(420, 20, 24, 24, G('chevronRight', 16, '#fff', .62), 'display: flex; align-items: center; justify-content: center')
 card += ab(20, 104, 420, 24, '<div style="font-size: 17px; font-weight: 600; letter-spacing: -0.2px">The line being sung now</div>')
+card += ab(20, 129, 420, 22, f'<div style="font-size: 17px; font-weight: 600; letter-spacing: -0.2px; color: {W(.62)}">The next line to come</div>')
 card += ab(20, 158, 420, 12, f'<div style="display: flex; align-items: center; gap: 8px; height: 12px"><span style="font-size: 11px; color: {W(.62)}">1:12</span>{scrubber(340, .34, 5, 2.5, .22, .9)}<span style="font-size: 11px; color: {W(.62)}">3:43</span></div>')
 card += ab(150, 190, 160, 36, ''.join(ab(i*62, 0, 36, 36, G(g, 24 if g=='pause' else 26), 'display: flex; align-items: center; justify-content: center') for i, g in enumerate(('previousTrack','pause','nextTrack'))))
 card += ab(20, 252, 420, 28, f'<div style="display: flex; justify-content: space-between">' + ''.join(f'<button type="button" aria-label="{n}" style="width: 28px; height: 28px; border: 0; border-radius: 50%; background: {W(.16)}; display: flex; align-items: center; justify-content: center">{G(g, 15, "#fff", .85)}</button>' for n, g in (("Lyrics","lyricsFilled"),("Output","airPlay"))) + '</div>')
-page('LockCard.dc.html', 'Lock screen card', 640, 456, lockbg(640, 370, ab(cx, 40, 460, 300, card, 'border-radius: 30px; background: #1C1C1E')) + '<div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">The card, 460 × 300 at radius 30 (compact 420 × 236 at 28), Solid style. Cover 64, the sung line, progress, transport and the footer\'s Lyrics and Output. Automatic style tints it with the cover and reads the wallpaper.</div>')
+page('LockCard.dc.html', 'Lock screen card', 640, 456, lockbg(640, 370, ab(cx, 40, 460, 300, card, 'border-radius: 30px; background: #1C1C1E')) + '<div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">The card, 460 × 300 at radius 30 (compact 420 × 236 at 28), Solid style. Cover 64, the sung line and the next one at 0.62, progress, transport and the footer\'s Lyrics and Output. Design target, ahead of release 0.5.0. The app shows the sung line alone.</div>')
 print('lock ok')

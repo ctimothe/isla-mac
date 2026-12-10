@@ -1,5 +1,8 @@
 from b_screens import *
 ORANGE, BLUE, GREEN = '#FF9F0A', '#0A84FF', '#30D158'
+ACCENT = '#0A84FF'  # the system accent at its default
+FLOOR = .55         # Theme.secondary: the dimmest small text that carries information
+TGT = ' Design target, ahead of release 0.5.0.'
 ROUND = "ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif"
 def rbtn(g, fill, label):
     return f'<button type="button" aria-label="{label}" style="width: 44px; height: 44px; border: 0; padding: 0; border-radius: 50%; background: {fill}40; display: flex; align-items: center; justify-content: center">{G(g, 16, fill)}</button>'
@@ -27,25 +30,25 @@ compact('LiveDownloads.dc.html', 'Downloads', 75, G('download', 17, BLUE), ring,
   'A download in progress: the download glyph in blue (10 132 255) and a progress ring, 18, for the first item. The notch plus 75.')
 
 # ---- expanded live controls, 335.4 × 120, radii 24 / 36 ----
-cw_, ch_ = 335.4, 120
+cw_, ch_ = 336, 120  # Medium
 inner = hrow(cw_, 44, G('timer', 22, ORANGE) + f'<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500; color: {W(.55)}">Timer</span>{tt("4:59", 28)}</div>' + rbtn('pause', ORANGE, 'Pause') + rbtn('close', '#FFFFFF', 'Cancel Timer'))
 board('LiveTimerControls.dc.html', 'Timer controls', 640, 200, cw_, ch_, 24, 36, inner,
   'A click on a running timer opens its controls: glyph 22, "Timer" 13 at 0.55 over the time at 28, and two 44 pt round buttons filled at 0.25 of their colour. A stopwatch swaps Cancel for Reset.')
 inner = hrow(cw_, 44, '<span style="width: 34px; height: 34px; border-radius: 8px; background: #3A3A3C; display: inline-block" aria-label="the app\'s icon"></span>' + f'<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500; color: {W(.55)}">Microphone</span><span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">FaceTime</span></div>' + rbtn('microphoneMuted', ORANGE, 'Mute Microphone') + rbtn('power', '#FFFFFF', 'Quit FaceTime…'))
 board('LiveMicrophoneControls.dc.html', 'Microphone controls', 640, 200, cw_, ch_, 24, 36, inner,
   'A click on the microphone activity: the app\'s icon at 34 (a click brings it forward), "Microphone" over its name, then Mute and Quit. Muted, the label turns orange and reads "Microphone Muted".')
-dw, dh = 305.5, 108
-inner = ab(40, 42, dw-80, 50, f'<div style="display: flex; align-items: center; gap: 12px">{G("timer", 26, ORANGE)}<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600; color: {W(.86)}">Timer</span><span style="font-size: 11px; font-weight: 500; color: {W(.45)}">Done</span></div>{tt("5:00", 22)}</div>')
+dw, dh = 306, 108  # Small
+inner = ab(40, 42, dw-80, 50, f'<div style="display: flex; align-items: center; gap: 12px">{G("timer", 26, ORANGE)}<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600; color: {W(.86)}">Timer</span><span style="font-size: 11px; font-weight: 500; color: {W(FLOOR)}">Done</span></div>{tt("5:00", 22)}</div>')
 board('LiveTimerDone.dc.html', 'Timer done', 640, 190, dw, dh, 18, 36, inner,
-  'A timer ends: the battery-full shape (305.5 × 108, radii 18 / 36), the glyph at 26, "Timer" over "Done", and the length it ran, 22 rounded.')
+  'A timer ends: the Small shape (306 × 108, radii 18 / 36), the glyph at 26, "Timer" over "Done", and the length it ran, 22 rounded.')
 
 # ---- alerts ----
-uw, uh = 335.4, 158
+uw, uh = 336, 158  # Large
 inner = ab(45.5, 56, 38, 38, G('download', 38, BLUE)) + T(105, 64, 14, 'Isla 0.5.1 is ready', 600) + T(105, 81.5, 11, 'Isla restarts when it is done.', 500, .55)
 inner += ab(35, 113, 128, 35, '<div style="height: 35px; border-radius: 17.5px; background: rgba(142,142,147,0.22); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600">Later</div>')
-inner += ab(uw-34.6-127.4, 113, 127.4, 35, '<div style="height: 35px; border-radius: 17.5px; background: rgba(10,132,255,0.22); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #3E8EF7">Install</div>')
+inner += ab(uw-35-128, 113, 128, 35, f'<div style="height: 35px; border-radius: 17.5px; background: {ACCENT}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #fff">Install</div>')
 board('AlertUpdate.dc.html', 'Update ready', 640, 230, uw, uh, 24, 36, inner,
-  'A new version is ready: the hourly check found it on GitHub. Glyph 38 at (45.5, 56), title 14, the line under it 11 at 0.55, and Later and Install, 35 tall, filled at 0.22. Install shows progress in place, then Isla restarts.')
+  'A new version is ready: the hourly check found it on GitHub. Glyph 38 at (45.5, 56), title 14, the line under it 11 at 0.55, and Later and Install, 35 tall. Install is solid in the accent with white type, so the primary action stands apart; Later is filled at 0.22. Install shows progress in place, then Isla restarts.' + TGT + ' The app tints both at 0.22.')
 vw, vh = 245.4, 103
 inner = T(34, 58, 15, 'Song title', 500, .90) + ab(34, 70.5, 20, 20, cover_well(20, 5, 12)) + T(64, 85, 13, 'Artist', 500, .55) + ab(vw-34.5-18, 80.5-9, 18, 18, eq())
 board('AlertNewTrack.dc.html', 'New track', 640, 190, vw, vh, 18.67, 22.67, inner,
@@ -56,19 +59,22 @@ def batt_alert(fname, title, w, h, tr, br, tx, ty, ind, body, cap, level, lr, bo
     rgb = ','.join(str(int(lcol[i:i+2], 16)) for i in (1, 3, 5))
     tw = ix - 12 - tx  # BatteryAlertLayout.textWidth: up to 12 before the indicator
     inner = T(tx, ty+13, 14, f'{t1}<span style="font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; color: {lcol}; margin-left: 8px">{lv}</span>', 600, .86)
-    inner += ab(tx, ty+13+16-10.5, tw, 28, f'<div style="font-size: 11px; line-height: 13px; font-weight: 500; color: {W(.45)}">{det}</div>')
+    inner += ab(tx, ty+13+16-10.5, tw, 42, f'<div style="font-size: 11px; line-height: 13px; font-weight: 500; color: {W(FLOOR)}">{det}</div>')
     ind_html = (ab(0, 0, iw, ih, '', f'border-radius: {ih/2}px; background: rgba({rgb},0.20)') +
                 ab(body[0], body[1], body[2], body[3], '', f'border-radius: 10px; background: rgba({rgb},{bop})') +
                 ab(cap[0], cap[1], cap[2], cap[3], '', f'border-radius: 1.5px; background: rgba({rgb},{bop})') +
                 ab(level[0], level[1], level[2], level[3], '', f'border-radius: {lr}px; background: linear-gradient(90deg, rgba({rgb},0.82), {lcol})'))
     inner += ab(ix, itop, iw, ih, ind_html)
     board(fname, title, 640, h+90, w, h, tr, br, inner, caption)
-batt_alert('AlertBatteryLow.dc.html', 'Battery low', 325.4, 113, 22, 40, 45, 47.4, (70, 40, 44.8, 50.4), (9.6, 8.5, 40, 23), (52.1, 16.25, 2.5, 7.5), (15.8, 13, 8, 14), 4, .45, '#FF453A',
+batt_alert('AlertBatteryLow.dc.html', 'Battery low', 336, 120, 24, 36, 45, 47.4, (70, 40, 44.8, 50.4), (9.6, 8.5, 40, 23), (52.1, 16.25, 2.5, 7.5), (15.8, 13, 8, 14), 4, .45, '#FF453A',
   'Battery Low', '18%', 'Connect a charger soon, or turn on Low Power Mode.',
-  'The battery runs low: title 14 at 0.86 with the level 13 in the tint, a line of advice 11 at 0.45 on up to two lines, and a drawn battery in a capsule of the tint at 0.20 whose red level pulses down to 0.3 once a second. 325.4 × 113, radii 22 / 40.')
-batt_alert('AlertBatteryFull.dc.html', 'Fully charged', 305.5, 108, 18, 36, 40, 51.6, (75, 45, 34.5, 45.5), (13, 10.5, 44, 24), (59, 18.5, 3, 8), (18, 15.5, 34, 14), 4, .40, '#30D158',
+  'The battery runs low: title 14 at 0.86 with the level 13 in the tint, a line of advice 11 at 0.55 on up to three lines, and a drawn battery in a capsule of the tint at 0.20 whose red level pulses down to 0.3 once a second. The Medium shape, 336 × 120 at 24 / 36.' + TGT + ' The app draws 325.4 × 113 at 22 / 40 with two lines at 0.45.')
+batt_alert('AlertBatteryFull.dc.html', 'Fully charged', 306, 108, 18, 36, 40, 51.6, (75, 45, 34.5, 45.5), (13, 10.5, 44, 24), (59, 18.5, 3, 8), (18, 15.5, 34, 14), 4, .40, '#30D158',
   'Full Battery', '100%', 'You can unplug the charger.',
-  'Charging reaches full: the same layout on a 305.5 × 108 shape, radii 18 / 36, the level green.')
+  'Charging reaches full: the same layout on the Small shape, 306 × 108 at 18 / 36, the level green.')
+batt_alert('AlertBatteryLowRu.dc.html', 'Battery low, Russian', 336, 120, 24, 36, 45, 47.4, (70, 40, 44.8, 50.4), (9.6, 8.5, 40, 23), (52.1, 16.25, 2.5, 7.5), (15.8, 13, 8, 14), 4, .45, '#FF453A',
+  'Низкий заряд', '18%', 'Подключите зарядное устройство или включите режим энергосбережения.',
+  'The longest string the island carries: the Russian advice runs to three lines, which is why Battery Low takes the Medium shape. Every tight layout is checked in Russian. The title here is an example translation.' + TGT)
 print('island extras ok')
 
 # ---- panel extras ----
@@ -83,19 +89,17 @@ def well(x, title, sub, glyph, lit):
 inner = well(16, 'Keep on Shelf', 'Release to add to the Shelf', 'trayFullFilled', True) + well(16 + (bw-48)/2 + 16, 'AirDrop', 'Send to a nearby device', 'airDrop', False)
 board('PanelDrop.dc.html', 'Drop surface', 760, 232, ow - 20, oh, 24, 34, inner.replace(f'left: {sh+16:.2f}px', f'left: {sh+16-10:.2f}px'),
   'Files dragged to the notch open the drop surface: two wells, (bw − 48) / 2 × 114 at radius 14, 16 apart. The well under the pointer lights in Shelf blue at 0.18 with a 2 pt ring; its caption brightens to 0.75.')
-# Welcome: standard body 208, radii 34 / 44
+# Welcome: three gestures and a full-size button, standard body 208, radii 34 / 44
 oh = 208
-cols_room = bw - 40 - 16; lw = int(cols_room*0.55); mw = cols_room - lw
-leg = ''.join(f'<div style="display: flex; gap: 8px; align-items: flex-start"><span style="width: 18px; display: flex; justify-content: center; padding-top: 1px">{G(g, 14, "#fff", .5)}</span><span style="font-size: 11px; line-height: 15px; color: {W(.55)}">{t}</span></div>' for g, t in (
-  ('pointerClick', 'Click the island to open what’s playing.'), ('swap', 'Swipe sideways for the Shelf, Clipboard and Translate.'), ('download', 'Drag files to the notch to keep them.'), ('keyboard', '⌃⌥⌘V Clipboard · ⌃⌥⌘T Translate · ⌃⌥⌘L Lyrics')))
-msg = f'''<div style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><span style="font-size: 16px; font-weight: 600">Isla is running.</span>
-<span style="font-size: 11px; line-height: 15px; color: {W(.55)}">No Dock or menu-bar icon. Click the notch or press ⌃⌥⌘I to come back.</span>
-<span style="font-size: 10px; line-height: 14px; color: {W(.5)}">Nothing but update checks leaves your Mac unasked.</span>
-<a href="#" style="padding: 6px 14px; border-radius: 999px; background: {W(.26)}; color: #fff; font-size: 11px; font-weight: 500">Get Started</a></div>'''
+rows_ = ''.join(f'<div style="display: flex; gap: 12px; align-items: center; height: 30px"><span style="width: 28px; height: 28px; border-radius: 8px; background: {W(.10)}; display: flex; align-items: center; justify-content: center">{G(g, 16, "#fff", .9)}</span><span style="font-size: 13px; font-weight: 500; color: {W(.85)}">{t}</span></div>' for g, t in (
+  ('pointerClick', 'Click the island to open it.'), ('swap', 'Swipe sideways to turn the page.'), ('download', 'Drag files to the notch to keep them.')))
 inner = header(bw, sh, None, 'Welcome').replace('<span style="width: 14px; height: 14px; border-radius: 3.5px; background: linear-gradient(180deg,#FF5E6E,#F9304A); display: inline-block"></span>', '')
-inner += ab(sh+20, 46, lw, 140, f'<div style="display: flex; flex-direction: column; gap: 8px">{leg}</div>') + ab(sh+20+lw+16, 46, mw, 150, msg)
+inner += ab(sh+24, 50, 300, 110, f'<div style="display: flex; flex-direction: column; gap: 10px">{rows_}</div>')
+inner += ab(sh+340, 50, bw-340-24, 140, f'''<div style="display: flex; flex-direction: column; gap: 8px; align-items: stretch"><span style="font-size: 16px; font-weight: 600">Isla is running.</span>
+<span style="font-size: 12px; line-height: 16px; color: {W(FLOOR)}">No Dock or menu-bar icon. Click the notch to come back.</span>
+<a href="#" style="margin-top: 10px; height: 32px; border-radius: 16px; background: {ACCENT}; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; text-decoration: none">Get Started</a></div>''')
 board('PanelWelcome.dc.html', 'Welcome', 760, 264, ow, oh, 34, 44, inner,
-  'The first launch: a legend of the gestures and default shortcuts (⌃⌥⌘ and a letter) on the left, 55 % of the room; what Isla is and how to come back on the right; Get Started dismisses it for good.')
+  'The first launch: three gestures, one line each at 13 with its glyph, what Isla is and how to come back, and a 32 pt Get Started in the accent that dismisses it for good. Shortcuts and the privacy line live in Settings.' + TGT + ' The app shows a four-line legend at 11 and a small button.')
 # Player empty
 ow2, oh2 = 425.4, 214
 inner = header(357.4, sh, None, 'Music').replace('<span style="width: 14px; height: 14px; border-radius: 3.5px; background: linear-gradient(180deg,#FF5E6E,#F9304A); display: inline-block"></span>', '')
@@ -106,10 +110,16 @@ inner += ab(53.5, 164.6 - 11 - 8, 317.7, 22, f'<div style="display: flex; gap: 8
 inner += DOTS(ow2, oh2, 0)
 board('PanelMusicEmpty.dc.html', 'Music, nothing playing', 760, 270, ow2, oh2, 34, 44, inner,
   'Nothing plays: the empty well, the status and a line of why in the title\'s column, and up to three Open buttons (22 tall) for the players on this Mac, in the transport\'s row. Squares stand in for the apps\' own icons.')
-# Shelf empty
+# Empty pages: one pattern (glyph, title, line) in a panel 196 tall
+def empty(fname, title, glyph, name, head, line, page_i, cap):
+    oh_ = 196
+    inner = header(bw, sh, glyph, name)
+    inner += ab(sh, 62, bw, 100, f'<div style="display: flex; flex-direction: column; align-items: center; gap: 6px">{G(glyph, 30, "#fff", .35)}<span style="margin-top: 4px; font-size: 13px; font-weight: 600; color: {W(.85)}">{head}</span><span style="font-size: 12px; color: {W(FLOOR)}">{line}</span></div>')
+    inner += DOTS(ow, oh_, page_i)
+    board(fname, title, 760, 252, ow, oh_, 34, 44, inner, cap)
+empty('PanelShelfEmpty.dc.html', 'Shelf, empty', 'trayFullFilled', 'Shelf', 'Nothing on the Shelf', 'Drop files here to keep them handy.', 1,
+  'An empty page: its glyph at 30 and 0.35, a title 13 semibold, a line 12 at 0.55, in a panel 196 tall. No count or Remove All in the header.' + TGT + ' The app shows the line alone in a panel 316 tall; the title is new copy.')
 oh = 316
-inner = header(bw, sh, 'trayFullFilled', 'Shelf') + ab(sh, 140, bw, 20, f'<div style="text-align: center; font-size: 13px; color: {W(.55)}">Drop files here to keep them handy.</div>') + DOTS(ow, oh, 1)
-board('PanelShelfEmpty.dc.html', 'Shelf, empty', 760, 372, ow, oh, 34, 44, inner, 'An empty Shelf: one line, 13 at 0.55, and no count or Remove All in the header.')
 # Clipboard confirm
 inner = header(bw, sh, 'clipboardListFilled', 'Clipboard')
 for i, (g, t, d, a) in enumerate([('link','github.com/ctimothe/isla-mac','Safari','2m'),('documentText','Meeting notes for Thursday','48 characters','5m'),('photo','Image','1280 × 800','12m'),('documentText','Где ближайшая станция?','Notes','1h')]):
@@ -120,8 +130,8 @@ inner += DOTS(ow, oh, 2)
 board('PanelClipboardConfirm.dc.html', 'Clipboard, clear history', 760, 372, ow, oh, 34, 44, inner,
   'Clear Everything asks first, in a 34 pt bar 8 above the foot rather than a dialog. Pinned items stay. Escape or a click elsewhere cancels.')
 # Clipboard empty
-inner = header(bw, sh, 'clipboardListFilled', 'Clipboard') + ab(sh, 150, bw, 40, f'<div style="text-align: center; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: {W(.8)}">Clipboard History</span><span style="font-size: 12px; color: {W(.55)}">Copied text and images will appear here.</span></div>') + DOTS(ow, oh, 2)
-board('PanelClipboardEmpty.dc.html', 'Clipboard, empty', 760, 372, ow, oh, 34, 44, inner, 'Nothing copied yet. When history is off, the same place says so and offers Turn On; when macOS blocks reading, it says that and offers Open Privacy Settings.')
+empty('PanelClipboardEmpty.dc.html', 'Clipboard, empty', 'clipboardListFilled', 'Clipboard', 'Clipboard History', 'Copied text and images will appear here.', 2,
+  'Nothing copied yet: the same pattern and height as the empty Shelf. When history is off, the same place says so and offers Turn On; when macOS blocks reading, it says that and offers Open Privacy Settings.' + TGT + ' The app uses a panel 316 tall.')
 # Translate history
 inner = header(bw, sh, 'translateBubbleFilled', 'Translate', ab(sh+bw-76, 6, 26, 26, header_well('history', on=True)) + ab(sh+bw-46, 6, 26, 26, header_well('gear')))
 inner += T(sh+16, 38+6+11, 11, 'RECENT', 600, .5, 'letter-spacing: 0.4px')
@@ -130,11 +140,11 @@ for i, (a, b) in enumerate([('Where is the nearest station?', 'Где ближа
 inner += DOTS(ow, oh, 3)
 board('PanelTranslateHistory.dc.html', 'Translate, history', 760, 372, ow, oh, 34, 44, inner,
   'History, from the clock beside the gear while Keep History is on: rows 40 tall, source over translation. A click puts an entry back in the cards. Example text.')
-# Lyrics editor sheet, 420 × 352 on #2A2A2C
+# Lyrics editor sheet, 420 × 352 on the panel's black
 fld = lambda w, v='', mono=False: f'<span style="width: {w}px; height: 22px; border-radius: 6px; background: {W(.06)}; box-shadow: inset 0 0 0 0.5px {W(.16)}; display: inline-flex; align-items: center; padding: 0 6px; box-sizing: border-box; font-size: 12px; {"font-family: " + MONO + ";" if mono else ""}">{v}</span>'
 meta = lambda l, v: f'<span style="display: inline-flex; gap: 6px; align-items: center"><span style="width: 56px; text-align: right; font-size: 12.5px; color: {W(.55)}">{l}</span>{fld(124, v)}</span>'
 rows = ''.join(f'<div style="display: flex; gap: 6px; align-items: center">{fld(74, t, True)}{fld(236, l)}<span style="flex: 1"></span>{G("plusCircle" if False else "plus", 14, "#fff", .55)}{G("close", 12, "#fff", .55)}</div>' for t, l in (('12.40','The line being sung now'),('16.85','The next line to come'),('21.10','And the one after it'),('25.60','Further down the verse')))
-sheet = f'''<div style="width: 420px; height: 352px; background: #2A2A2C; border-radius: 14px; padding: 0 20px; box-sizing: border-box; display: flex; flex-direction: column; position: relative">
+sheet = f'''<div style="width: 420px; height: 352px; background: #000; box-shadow: inset 0 0 0 0.5px rgba(255,255,255,0.16); border-radius: 14px; padding: 0 20px; box-sizing: border-box; display: flex; flex-direction: column; position: relative">
 <div style="padding-top: 16px; font-size: 16px; font-weight: 600">Edit Lyrics</div>
 <div style="padding-top: 14px; font-size: 11px; font-weight: 600; color: {W(.55)}">Lyrics Metadata</div>
 <div style="padding-top: 6px; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 14px">{meta("Title","Song title")}{meta("Artist","Artist")}</div><div style="display: flex; gap: 14px">{meta("Album","")}{meta("Duration","223.00")}</div></div>
@@ -142,8 +152,8 @@ sheet = f'''<div style="width: 420px; height: 352px; background: #2A2A2C; border
 <div style="padding-top: 6px; height: 116px; display: flex; flex-direction: column; gap: 8px; overflow: hidden">{rows}</div>
 <div style="padding-top: 6px"><a href="#" style="height: 22px; padding: 0 10px; border-radius: 11px; background: {W(.16)}; color: #fff; display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500">{G("plus", 11)}Add Lyric Line</a></div>
 <div style="position: absolute; left: 0; right: 0; bottom: 49px; height: 0.5px; background: {W(.10)}"></div>
-<div style="position: absolute; left: 20px; right: 20px; bottom: 12px; display: flex; gap: 8px">{''.join(f'<a href="#" style="height: 24px; padding: 0 10px; border-radius: 12px; background: {c}; color: #fff; display: inline-flex; align-items: center; font-size: 11px; font-weight: 500">{n}</a>' + ('<span style="flex: 1"></span>' if n == 'Export LRC' else '') for n, c in (("Export LRC", W(.16)), ("Cancel", W(.16)), ("Save Copy", "#FF453A")))}</div></div>'''
-page('PanelLyricsEditor.dc.html', 'Lyrics editor', 760, 470, f'<div style="height: 400px; display: flex; align-items: center; justify-content: center; {wallpaper()}">{sheet}</div><div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">Edit Lyrics… on the stage opens a sheet, 420 × 352 on #2A2A2C, to fix a local LRC: metadata, timed lines 74 + 236 wide, and Export LRC, Cancel and Save Copy (accent). A bad file shows its error in danger red beside Add Lyric Line.</div>')
+<div style="position: absolute; left: 20px; right: 20px; bottom: 12px; display: flex; gap: 8px">{''.join(f'<a href="#" style="height: 24px; padding: 0 10px; border-radius: 12px; background: {c}; color: #fff; display: inline-flex; align-items: center; font-size: 11px; font-weight: 500">{n}</a>' + ('<span style="flex: 1"></span>' if n == 'Export LRC' else '') for n, c in (("Export LRC", W(.16)), ("Cancel", W(.16)), ("Save Copy", ACCENT)))}</div></div>'''
+page('PanelLyricsEditor.dc.html', 'Lyrics editor', 760, 483, f'<div style="height: 400px; display: flex; align-items: center; justify-content: center; {wallpaper()}">{sheet}</div><div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">Edit Lyrics… on the stage opens a sheet, 420 × 352 on the panel\'s black with a hairline edge, to fix a local LRC: metadata, timed lines 74 + 236 wide, and Export LRC, Cancel and Save Copy in the system accent. A bad file shows its error in danger red beside Add Lyric Line.{TGT} The app draws it on #2A2A2C with Save Copy in red.</div>')
 print('panel extras ok')
 
 # ---- lock card styles ----
@@ -192,11 +202,11 @@ def lock_board(fname, title, style, size, pane, caption):
     card, cw2, chh = lock_card(style, size, pane)
     H = chh + 80
     inner = ab((640-cw2)/2, 40, cw2, chh, card)
-    page(fname, title, 640, H + 72, f'<div style="position: relative; width: 640px; height: {H}px; {wallpaper()}; overflow: hidden"><div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25)"></div>{inner}</div><div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">{caption}</div>')
-    return H + 72
+    lines = -(-len(caption) // 104)
+    page(fname, title, 640, H + 32 + 17*lines, f'<div style="position: relative; width: 640px; height: {H}px; {wallpaper()}; overflow: hidden"><div style="position: absolute; inset: 0; background: rgba(0,0,0,0.25)"></div>{inner}</div><div style="padding: 14px 20px 18px; font-size: 12px; line-height: 17px; color: #AEAEB2">{caption}</div>')
+    return H + 32 + 17*lines
 hs = {}
-hs['LockCardAutomatic'] = lock_board('LockCardAutomatic.dc.html', 'Card · Automatic', 'automatic', 'compact', 'player', 'Automatic, the default: the card is lit by its own cover (blurred 44, saturated 1.3, washed and shaded to 0.22 at the foot), from 0.84 to 0.92 opaque by how bright the wallpaper behind it is. The warm brown is the sample cover light Settings previews with. Compact, 420 × 236, is the default size.')
-hs['LockCardTinted'] = lock_board('LockCardTinted.dc.html', 'Card · Tinted', 'glass', 'compact', 'player', 'Tinted: the same cover light at a fixed 0.88, whatever the wallpaper. With no cover both lit styles use #1C1C1E at the same opacity.')
+hs['LockCardAutomatic'] = lock_board('LockCardAutomatic.dc.html', 'Card · Automatic', 'automatic', 'compact', 'player', 'Automatic, the default: the card is lit by its own cover (blurred 44, saturated 1.3, washed and shaded to 0.22 at the foot), from 0.84 to 0.92 opaque by how bright the wallpaper behind it is. One of three styles, with Clear and Solid. The warm brown is the sample cover light Settings previews with. Compact, 420 × 236, is the default size.' + TGT + ' The app has a fourth style, Tinted, the same light at a fixed 0.88.')
 hs['LockCardClear'] = lock_board('LockCardClear.dc.html', 'Card · Clear', 'clear', 'compact', 'player', 'Clear: a black wash from 0.30, darkened only as far as the wallpaper needs for the card\'s tertiary text to keep 4.5 : 1. Type carries a 0.5 shadow. With Increase Contrast it draws as Solid.')
 hs['LockCardSolid'] = lock_board('LockCardSolid.dc.html', 'Card · Solid', 'solid', 'compact', 'player', 'Solid: #1C1C1E, opaque, no shadow on the type. Reduce Transparency turns every style into this one.')
 hs['LockCardLyrics'] = lock_board('LockCardLyrics.dc.html', 'Card · Lyrics pane', 'automatic', 'standard', 'lyrics', 'The Lyrics pane (Standard size): a small header, five lines 16 on a 26 pitch with the sung one white (four with translations, three on Compact), and a footer with progress and a small transport.')
