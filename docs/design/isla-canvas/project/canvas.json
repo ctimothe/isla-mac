@@ -655,6 +655,24 @@
       "h": 433,
       "page": "compare",
       "title": "After · Lock card: Tinted folds into Automatic"
+    },
+    "PlayBatteryLow.dc.html": {
+      "x": 0,
+      "y": 1860,
+      "w": 640,
+      "h": 420,
+      "page": "island",
+      "title": "Play · Battery low",
+      "is_interactive": true
+    },
+    "PlayBatteryFull.dc.html": {
+      "x": 720,
+      "y": 1860,
+      "w": 640,
+      "h": 400,
+      "page": "island",
+      "title": "Play · Full battery",
+      "is_interactive": true
     }
   },
   "order": [
@@ -696,6 +714,8 @@
     "AlertBatteryLow.dc.html",
     "AlertBatteryFull.dc.html",
     "AlertBatteryLowRu.dc.html",
+    "PlayBatteryLow.dc.html",
+    "PlayBatteryFull.dc.html",
     "PanelMusicEmpty.dc.html",
     "PanelShelfEmpty.dc.html",
     "PanelClipboardEmpty.dc.html",

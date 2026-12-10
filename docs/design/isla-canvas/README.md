@@ -1,11 +1,11 @@
 # Isla - OSS (design canvas): backup and generator
 
-The main design canvas for Isla is the private Claude Design canvas "Isla - OSS",
+The main design canvas for Isla is the public Claude Design canvas "Isla - OSS",
 https://claude.ai/artifact/6sJSMP9dVCT4VwE2dP4nrW. It is the source of truth for how every surface
-looks; this folder is its backup, taken from version `1796895418-468a` on 2026-12-07, and the
+looks; this folder is its backup, taken from version `1796896238-ff86` on 2026-12-10, and the
 generator that drew it from the code at `27e2e39` (release 0.5.0).
 
-- `project/canvas.json`: the index, 77 boards on 7 pages (Cover, Tokens, Components, Island, Panel,
+- `project/canvas.json`: the index, 79 boards on 7 pages (Cover, Tokens, Components, Island, Panel,
   Lock screen, Before and after), their positions and titles. Before and after pairs each board the
   design target changed with release 0.5.0's, kept in `generator/before/`.
 - `project/*.dc.html`: one file per board, the whole source.
@@ -23,7 +23,7 @@ When a change moves a token, a layout constant or a glyph recipe, change the mat
 
 ```bash
 cd docs/design/isla-canvas/generator
-python3 b_tokens.py && python3 b_tokens2.py && python3 b_tokens3.py && python3 b_comp.py && python3 b_more.py && python3 b_compare.py
+python3 b_tokens.py && python3 b_tokens2.py && python3 b_tokens3.py && python3 b_comp.py && python3 b_more.py && python3 b_compare.py && python3 b_play.py
 ```
 
 Sample text on the screen boards (song titles, file names, clipboard entries) is illustrative.
@@ -47,6 +47,12 @@ its change ships.
 - Small text never goes under 0.50: labels at 0.40 and advice at 0.45 become 0.55 (Headphones'
   "Connected", the player's times, Timer done, the battery alerts).
 - Battery Low's advice may run to three lines, which the Russian string needs.
+- The two Play boards on page 4 (`b_play.py`) run the battery alerts in motion. New in them: the
+  level fills as the alert lands (to 18 % for Battery Low, to full for Full Battery while the number
+  counts 96 to 100 and the battery glows once), and a click on Battery Low turns on Low Power Mode
+  (tint to yellow, "Low Power Mode is on.", gone after 2.2 s). The app has the spring, the pulse and
+  the 5 s hold only, and reads Low Power Mode without setting it. Open: whether Isla may switch it
+  without an admin password; if not, the click opens Battery settings.
 - Update ready: Install is solid in the accent; the app tints it at 0.22 like Later.
 - Welcome: three gestures at 13 pt and a 32 pt Get Started; shortcuts and the privacy line move to
   Settings.
