@@ -183,13 +183,15 @@ for locale in others:
         fail(f"en/{locale} key drift: {sorted(set(en_keys) ^ set(other_keys))}")
 
 # 3. Format specifiers must match between the locales, in order and in count:
-# a reordered or dropped %@ crashes or mislabels at format time.
+# a reordered or dropped %@ crashes or mislabels at format time. A literal
+# "%%" is removed first: "%d%% Battery" read "% B" (a space flag and a B) as
+# a specifier, and the Russian "%d%% заряда" none.
 specifier = re.compile(r"%(?:\d+\$)?[#0\- +I]*(?:\d+)?(?:\.\d+)?[hljztL]*[@a-zA-Z]")
 for locale in others:
     _, other_values = tables[locale]
     for key in sorted(set(en_values) & set(other_values)):
-        en_specs = specifier.findall(en_values[key])
-        other_specs = specifier.findall(other_values[key])
+        en_specs = specifier.findall(en_values[key].replace("%%", ""))
+        other_specs = specifier.findall(other_values[key].replace("%%", ""))
         if en_specs != other_specs:
             fail(f"specifier drift for {key!r}: en {en_specs} vs {locale} {other_specs}")
 
