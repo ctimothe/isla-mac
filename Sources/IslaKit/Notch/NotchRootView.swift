@@ -86,6 +86,7 @@ final class NotchRootView: NSView {
     }
 
     var onDragEntered: (() -> Void)?
+    var onTextDragEntered: (() -> Void)?
     var onDragExited: (() -> Void)?
     /// Where a drag in flight is, in this view's coordinates (AppKit's, origin
     /// at the bottom-left). The Shelf has two wells, Keep and AirDrop, and the
@@ -94,6 +95,8 @@ final class NotchRootView: NSView {
     /// raised just before `onDrop` and `onPromisedDrop`.
     var onDragMoved: ((CGPoint) -> Void)?
     var onDrop: (([URL]) -> Bool)?
+    /// Plain text dragged from another app straight onto the notch to translate.
+    var onTextDrop: ((String) -> Bool)?
     /// A drop that only promised its files (Mail, Photos, a browser) is about
     /// to be received. The files arrive later, through the inbox, so the target
     /// that was under the pointer has to be handed to it now.
@@ -113,10 +116,9 @@ final class NotchRootView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        // File promises as well as concrete URLs: Mail attachments, Photos
-        // items, and images dragged out of a browser offer only a promise, so
-        // registering for `.fileURL` alone silently refused all of them.
-        registerForDraggedTypes([.fileURL] + NSFilePromiseReceiver.readableDraggedTypes.map {
+        // File promises as well as concrete URLs (Mail, Photos, browsers), plus
+        // plain text so selected text dragged onto the notch opens Translate.
+        registerForDraggedTypes([.fileURL, .string] + NSFilePromiseReceiver.readableDraggedTypes.map {
             NSPasteboard.PasteboardType($0)
         })
     }
@@ -276,16 +278,26 @@ final class NotchRootView: NSView {
 
     // MARK: - Drag destination
 
+    enum DragPayloadKind: Equatable {
+        case files
+        case text
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard carriesFiles(sender), aimedAtPanel(sender) else { return [] }
+        guard let kind = dragKind(of: sender), aimedAtPanel(sender) else { return [] }
         isReceivingDrag = true
-        onDragEntered?()
-        onDragMoved?(convert(sender.draggingLocation, from: nil))
+        switch kind {
+        case .files:
+            onDragEntered?()
+            onDragMoved?(convert(sender.draggingLocation, from: nil))
+        case .text:
+            onTextDragEntered?()
+        }
         return .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard carriesFiles(sender) else { return [] }
+        guard let kind = dragKind(of: sender) else { return [] }
         // Once the panel is open the whole window is a valid target — that is
         // what it opened for. Until then the drag has to be over the island
         // itself, so passing across the top of the screen on the way somewhere
@@ -293,9 +305,14 @@ final class NotchRootView: NSView {
         guard isReceivingDrag || aimedAtPanel(sender) else { return [] }
         if !isReceivingDrag {
             isReceivingDrag = true
-            onDragEntered?()
+            switch kind {
+            case .files: onDragEntered?()
+            case .text: onTextDragEntered?()
+            }
         }
-        onDragMoved?(convert(sender.draggingLocation, from: nil))
+        if kind == .files {
+            onDragMoved?(convert(sender.draggingLocation, from: nil))
+        }
         return .copy
     }
 
@@ -309,18 +326,24 @@ final class NotchRootView: NSView {
 
     /// Asked once per drag. `draggingUpdated` arrives on every move of the
     /// pointer, and periodically while it rests, and each call read the dragged
-    /// items back off the drag pasteboard — a URL object per file, or promise
-    /// objects for Mail and Photos — to learn an answer that cannot change
+    /// items back off the drag pasteboard to learn an answer that cannot change
     /// within one drag. The sequence number is the drag session's own identity.
-    private var carriesFilesAnswer: (sequence: Int, answer: Bool)?
+    private var dragKindAnswer: (sequence: Int, kind: DragPayloadKind?)?
 
-    private func carriesFiles(_ sender: NSDraggingInfo) -> Bool {
-        if let known = carriesFilesAnswer, known.sequence == sender.draggingSequenceNumber {
-            return known.answer
+    private func dragKind(of sender: NSDraggingInfo) -> DragPayloadKind? {
+        if let known = dragKindAnswer, known.sequence == sender.draggingSequenceNumber {
+            return known.kind
         }
-        let answer = !urls(from: sender).isEmpty || !promiseReceivers(from: sender).isEmpty
-        carriesFilesAnswer = (sender.draggingSequenceNumber, answer)
-        return answer
+        let kind: DragPayloadKind?
+        if !urls(from: sender).isEmpty || !promiseReceivers(from: sender).isEmpty {
+            kind = .files
+        } else if draggedText(from: sender) != nil {
+            kind = .text
+        } else {
+            kind = nil
+        }
+        dragKindAnswer = (sender.draggingSequenceNumber, kind)
+        return kind
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
@@ -338,57 +361,79 @@ final class NotchRootView: NSView {
     }
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        carriesFiles(sender)
+        dragKind(of: sender) != nil
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
         isReceivingDrag = false
         // The release is a position too: the last move may have been a frame
         // ago, and a drop is decided by where the pointer *is*.
-        onDragMoved?(convert(sender.draggingLocation, from: nil))
         let files = urls(from: sender)
-        if !files.isEmpty { return onDrop?(files) ?? false }
+        if !files.isEmpty {
+            onDragMoved?(convert(sender.draggingLocation, from: nil))
+            return onDrop?(files) ?? false
+        }
 
         // Nothing concrete on the pasteboard, but the source promised files:
         // ask for them. They arrive asynchronously, so the drop is accepted
         // now and the shelf gains its cards as each one is written.
         let receivers = promiseReceivers(from: sender)
-        guard !receivers.isEmpty else { return false }
-        let destination = AppPaths.dropInbox()
-        guard let destination else { return false }
-        // The destination is read now, at the release, and travels with this
-        // drop's own receiver callbacks: a second drop made before this one's
-        // files land must not change where they go (review 2026-10-15).
-        let toAirDrop = onPromisedDrop?() ?? false
-        let releasedAt = Date()
-        // Not counted — coalesced.
-        //
-        // There is no reliable count to wait for: the reader is called once per
-        // promised *file*, one receiver can carry several, and `fileNames` is
-        // documented (and measured) to be empty until the promise has actually
-        // been called in. Anything that decides up front how many callbacks to
-        // expect therefore either delivers early and drops the rest, or waits
-        // for arrivals that never come.
-        //
-        // So each file that lands is added to a pending batch and delivery is
-        // pushed out a moment; a burst becomes one drop, a straggler an hour
-        // later becomes its own. Nothing is ever discarded for arriving late.
-        // Not the main queue: the reader call is wrapped in an
-        // `NSFileCoordination` read, so it blocks until the source app has
-        // finished writing — on the main thread that is the whole UI.
-        let queue = OperationQueue()
-        queue.qualityOfService = .userInitiated
-        //
-        // The reader holds the inbox, not this view. The view is rebuilt when a
-        // display changes, and a transfer that outlives it (an iCloud original
-        // still downloading) used to find nobody to hand the file to (G-025).
-        guard let inbox = promises else { return false }
-        for receiver in receivers {
-            receiver.receivePromisedFiles(atDestination: destination, options: [:], operationQueue: queue) { url, error in
-                inbox.arrived(url: url, error: error, toAirDrop: toAirDrop, releasedAt: releasedAt)
+        if !receivers.isEmpty {
+            onDragMoved?(convert(sender.draggingLocation, from: nil))
+            let destination = AppPaths.dropInbox()
+            guard let destination else { return false }
+            // The destination is read now, at the release, and travels with this
+            // drop's own receiver callbacks: a second drop made before this one's
+            // files land must not change where they go (review 2026-10-15).
+            let toAirDrop = onPromisedDrop?() ?? false
+            let releasedAt = Date()
+            // Not counted — coalesced.
+            //
+            // There is no reliable count to wait for: the reader is called once per
+            // promised *file*, one receiver can carry several, and `fileNames` is
+            // documented (and measured) to be empty until the promise has actually
+            // been called in. Anything that decides up front how many callbacks to
+            // expect therefore either delivers early and drops the rest, or waits
+            // for arrivals that never come.
+            //
+            // So each file that lands is added to a pending batch and delivery is
+            // pushed out a moment; a burst becomes one drop, a straggler an hour
+            // later becomes its own. Nothing is ever discarded for arriving late.
+            // Not the main queue: the reader call is wrapped in an
+            // `NSFileCoordination` read, so it blocks until the source app has
+            // finished writing — on the main thread that is the whole UI.
+            let queue = OperationQueue()
+            queue.qualityOfService = .userInitiated
+            //
+            // The reader holds the inbox, not this view. The view is rebuilt when a
+            // display changes, and a transfer that outlives it (an iCloud original
+            // still downloading) used to find nobody to hand the file to (G-025).
+            guard let inbox = promises else { return false }
+            for receiver in receivers {
+                receiver.receivePromisedFiles(atDestination: destination, options: [:], operationQueue: queue) { url, error in
+                    inbox.arrived(url: url, error: error, toAirDrop: toAirDrop, releasedAt: releasedAt)
+                }
             }
+            return true
         }
-        return true
+
+        if let text = draggedText(from: sender) {
+            return onTextDrop?(text) ?? false
+        }
+        return false
+    }
+
+    /// Pure text normalization for dragged strings: whitespace-only drags are
+    /// ignored so accidental selections never hijack the notch.
+    nonisolated static func normalizedDraggedText(_ raw: String?) -> String? {
+        guard let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed
+    }
+
+    private func draggedText(from sender: NSDraggingInfo) -> String? {
+        Self.normalizedDraggedText(sender.draggingPasteboard.string(forType: .string))
     }
 
     private func urls(from sender: NSDraggingInfo) -> [URL] {

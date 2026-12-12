@@ -105,6 +105,13 @@ enum NotchMetrics {
     static let hoverNudgeWidth: CGFloat = 8
     static let hoverNudgeDepth: CGFloat = 3
 
+    /// How far the shut island swells downward from the top bezel while pressed
+    /// on pointer-down (Apple *Designing Fluid Interfaces*: respond on down,
+    /// not on release). Split evenly left/right so the shape expands smoothly
+    /// about the camera without shifting its centre; zero under Reduce Motion.
+    static let pressSwellWidth: CGFloat = 4
+    static let pressSwellDepth: CGFloat = 2
+
     // The headphones, the volume pop-up and a new track are expanded alerts
     // since spec §19.5 c and d and §3.5 (amended 2026-11-15), sized by
     // `ExpandedAlertShape`, not by wings.

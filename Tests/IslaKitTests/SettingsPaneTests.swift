@@ -130,7 +130,7 @@ final class SettingsPaneTests: XCTestCase {
         // report on (`AmbientWatch.hasBattery`), and a CI virtual machine has none:
         // the row is not there to count, which is correct and not a missing switch.
         let expected: [SettingsSection: [String]] = [
-            .general: ["Launch at Login", "Open on Hover", "Swipe to Open and Close"]
+            .general: ["Launch at Login", "Open on Hover", "Swipe to Open and Close", "Quiet in Full Screen"]
                 + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Warning", "Fully Charged"] : [])
                 // Volume and Brightness joined in R5 (spec §12), off by default;
                 // Microphone and Camera and Downloads on 2026-11-14, off by default.

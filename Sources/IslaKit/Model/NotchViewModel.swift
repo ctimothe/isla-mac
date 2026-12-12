@@ -109,7 +109,10 @@ final class NotchViewModel: ObservableObject {
     }
     @Published var isDropTargeted = false {
         didSet {
-            guard isDropTargeted else { return }
+            if !isDropTargeted {
+                isTextDropTargeted = false
+                return
+            }
             endPageGesture()
             // The drop surface is the panel's whole answer while a drag is
             // over it; a level under it would be a second thing to look at.
@@ -117,6 +120,9 @@ final class NotchViewModel: ObservableObject {
             stripNotice = nil
         }
     }
+    /// True while plain text (not files) is being dragged onto the notch to
+    /// translate; cleared whenever `isDropTargeted` ends.
+    @Published var isTextDropTargeted = false
     /// Which of the Shelf's two wells a drag in flight is over (spec §8.3): the
     /// one the drop will use, and the one that lights. Meaningful only while
     /// `isDropTargeted`; put back to `.keep` whenever a drag ends, so the next
@@ -243,6 +249,8 @@ final class NotchViewModel: ObservableObject {
     var onTimerControl: ((TimerControl) -> Void)?
     /// A microphone control was pressed. The controller's.
     var onMicrophoneControl: ((MicrophoneControl) -> Void)?
+    /// An Agent live activity card button was pressed. The controller's.
+    var onAgentControl: ((AgentControl) -> Void)?
     /// Whether the island shows a live activity's card of controls right now.
     var showsLiveControls: Bool {
         guard let kind = expandedLive, case .live(let live) = activity else { return false }

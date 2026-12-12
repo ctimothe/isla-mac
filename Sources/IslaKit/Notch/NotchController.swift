@@ -231,6 +231,7 @@ final class NotchController {
             .store(in: &liveCancellables)
         stores.live.onTimerFinished = { [weak self] duration in self?.timerFinished(duration) }
         stores.live.onDownloadEvent = { [weak self] event in self?.downloadEvent(event) }
+        stores.live.onAgentNeedsAttention = { [weak self] state in self?.agentNeedsAttention(state) }
         stores.promises.onBatch = { [weak self] urls in
             self?.promisedFilesArrived(urls)
         }
@@ -540,6 +541,7 @@ final class NotchController {
         vm.liveActivities = stores.live.live
         vm.onTimerControl = { [weak self] in self?.timerControl($0) }
         vm.onMicrophoneControl = { [weak self] in self?.microphoneControl($0) }
+        vm.onAgentControl = { [weak self] in self?.agentControl($0) }
         vm.onUpdateAction = { [weak self] in self?.updateAlertAction($0) }
         vm.onConfirmation = { [weak self] in self?.presentConfirmation($0) }
         vm.onStripClosed = { [weak self] in self?.stripClosed($0) }
@@ -562,10 +564,21 @@ final class NotchController {
             // would take away the place it came from (and the drop is refused,
             // `acceptDrop`).
             guard !ShelfDragSource.isDraggingOut else { return }
+            Haptics.alignment()
             // The drop surface is presented over whatever is chosen — the
             // welcome too — and comes off it when the drag ends (spec §19.7).
             // A drag that found the island shut opened it, and shuts it again.
             if !vm.isOpen { self.dragOpenedPanel = true }
+            vm.isTextDropTargeted = false
+            vm.isDropTargeted = true
+            self.setOpen(true)
+        }
+        root.onTextDragEntered = { [weak self] in
+            guard let self, let vm = self.viewModel else { return }
+            guard !ShelfDragSource.isDraggingOut, !vm.wantsKeyboard else { return }
+            Haptics.alignment()
+            if !vm.isOpen { self.dragOpenedPanel = true }
+            vm.isTextDropTargeted = true
             vm.isDropTargeted = true
             self.setOpen(true)
         }
@@ -580,7 +593,10 @@ final class NotchController {
                 atBodyPoint: ShelfDropTarget.bodyPoint(windowPoint: point, contentRect: body),
                 bodyWidth: vm.openBodySize.width, notchHeight: vm.geometry.notchSize.height
             )
-            if vm.shelfDropTarget != target { vm.shelfDropTarget = target }
+            if vm.shelfDropTarget != target {
+                vm.shelfDropTarget = target
+                Haptics.levelChange()
+            }
         }
         root.onPromisedDrop = { [weak self] in
             guard let vm = self?.viewModel else { return false }
@@ -609,6 +625,14 @@ final class NotchController {
             let accepted = vm.acceptDrop(urls: urls)
             self.endDropSurface()
             return accepted
+        }
+        root.onTextDrop = { [weak self] text in
+            guard let self, let vm = self.viewModel else { return false }
+            vm.isDropTargeted = false
+            vm.shelfDropTarget = .keep
+            self.dragOpenedPanel = false
+            self.translateCommanded(text)
+            return true
         }
 
         // Escape folds the panel from any surface. It used to be bound inside the

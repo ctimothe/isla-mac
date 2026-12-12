@@ -14,11 +14,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// restarting is offered at once.
     static let feedLaunchCheckDelay: TimeInterval = 3
 
-    /// The browser returns from Spotify's consent page through the app's URL
-    /// scheme; the account object finishes the token exchange.
+    /// Routes `isla://` URLs: `isla://agent/...` drives the Agent live
+    /// activity from shell scripts and tools; every other callback returns
+    /// from Spotify's consent page.
     func application(_ application: NSApplication, open urls: [URL]) {
-        for url in urls where url.scheme == "isla" {
-            SpotifyAccount.shared.handleCallback(url)
+        for url in urls where url.scheme?.lowercased() == "isla" {
+            if url.host?.lowercased() == "agent" {
+                _ = controller?.handleAgentURL(url)
+            } else {
+                SpotifyAccount.shared.handleCallback(url)
+            }
         }
     }
 

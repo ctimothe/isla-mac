@@ -246,8 +246,13 @@ extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
   corrected in place by re-reads over the next 3 s; power back within 1 s of
   leaving is not news. A Mac without a battery shows no Charging activity.
 - **Locked.** A lock glyph in the wing (§12).
-- **Timer, Stopwatch, Recording, Downloads.** Their glyph and their time or
-  ring (`LiveActivityViews`).
+- **Timer, Stopwatch, Recording, Downloads, Agent.** Their glyph and their time,
+  ring, or step badge (`LiveActivityViews`, `AgentActivityView`). An **Agent**
+  activity is driven explicitly through `isla://agent/...` URLs or App Intents
+  (`AgentActivityCenter`), never watches passively, auto-expires after its TTL,
+  tints the shut island's stroke by phase (lagoon running, amber needs input,
+  green done, red failed), and expands into a card with shimmer status,
+  progress bar, **Open** (for the originating app) and **Dismiss**.
 - On a synthetic notch, covers and glyphs scale down with the notch's height.
 
 ### 5.6 Expanded alerts
@@ -683,7 +688,8 @@ from it, so a setting is added there, not in a view. It opens on the section
 last shown.
 
 - **General**: Launch at Login, Open on Hover (and its delay), Swipe to Open
-  and Close, Panel Width; "The island shows": Charger Connected, Low Battery
+  and Close, Quiet in Full Screen (on by default; suppresses non-urgent alerts
+  over full-screen apps), Panel Width; "The island shows": Charger Connected, Low Battery
   Warning, Fully Charged (battery rows only on a Mac with a battery),
   Headphones, New Tracks, Microphone and Camera, Downloads, Volume and
   Brightness, and the Accessibility state when that needs it.
@@ -854,8 +860,16 @@ these are what ship.
   overshoot inside content: a song carries momentum); the caption turns on
   `captionTurnOut` and `captionTurnIn`.
 - **A skip**: `Theme.trackSwap` (0.3 / 1.0), the cover from 0.96.
-- **Hover**: `Theme.hoverNudge`. **The lock card**: `Theme.lockCardMorph`
-  (0.36 / 1.0).
+- **Hover & press**: `Theme.hoverNudge`; pressing the shut island swells it
+  slightly downward from the top bezel (`NotchMetrics.pressSwellWidth` /
+  `pressSwellDepth`, zero under Reduce Motion), and physical latches (pull
+  commit, drag catch, drop-well switch, page boundary) mark their frame with
+  `Haptics`. **The lock card**: `Theme.lockCardMorph` (0.36 / 1.0).
+- **Ambient light & text drop**: the open player and lyric stage cast a
+  restrained radial wash from `CoverTint` (`CoverAmbientWash`, zero under
+  Reduce Transparency, Increase Contrast or greyscale covers). Dragging plain
+  text onto the notch opens the drop surface's Translate well and sends the
+  dropped text straight to Translate.
 - **Reduce Motion**: `Theme.reducedMotion`, 0.24 s ease-in-out.
 - A transparent window is cut once; morphs never resize it.
 

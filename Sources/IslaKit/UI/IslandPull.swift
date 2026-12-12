@@ -125,7 +125,15 @@ struct IslandPull: Equatable {
         var progress: CGFloat
     }
 
+    /// Hysteresis ratio for releasing the commit latch if the user pulls back
+    /// before lifting, so jitter near `commitDistance` never re-triggers haptics.
+    static let latchReleaseRatio: CGFloat = 0.6
+
     private(set) var stage: Stage = .idle
+    /// True once a live pull has crossed `commitDistance` on its own travel
+    /// (not over the lock screen). Used by the view model to fire a single
+    /// `.alignment` haptic right at the physical latch point.
+    private(set) var latched = false
     private var aim: Aim = .close
     private var decided = CGSize.zero
     /// The fingers' travel toward the aim since the began: down to open, up
@@ -184,6 +192,7 @@ struct IslandPull: Equatable {
     private mutating func begin(_ context: Context) {
         decided = .zero
         progress = 0
+        latched = false
         samples = []
         stage = .refused
         guard context.enabled, !context.travelling, let aim = Self.aim(for: context) else { return }
@@ -220,6 +229,7 @@ struct IslandPull: Equatable {
             return .pass
         }
         stage = .pulling
+        updateLatch()
         return .stretch(stretch)
     }
 
@@ -233,7 +243,17 @@ struct IslandPull: Equatable {
         let step = toward(event)
         progress += step
         samples.append(Sample(time: event.time, progress: step))
+        updateLatch()
         return stretch
+    }
+
+    private mutating func updateLatch() {
+        guard aim != .refuse else { return }
+        if !latched, progress >= Self.commitDistance {
+            latched = true
+        } else if latched, progress < Self.commitDistance * Self.latchReleaseRatio {
+            latched = false
+        }
     }
 
     /// The outline's give: the rubber band of the travel, toward the aim's

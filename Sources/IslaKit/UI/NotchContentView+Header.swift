@@ -101,6 +101,14 @@ extension NotchContentView {
                                 onAction: { vm.onMicrophoneControl?($0) }
                             )
                             .transition(Theme.expandedArrival(reduceMotion: reduceMotion))
+                        } else if vm.showsLiveControls, case .agent(let state) = live {
+                            AgentControlsView(
+                                state: state, size: size, notchHeight: vm.geometry.notchSize.height,
+                                increaseContrast: appearance.increaseContrast,
+                                reduceMotion: reduceMotion,
+                                onAction: { vm.onAgentControl?($0) }
+                            )
+                            .transition(Theme.expandedArrival(reduceMotion: reduceMotion))
                         } else if vm.showsLiveControls {
                             TimerControlsView(
                                 live: live, size: size, notchHeight: vm.geometry.notchSize.height,

@@ -305,6 +305,15 @@ extension NotchViewModel {
         SettingsRowID.newTracks.isOn(in: defaults)
     }
 
+    /// Quiet in Full Screen: defaults to **on** (matching the existing full-screen
+    /// restraint); turning it off lets track, headphone, and agent alerts show
+    /// over full-screen apps while still keeping mirrored/projector quietness.
+    static let quietInFullScreenKey = "island.quietInFullScreen"
+    static var quietInFullScreenEnabled: Bool { quietInFullScreenEnabled(in: .standard) }
+    static func quietInFullScreenEnabled(in defaults: UserDefaults) -> Bool {
+        SettingsRowID.quietInFullScreen.isOn(in: defaults)
+    }
+
     /// Copies each renamed row's old value to its new key — only where the new
     /// key has never been written, so it runs once in effect (the copy is a
     /// write to the new key, and the next launch finds it set) and never
