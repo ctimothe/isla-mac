@@ -233,6 +233,93 @@ struct PreviousTrackIntent: AppIntent {
     }
 }
 
+// MARK: - Agent Live Activity
+
+struct StartAgentActivityIntent: AppIntent {
+    static var title: LocalizedStringResource = "Start Agent Activity"
+    static var description = IntentDescription(
+        "Shows a running agent, build, or workflow on Isla's island."
+    )
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Title", default: "Agent")
+    var title: String
+
+    @Parameter(title: "Status", default: "")
+    var status: String
+
+    @Parameter(title: "Progress", default: nil)
+    var progress: Double?
+
+    @Parameter(title: "App Bundle ID", default: nil)
+    var appBundleID: String?
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let controller = try liveController()
+        controller.applyAgentCommand(.start(
+            id: AgentActivityState.defaultID,
+            title: AgentActivityState.sanitize(title, limit: AgentActivityState.maxTitleLength) ?? "Agent",
+            status: AgentActivityState.sanitize(status, limit: AgentActivityState.maxStatusLength) ?? "",
+            phase: .running,
+            progress: progress.map { min(1, max(0, $0)) },
+            step: nil,
+            total: nil,
+            appBundleID: AgentActivityState.sanitize(appBundleID, limit: 120),
+            ttl: nil
+        ))
+        return .result()
+    }
+}
+
+struct UpdateAgentActivityIntent: AppIntent {
+    static var title: LocalizedStringResource = "Update Agent Activity"
+    static var description = IntentDescription(
+        "Updates the status, progress, or attention state of Isla's Agent activity."
+    )
+    static var openAppWhenRun = false
+
+    @Parameter(title: "Status", default: nil)
+    var status: String?
+
+    @Parameter(title: "Phase", default: "running")
+    var phase: String
+
+    @Parameter(title: "Progress", default: nil)
+    var progress: Double?
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let controller = try liveController()
+        controller.applyAgentCommand(.update(
+            id: nil,
+            title: nil,
+            status: AgentActivityState.sanitize(status, limit: AgentActivityState.maxStatusLength),
+            phase: AgentActivityState.Phase.parse(phase),
+            progress: progress.map { min(1, max(0, $0)) },
+            step: nil,
+            total: nil,
+            appBundleID: nil,
+            ttl: nil
+        ))
+        return .result()
+    }
+}
+
+struct EndAgentActivityIntent: AppIntent {
+    static var title: LocalizedStringResource = "End Agent Activity"
+    static var description = IntentDescription(
+        "Clears the active Agent activity from Isla's island."
+    )
+    static var openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        try liveController().applyAgentCommand(.end(id: nil))
+        return .result()
+    }
+}
+
 // MARK: - Phrases
 
 /// What Spotlight and Siri will accept out loud, without the user building a

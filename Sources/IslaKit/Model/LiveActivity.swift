@@ -17,12 +17,16 @@ enum LiveActivity: Equatable {
     case stopwatch(IslandTimerState)
     /// Downloads in progress in ~/Downloads, oldest first (S5).
     case downloads([DownloadProgress])
+    /// An AI agent, build, or Shortcut workflow driven by `isla://agent` or App Intents.
+    case agent(AgentActivityState)
 
     /// §19.1's live ranks, amended 2026-11-14. Recording outranks everything
     /// live: it is the one that says something is listening. A timer is a
     /// deadline the person set and outranks the song; a stopwatch counts
     /// up and has no deadline, but is still the person's own; a download is
-    /// the Mac's, under the song and over the Shelf. Music is 14, the Shelf 16.
+    /// the Mac's, under the song and over the Shelf. Music is 13, the Shelf 16.
+    /// An agent waiting for user approval takes priority over timers; a running
+    /// agent stands over music so the song waits as the bubble beside it.
     var rank: Int {
         switch self {
         // What the person started and is watching stands over the song
@@ -33,6 +37,7 @@ enum LiveActivity: Equatable {
         // lasts while the app records, so it waits beside the song as the
         // bubble, where its Unmute is one click away. It ranked last, under
         // the Shelf, until then, and a muted call went out of sight.
+        case .agent(let state): return state.phase == .needsInput ? 10 : 12
         case .timer: return 11
         case .stopwatch: return 12
         case .recording: return 14
@@ -41,11 +46,12 @@ enum LiveActivity: Equatable {
     }
 
     /// Whether a click opens a card of controls in place: a timer's Pause
-    /// and Cancel, the microphone's Mute and Quit. A camera alone has
-    /// nothing to mute and names no app, and a download has nothing to do.
+    /// and Cancel, the microphone's Mute and Quit, or an agent's Open and
+    /// Dismiss. A camera alone has nothing to mute and names no app, and a
+    /// download has nothing to do.
     var hasControls: Bool {
         switch self {
-        case .timer, .stopwatch: return true
+        case .timer, .stopwatch, .agent: return true
         case .recording(let state): return !state.microphoneApps.isEmpty
         case .downloads: return false
         }
@@ -59,6 +65,7 @@ enum LiveActivity: Equatable {
         case .timer: return "timer"
         case .stopwatch: return "stopwatch"
         case .downloads: return "downloads"
+        case .agent: return "agent"
         }
     }
 
@@ -67,7 +74,7 @@ enum LiveActivity: Equatable {
     var isTimer: Bool {
         switch self {
         case .timer, .stopwatch: return true
-        case .recording, .downloads: return false
+        case .recording, .downloads, .agent: return false
         }
     }
 
@@ -75,13 +82,14 @@ enum LiveActivity: Equatable {
     /// order is a test.
     static func standing(
         capture: CaptureState?, countdown: IslandTimerState?, stopwatch: IslandTimerState?,
-        downloads: [DownloadProgress]
+        downloads: [DownloadProgress], agent: AgentActivityState? = nil
     ) -> [LiveActivity] {
         var live: [LiveActivity] = []
         if let capture, !capture.isEmpty { live.append(.recording(capture)) }
         if let countdown { live.append(.timer(countdown)) }
         if let stopwatch { live.append(.stopwatch(stopwatch)) }
         if !downloads.isEmpty { live.append(.downloads(downloads)) }
+        if let agent { live.append(.agent(agent)) }
         return live.sorted { $0.rank < $1.rank }
     }
 
@@ -107,6 +115,14 @@ enum LiveActivity: Equatable {
                 return localized("Downloading %@, %d percent", first.name, Int((fraction * 100).rounded()))
             }
             return localized("Downloading %@", first.name)
+        case .agent(let state):
+            if state.phase == .needsInput {
+                return state.status.isEmpty
+                    ? localized("%@, needs input", state.title)
+                    : localized("%@, needs input: %@", state.title, state.status)
+            }
+            if state.status.isEmpty { return state.title }
+            return "\(state.title), \(state.status)"
         }
     }
 }

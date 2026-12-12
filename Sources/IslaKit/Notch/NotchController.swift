@@ -231,6 +231,7 @@ final class NotchController {
             .store(in: &liveCancellables)
         stores.live.onTimerFinished = { [weak self] duration in self?.timerFinished(duration) }
         stores.live.onDownloadEvent = { [weak self] event in self?.downloadEvent(event) }
+        stores.live.onAgentNeedsAttention = { [weak self] state in self?.agentNeedsAttention(state) }
         stores.promises.onBatch = { [weak self] urls in
             self?.promisedFilesArrived(urls)
         }
@@ -540,6 +541,7 @@ final class NotchController {
         vm.liveActivities = stores.live.live
         vm.onTimerControl = { [weak self] in self?.timerControl($0) }
         vm.onMicrophoneControl = { [weak self] in self?.microphoneControl($0) }
+        vm.onAgentControl = { [weak self] in self?.agentControl($0) }
         vm.onUpdateAction = { [weak self] in self?.updateAlertAction($0) }
         vm.onConfirmation = { [weak self] in self?.presentConfirmation($0) }
         vm.onStripClosed = { [weak self] in self?.stripClosed($0) }

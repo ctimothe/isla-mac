@@ -249,6 +249,8 @@ final class NotchViewModel: ObservableObject {
     var onTimerControl: ((TimerControl) -> Void)?
     /// A microphone control was pressed. The controller's.
     var onMicrophoneControl: ((MicrophoneControl) -> Void)?
+    /// An Agent live activity card button was pressed. The controller's.
+    var onAgentControl: ((AgentControl) -> Void)?
     /// Whether the island shows a live activity's card of controls right now.
     var showsLiveControls: Bool {
         guard let kind = expandedLive, case .live(let live) = activity else { return false }

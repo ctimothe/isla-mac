@@ -35,6 +35,7 @@ final class LiveActivityHub: ObservableObject {
         var onMain: @Sendable (@escaping @MainActor @Sendable () -> Void) -> Void = { work in
             DispatchQueue.main.async { MainActor.assumeIsolated { work() } }
         }
+        var agent: AgentActivityCenter? = nil
 
         @MainActor static var live: Environment {
             Environment(
@@ -46,7 +47,8 @@ final class LiveActivityHub: ObservableObject {
                     return DownloadWatch(environment: .live(folder: folder))
                 },
                 timers: IslandTimerCenter(),
-                notificationCenter: .default
+                notificationCenter: .default,
+                agent: AgentActivityCenter()
             )
         }
     }
@@ -61,8 +63,11 @@ final class LiveActivityHub: ObservableObject {
     var onTimerFinished: ((TimeInterval) -> Void)?
     /// A download finished or a file came by AirDrop.
     var onDownloadEvent: ((DownloadEvent) -> Void)?
+    /// An agent entered `.needsInput` or `.failed` and wants the island card.
+    var onAgentNeedsAttention: ((AgentActivityState) -> Void)?
 
     let timers: IslandTimerCenter
+    let agent: AgentActivityCenter
     private let environment: Environment
     private var capture: CaptureWatch?
     private var downloads: DownloadWatch?
@@ -79,6 +84,7 @@ final class LiveActivityHub: ObservableObject {
         let environment = environment ?? .live
         self.environment = environment
         timers = environment.timers
+        agent = environment.agent ?? AgentActivityCenter()
     }
 
     func start() {
@@ -95,12 +101,15 @@ final class LiveActivityHub: ObservableObject {
             guard let self else { return }
             self.onTimerFinished?(self.lastDuration)
         }
-        timers.$countdown.combineLatest(timers.$stopwatch)
-            .sink { [weak self] countdown, stopwatch in
+        agent.onNeedsAttention = { [weak self] state in
+            self?.onAgentNeedsAttention?(state)
+        }
+        timers.$countdown.combineLatest(timers.$stopwatch, agent.$current)
+            .sink { [weak self] countdown, stopwatch, agentState in
                 guard let self else { return }
                 if case .countdown(let duration)? = countdown?.kind { self.lastDuration = duration }
                 self.persist(countdown: countdown, stopwatch: stopwatch)
-                self.publish(countdown: countdown, stopwatch: stopwatch)
+                self.publish(countdown: countdown, stopwatch: stopwatch, agent: agentState)
             }
             .store(in: &cancellables)
         defaultsObserver = environment.notificationCenter.addObserver(
@@ -115,6 +124,7 @@ final class LiveActivityHub: ObservableObject {
         if let defaultsObserver { environment.notificationCenter.removeObserver(defaultsObserver) }
         defaultsObserver = nil
         cancellables.removeAll()
+        agent.dismiss()
         // Isla is quitting: the mute goes with it, before the process does.
         if microphoneMuted {
             microphoneMuted = false
@@ -193,14 +203,14 @@ final class LiveActivityHub: ObservableObject {
     }
 
     private func republish() {
-        publish(countdown: timers.countdown, stopwatch: timers.stopwatch)
+        publish(countdown: timers.countdown, stopwatch: timers.stopwatch, agent: agent.current)
     }
 
-    private func publish(countdown: IslandTimerState?, stopwatch: IslandTimerState?) {
+    private func publish(countdown: IslandTimerState?, stopwatch: IslandTimerState?, agent: AgentActivityState?) {
         var capture = captureState
         capture.microphoneMuted = microphoneMuted && !capture.microphoneApps.isEmpty
         let next = LiveActivity.standing(
-            capture: capture, countdown: countdown, stopwatch: stopwatch, downloads: activeDownloads
+            capture: capture, countdown: countdown, stopwatch: stopwatch, downloads: activeDownloads, agent: agent
         )
         if next != live { live = next }
     }

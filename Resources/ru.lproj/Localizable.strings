@@ -660,3 +660,9 @@
 "Timer" = "Таймер";
 "Translate in Isla" = "Перевести в Isla";
 "Release to translate" = "Отпустите, чтобы перевести";
+"Working…" = "В работе…";
+"Needs input" = "Нужен ответ";
+"Failed" = "Ошибка";
+"Dismiss" = "Скрыть";
+"%@, needs input" = "%@, нужен ответ";
+"%@, needs input: %@" = "%@, нужен ответ: %@";
