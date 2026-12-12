@@ -332,7 +332,9 @@ extension NotchController {
             // `.hideMenuBar` rather than `.autoHideMenuBar`: the latter is a
             // preference many people keep on all day, the former is an app
             // that took the whole screen.
-            fullScreenFrontmost: !presentingOnly && (options.contains(.fullScreen) || options.contains(.hideMenuBar)),
+            fullScreenFrontmost: !presentingOnly
+                && NotchViewModel.quietInFullScreenEnabled
+                && (options.contains(.fullScreen) || options.contains(.hideMenuBar)),
             displayMirrored: active.contains { CGDisplayIsInMirrorSet($0) != 0 },
             soleExternalDisplay: Self.isSoleExternalDisplay(
                 displaysAreBuiltIn: active.map { CGDisplayIsBuiltin($0) != 0 },

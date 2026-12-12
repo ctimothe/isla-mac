@@ -118,7 +118,7 @@ final class SettingsTableTests: XCTestCase {
             // R5 (spec §12) turns Volume and Brightness on: last in "The island shows", off by default.
             // 2026-11-14 (plan islandcn-activities): the battery alerts sit
             // with the charger, Microphone and Camera and Downloads after New Tracks.
-            .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .fullBattery,
+            .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .panelWidth, .charging, .lowBattery, .fullBattery,
                        .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness],
             .privacy: [.clipboardHistory, .includeImages, .keepPinned, .coverClipboard, .coverTranslate, .hideFromRecording],
             .shortcuts: [.shortcutOpenPanel, .shortcutClipboard, .shortcutLyrics, .shortcutTranslate],
@@ -174,8 +174,8 @@ final class SettingsTableTests: XCTestCase {
         var hover = SettingsContext()
         hover.opensOnHover = true
         XCTAssertEqual(
-            SettingsTable.rows(for: .general, context: hover).prefix(5),
-            [.launchAtLogin, .openOnHover, .hoverDelay, .swipeToOpen, .panelWidth],
+            SettingsTable.rows(for: .general, context: hover).prefix(6),
+            [.launchAtLogin, .openOnHover, .hoverDelay, .swipeToOpen, .quietInFullScreen, .panelWidth],
             "the delay is only a row while a hover is what opens the panel"
         )
         XCTAssertFalse(SettingsTable.rows(for: .general).contains(.hoverDelay))
@@ -421,7 +421,7 @@ final class SettingsTableTests: XCTestCase {
         // Visible in General, last in "The island shows", and nowhere else.
         XCTAssertEqual(
             SettingsTable.rows(for: .general, context: SettingsContext()),
-            [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .lowBattery, .fullBattery,
+            [.launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .panelWidth, .charging, .lowBattery, .fullBattery,
              .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness]
         )
         for section in SettingsSection.allCases where section != .general {
@@ -534,6 +534,7 @@ final class SettingsTableTests: XCTestCase {
             .openOnHover: .off,
             // Local, and only over the island's own hit region (owner, 2026-10-25).
             .swipeToOpen: .on,
+            .quietInFullScreen: .on,
             .charging: .on, .headphones: .on, .newTracks: .on,
             .volumeAndBrightness: .off,
             .clipboardHistory: .on, .includeImages: .on, .keepPinned: .off,
