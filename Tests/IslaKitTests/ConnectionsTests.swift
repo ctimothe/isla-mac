@@ -92,39 +92,7 @@ final class ConnectionsTests: XCTestCase {
     func testTheDetailsAreRussianToo() {
         LabLocalization.use("ru")
         defer { LabLocalization.use("en") }
-        XCTAssertEqual(SettingsSection.connections.title, "Сервисы")
         XCTAssertNotEqual(PlayerConnections.detail(.none), "Controls and lyrics, no favorites")
         XCTAssertNotEqual(PlayerConnections.spotifyDetail(connected: false), "Sign in for Liked Songs")
-    }
-
-    /// The system pane icons come from the injected lookup, once per refresh,
-    /// and a lookup that has none leaves the drawn tile to draw.
-    func testSystemPaneIconsAreAskedOnceAndMayBeMissing() {
-        var asks = 0
-        let icon = NSImage(size: NSSize(width: 8, height: 8))
-        let icons = AppIcons(lookups: AppIcons.Lookups(
-            applicationURL: { _ in nil },
-            icon: { _ in NSImage() },
-            displayName: { _ in "" },
-            systemIcon: { source in
-                asks += 1
-                return source == .graphicIcon("com.apple.graphic-icon.gear") ? icon : nil
-            }
-        ))
-        XCTAssertTrue(icons.systemIcon(.graphicIcon("com.apple.graphic-icon.gear")) === icon)
-        XCTAssertTrue(icons.systemIcon(.graphicIcon("com.apple.graphic-icon.gear")) === icon)
-        XCTAssertNil(icons.systemIcon(.graphicIcon("com.apple.graphic-icon.nope")))
-        XCTAssertNil(icons.systemIcon(.graphicIcon("com.apple.graphic-icon.nope")))
-        XCTAssertEqual(asks, 2, "one question per source between refreshes")
-        icons.refresh()
-        _ = icons.systemIcon(.graphicIcon("com.apple.graphic-icon.gear"))
-        XCTAssertEqual(asks, 3)
-    }
-
-    /// An extension is trusted only when the bundle at the path is the one
-    /// named: a moved or replaced bundle must not lend Isla its icon.
-    func testASettingsExtensionMustBeTheBundleItClaims() {
-        XCTAssertFalse(AppIcons.extensionMatches(path: "/nonexistent/LockScreen.appex", bundleID: "com.apple.Lock-Screen-Settings.extension"))
-        XCTAssertFalse(AppIcons.graphicIconTypeExists("com.apple.graphic-icon.this-is-not-a-type"))
     }
 }

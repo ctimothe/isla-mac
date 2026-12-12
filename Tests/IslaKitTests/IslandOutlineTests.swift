@@ -76,7 +76,7 @@ final class IslandOutlineTests: XCTestCase {
     private let references: [(name: String, size: CGSize, top: CGFloat, bottom: CGFloat)] = [
         ("the resting notch", CGSize(width: 225.4, height: 38), 8.67, 12.67),
         ("the player", CGSize(width: 425.4, height: 198), 34, 44),
-        ("Battery Low", CGSize(width: 325.4, height: 113), 22, 40),
+        ("Battery Low", CGSize(width: 336, height: 120), 24, 36),
     ]
 
     func testEveryReferenceShapeIsTheSpecsQuadraticConstruction() {

@@ -44,7 +44,7 @@ final class ClipboardLayoutTests: XCTestCase {
         XCTAssertEqual(standard, CGRect(x: 16, y: 46, width: 528, height: 206), "from the first row's top to 10 above the foot")
         XCTAssertEqual(standard.maxY, ClipboardLayout.contentHeight - 10)
         let alert = ClipboardLayout.viewport(bodyWidth: 560, showsAlert: true)
-        XCTAssertEqual(alert.minY, 98, "the list sits 8 below the 44 pt alert")
+        XCTAssertEqual(alert.minY, 130 - 38, "the board's first row is at 130, 8 below the 40 pt alert from 82")
         let asking = ClipboardLayout.viewport(bodyWidth: 560, confirming: true)
         XCTAssertEqual(asking.maxY, ClipboardLayout.confirmBar(bodyWidth: 560).minY)
         XCTAssertEqual(ClipboardLayout.overflowFade, 26)
@@ -58,11 +58,12 @@ final class ClipboardLayoutTests: XCTestCase {
         XCTAssertEqual(bar.maxY, ClipboardLayout.contentHeight - 8)
     }
 
-    func testTheDeniedAlertIsBodyLessThirtyTwoBy44WithTheWarningColours() {
-        XCTAssertEqual(ClipboardLayout.alertHeight, 44)
+    func testTheDeniedAlertIsBodyLessThirtyTwoBy40WithTheWarningColours() {
+        XCTAssertEqual(ClipboardLayout.alertTop, 82 - 38, "just under the search row")
+        XCTAssertEqual(ClipboardLayout.alertHeight, 40)
         XCTAssertEqual(ClipboardLayout.alertRadius, 9)
-        XCTAssertEqual(ClipboardLayout.alertFillOpacity, 0.12)
-        XCTAssertEqual(ClipboardLayout.alertRingOpacity, 0.35)
+        XCTAssertEqual(ClipboardLayout.alertFillOpacity, 0.14, "no ring")
+        XCTAssertEqual(ClipboardLayout.alertButtonHeight, 24)
         let warning = NSColor(Theme.warning).usingColorSpace(.sRGB)
         XCTAssertEqual(Double(warning?.redComponent ?? 0), 1, accuracy: 0.003)
         XCTAssertEqual(Double(warning?.greenComponent ?? 0), 159.0 / 255, accuracy: 0.003)

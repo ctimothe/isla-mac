@@ -37,3 +37,48 @@ extension VisualLabPillTests {
         }
     }
 }
+
+/// Battery Low and Full Battery (spec §5.6) in the lab: the box under the
+/// notch at rest, in English and Russian, and the pill's pulse and its change
+/// to Low Power Mode as frames, three times their size.
+extension VisualLabPillTests {
+    func testBatteryAlertVariants() async throws {
+        let session = try makeSession()
+        let shoot = LabPhotographer(session: session, surface: "pill")
+        let alert = CGSize(width: Self.pillSize.width, height: 150)
+        let cases: [(String, AmbientActivity, [LabVariant], String?)] = [
+            ("battery-low", .batteryLow(level: 18, lowPowerMode: false), [.base, .light, .russian, .w480],
+             "18% Battery: the Medium box, the line says a click opens Battery settings, the iPhone's red pill."),
+            ("battery-low-power-mode", .batteryLow(level: 18, lowPowerMode: true), [.base, .russian],
+             "Low Power Mode already on: the yellow pill, the battery black, no ring, nothing to click."),
+            ("battery-full", .batteryFull(level: 100), [.base, .light, .russian],
+             "100% Battery: the Small box, the pill in green with the level full, no ring."),
+        ]
+        for (name, activity, variants, notes) in cases {
+            try await shoot.shoot(name, variants: variants, size: alert, notes: notes) { variant in
+                Self.scene(try await self.pill(session, configure: { $0.ambient = activity }), variant, height: alert.height)
+            }
+        }
+        let pulse: [TimeInterval] = [0, 0.12, 0.26, 0.44, 0.66, 0.91, 1.18, 1.5, 1.9]
+        let change: [TimeInterval] = [0, 0.07, 0.11, 0.16, 0.21, 0.28, 0.35, 0.5]
+        let frames = CGSize(width: 1400, height: 330)
+        try await shoot.shoot("battery-pill-frames", variants: [.base], size: frames,
+                              notes: "Top: one ring, seconds after it leaves the bar. Bottom: the change to Low Power Mode, seconds from its start.") { _ in
+            AnyView(VStack(alignment: .leading, spacing: 24) {
+                HStack(spacing: 16) {
+                    ForEach(pulse, id: \.self) { t in
+                        BatteryPill(state: .low, elapsed: BatteryPulse.delay + t).scaleEffect(2).frame(width: 125, height: 84)
+                    }
+                }
+                HStack(spacing: 16) {
+                    ForEach(change, id: \.self) { t in
+                        BatteryPill(state: .lowPowerMode, elapsed: nil, lowPowerElapsed: t).scaleEffect(2).frame(width: 125, height: 84)
+                    }
+                }
+            }
+            .padding(40)
+            .frame(width: frames.width, height: frames.height, alignment: .topLeading)
+            .background(Color(white: 0.12)))
+        }
+    }
+}

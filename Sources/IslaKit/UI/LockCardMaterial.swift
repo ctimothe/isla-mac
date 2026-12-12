@@ -4,9 +4,8 @@ import Combine
 /// What the lock card is made of (redesign 2026-10-15, spec §7.2).
 ///
 /// Nothing above the login shield can sample the wallpaper, so the card draws
-/// its own material. **Automatic**, the new default, is the cover's light —
-/// today's Tinted recipe — at an opacity picked from how bright the wallpaper
-/// behind the card is: a dark wallpaper needs a little more of it to keep the
+/// its own material. **Automatic**, the cover's light, is drawn at an opacity
+/// picked from how bright the wallpaper behind the card is: a dark wallpaper needs a little more of it to keep the
 /// card a card, a pale one needs more to keep white type readable over it, and
 /// the middle of the road needs the least. It never goes below 0.84 (owner
 /// decision 5): with no blur a lighter tint let Aerial's bright lines run
@@ -52,8 +51,6 @@ enum LockCardMaterial {
     /// Transparent: black at 0.30 and a hairline (spec §7.2). The least it is;
     /// bright wallpaper raises it (`LockCardLegibility.transparentWash`).
     static let transparentAlpha = 0.30
-    /// Tinted: the cover's light at 0.88 (spec §7.2).
-    static let tintedAlpha = 0.88
 
     /// What the card is made of, drawn under its content.
     enum Layer: Equatable {
@@ -79,11 +76,10 @@ enum LockCardMaterial {
     /// - Automatic: the cover's light at `automaticAlpha(luminance:)`.
     /// - Transparent: black at 0.30 or, where the wallpaper is bright or unknown,
     ///   the least more at which the dimmest type clears AA; hairline.
-    /// - Tinted: the cover's light at 0.88.
     /// - Solid: `#1C1C1E`, hairline. Reduce Transparency makes every style this.
     ///
-    /// **No cover is not no material** (review 2026-10-15). Automatic and Tinted
-    /// are the cover's light, and a podcast or a browser tab has no cover: the
+    /// **No cover is not no material** (review 2026-10-15). Automatic
+    /// is the cover's light, and a podcast or a browser tab has no cover: the
     /// view then drew nothing at all in its place, so the alpha — and the 0.84
     /// floor of owner decision 5 — was never applied, and the card was the bare
     /// drawn recipe over a shield it cannot sample, the exact thin pane the floor
@@ -91,7 +87,7 @@ enum LockCardMaterial {
     ///
     /// Transparent under Increase Contrast is Solid: see-through is what that
     /// setting asks against. Before 2026-10-15 Transparent was the cover's light
-    /// at 0.62 and Tinted at 1.0, neither of which the spec says.
+    /// at 0.62, which the spec never said.
     static func decision(
         style stored: NotchViewModel.LockCardStyle,
         hasArtwork: Bool,
@@ -103,7 +99,6 @@ enum LockCardMaterial {
         switch effectiveStyle(stored: stored, reduceTransparency: reduceTransparency) {
         case .solid: return Decision(layer: .solid, alpha: 1)
         case .automatic: return Decision(layer: light, alpha: automaticAlpha(luminance: luminance))
-        case .glass: return Decision(layer: light, alpha: tintedAlpha)
         case .clear:
             // 0.30 is the floor, not the answer: over a bright or unknown
             // wallpaper the dimmest type needs more black to clear AA

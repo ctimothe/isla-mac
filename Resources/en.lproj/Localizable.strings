@@ -148,8 +148,8 @@
 "Sound Output" = "Sound Output";
 "Solid" = "Solid";
 "Lock Screen" = "Lock Screen";
+"Tools" = "Tools";
 "Transparent" = "Transparent";
-"Tinted" = "Tinted";
 "Card Size" = "Card Size";
 "Standard" = "Standard";
 "Compact" = "Compact";
@@ -390,7 +390,6 @@
 "Only the first %@ characters were translated online." = "Only the first %@ characters were translated online.";
 "This text is too long to translate at once. Shorten it and try again." = "This text is too long to translate at once. Shorten it and try again.";
 "Isla %@" = "Isla %@";
-"No Dock or menu-bar icon. Click the notch or press %@ to come back." = "No Dock or menu-bar icon. Click the notch or press %@ to come back.";
 "No Dock or menu-bar icon. Click the notch to come back." = "No Dock or menu-bar icon. Click the notch to come back.";
 "Nothing but update checks leaves your Mac unasked." = "Nothing but update checks leaves your Mac unasked.";
 "Needs your approval in Login Items." = "Needs your approval in Login Items.";
@@ -528,7 +527,6 @@
 "Online" = "Online";
 "Permission" = "Permission";
 "Settings sections" = "Settings sections";
-"Shortcuts" = "Shortcuts";
 "Speak Button" = "Speak Button";
 "The island shows" = "The island shows";
 "Version %@" = "Version %@";
@@ -561,9 +559,10 @@
 /* Activities first: the surfaces that replaced the tabs (spec §19.6–§19.8). */
 "Favorite" = "Favorite";
 "Remove from Favorites" = "Remove from Favorites";
+"Nothing on the Shelf" = "Nothing on the Shelf";
 "Drop files here to keep them handy." = "Drop files here to keep them handy.";
-"Click the island to open what’s playing." = "Click the island to open what’s playing.";
-"Swipe sideways for the Shelf, Clipboard and Translate." = "Swipe sideways for the Shelf, Clipboard and Translate.";
+"Click the island to open it." = "Click the island to open it.";
+"Swipe sideways to turn the page." = "Swipe sideways to turn the page.";
 "Pages" = "Pages";
 "Page %d of %d, %@" = "Page %d of %d, %@";
 "Drag files to the notch to keep them." = "Drag files to the notch to keep them.";
@@ -606,14 +605,23 @@
 "Spotify ended Isla’s access. Connect again." = "Spotify ended Isla’s access. Connect again.";
 
 /* Battery alerts and new island rows, 2026-11-14 */
-"Battery Low" = "Battery Low";
 "Battery Low, %d percent" = "Battery Low, %d percent";
-"Full Battery" = "Full Battery";
 "Full Battery. You can unplug the charger." = "Full Battery. You can unplug the charger.";
-"Connect a charger soon." = "Connect a charger soon.";
-"Connect a charger soon, or turn on Low Power Mode." = "Connect a charger soon, or turn on Low Power Mode.";
 "You can unplug the charger." = "You can unplug the charger.";
+"%d%% Battery" = "%d%% Battery";
+"Click to open Battery settings." = "Click to open Battery settings.";
+"Low Power Mode is on." = "Low Power Mode is on.";
 "Low Battery Warning" = "Low Battery Warning";
+"Low Power Mode from the Alert" = "Low Power Mode from the Alert";
+"Click to turn on Low Power Mode." = "Click to turn on Low Power Mode.";
+"Approved. A click on the Low Battery alert now turns Low Power Mode on." = "Approved. A click on the Low Battery alert now turns Low Power Mode on.";
+"Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Not approved, so the alert opens Battery settings instead. Switch it on to ask again.";
+"Still approved: the permission was not removed. Switch it off to try again." = "Still approved: the permission was not removed. Switch it off to try again.";
+"Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings.";
+"Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger." = "Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger.";
+"Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger." = "Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger.";
+"Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: stop the Low Battery alert from turning on Low Power Mode.";
+"Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission.";
 "Fully Charged" = "Fully Charged";
 "Microphone and Camera" = "Microphone and Camera";
 "Downloads" = "Downloads";

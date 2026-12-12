@@ -40,14 +40,19 @@ struct ShelfPane: View {
                 clearQuestion
                     .transition(.opacity)
             } else if shelf.items.isEmpty {
-                emptyLine
+                emptyPage
                     .transition(.opacity)
             } else {
                 grid
             }
             noticeLine
         }
-        .frame(width: bodyWidth, height: ShelfLayout.viewport(bodyWidth: bodyWidth).height, alignment: .topLeading)
+        .frame(
+            width: bodyWidth,
+            height: shelf.items.isEmpty
+                ? SurfaceLayout.emptyPageContentHeight : ShelfLayout.viewport(bodyWidth: bodyWidth).height,
+            alignment: .topLeading
+        )
         // Only fades: nothing grows or slides between the states, so Reduce
         // Motion has nothing to take away.
         .animation(Theme.contentAnimation, value: shelf.items.isEmpty)
@@ -66,27 +71,18 @@ struct ShelfPane: View {
 
     // MARK: - Empty (§19.7)
 
-    /// The `tray` glyph over one sentence, centred (owner, 2026-10-25: empty
-    /// states are a glyph and one sentence, as Apple's are). The glyph is the
-    /// Clipboard's empty one — 26 regular, the tertiary grey — so the pages
-    /// that can be empty look like one family; it is decoration, and the
-    /// sentence says what it means. The sentence says what to do, not where:
-    /// files reach the Shelf by dropping them on the island or on the open
-    /// panel, and "the notch" was true of only one of those.
-    private var emptyLine: some View {
-        VStack(spacing: 6) {
-            GlyphImage(.tray, pointSize: 26)
-                .foregroundStyle(Theme.tertiary)
-                .accessibilityHidden(true)
-                .padding(.bottom, 4)
-            Text(localized("Drop files here to keep them handy."))
-                .font(.system(size: ShelfLayout.emptyLineSize, weight: .regular))
-                .tracking(Theme.tracking(forSize: ShelfLayout.emptyLineSize))
-                .foregroundStyle(.white.opacity(Theme.shelfEmptyLineOpacity))
-                .multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, 16)
-        .frame(width: bodyWidth, height: ShelfLayout.viewport(bodyWidth: bodyWidth).height)
+    /// The page's glyph, a title and one line (`EmptyPage`, the same view
+    /// Clipboard's empty pages use), in a panel 196 tall
+    /// (`SurfaceLayout.PageFill.empty`). The line says what to do, not
+    /// where: files reach the Shelf by dropping them on the island or on the
+    /// open panel, and "the notch" was true of only one of those.
+    private var emptyPage: some View {
+        EmptyPage(
+            glyph: .trayFullFilled,
+            title: localized("Nothing on the Shelf"),
+            line: localized("Drop files here to keep them handy.")
+        )
+        .frame(width: bodyWidth, height: SurfaceLayout.emptyPageContentHeight)
     }
 
     // MARK: - The grid (§19.7)

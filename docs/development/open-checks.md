@@ -37,6 +37,12 @@ the update feed, and measurements on a quiet Mac last.
   card, the volume pop-up, the right-click and Output menus. No glyph is
   missing, cut off or a different size from its neighbours; the menus tint
   theirs.
+- **IC2-H4** The three-step scale on the notch: Headphones, Full Battery and
+  Timer Done at 306 x 108, the timer and microphone controls and Battery Low
+  at 336 x 120, Update ready at 336 x 158; each hangs from the notch with the
+  same shoulders and bottom curve, "Connected", "Done" and the player's times
+  read clearly at 0.55, and the name in Headphones truncates 40 pt before the
+  right edge.
 - **IC2-H2** AirPods (and any Beats or HomePod at hand) as the output: the
   Output menu, the headphones alert, the volume pop-up and the lock card draw
   that model's own shape, the same size as the Hugeicons glyphs beside it.
@@ -164,7 +170,7 @@ the update feed, and measurements on a quiet Mac last.
 - **SPOTIFY-DEV** (owner) In Spotify's developer dashboard (Users and Access),
   see whether Isla's app is still in development mode; if it is, only listed
   accounts can connect.
-- **MR-H17** Settings › Connections lists the installed players with their
+- **MR-H17** Settings › Music › Connections lists the installed players with their
   icons (uninstall one: its row goes). Connect with an unlisted Spotify
   account: one line says Spotify has not admitted it and no star ever shows.
   Cancel the consent page ("Spotify sign-in was cancelled."), turn the network
@@ -217,6 +223,10 @@ the update feed, and measurements on a quiet Mac last.
   overrun notice shows on the stage; right-click the sung line, Sync Here: the
   lines land on the voice and the notice goes; Reset brings it back. The
   compact caption and the lock card show no notice but follow the sync.
+- **EDIT-LOOK** Edit Lyrics… on a local lyric: the sheet is black with a faint
+  hairline, and none of its corners shows a cut or a doubled edge where the
+  system rounds the window. Save Copy is in the Mac's accent colour (try Blue
+  and Graphite in System Settings › Appearance); Export LRC and Cancel are grey.
 - **MR-H6** Context lyric lines dim faster and stay legible under Increase
   Contrast.
 - **MR-H2** The stage's previous, play and next look like the player's and the
@@ -232,6 +242,13 @@ Setup: `tccutil reset` for the Desktop, Documents and Downloads services only
 (never Accessibility), fourteen files of different kinds, a Finder window in
 icon view, screenshots set to save to `~/Pictures`, an AirDrop device nearby.
 
+- **EMPTY-PAGE** With nothing on the Shelf the panel is short (the glyph, "Nothing
+  on the Shelf" and one line, dots under it). Drop one file: the outline grows
+  to the full page and the file sits in the tray; Remove All: it shrinks back.
+  The same on Clipboard with the first copy and Clear Everything, and with
+  history off (Turn On under the line). After each change the pointer leaving
+  the lower edge of the panel still folds it, and a click just below the short
+  panel's edge passes through to the app behind.
 - **SH-03 (S2)** After the reset, with captures going to `~/Pictures`, opening
   the Shelf raises no Desktop prompt, and every prompt that does appear is
   explained by what triggered it.
@@ -316,7 +333,7 @@ Panel Width at 480, 560 and 620 in turn; VoiceOver and Reduce Motion ready.
 
 - **MR-H16** Every Settings section beside System Settings, dark and Russian, at
   480, 560 and 620: 13 pt labels, grey 11 pt footers, System Settings' row
-  height, its own icons in the sidebar and Isla's in About. Changing the accent
+  height, and the six neutral sidebar tiles. Changing the accent
   colour with Settings open recolours selection, switches, sliders, segmented
   controls, buttons, Update Now, the shortcut ring and the Lock Screen style
   ring. Every segment takes one click though the panel is not key; pop-ups
@@ -326,7 +343,7 @@ Panel Width at 480, 560 and 620 in turn; VoiceOver and Reduce Motion ready.
   Yellow accents look right.
 - **B10-H1** Russian at 480, Clipboard with Paste from Other Apps on Don't
   Allow: the whole sentence shows beside «Открыть настройки» and the button
-  opens Paste from Other Apps. Settings › Блокировка: the four card styles sit
+  opens Paste from Other Apps. Settings › Блокировка: the three card styles sit
   inside the form with «Автоматически» whole; at 560 and 620 they look as
   before.
 - **TRUNCATION** (the look) Every surface in Russian at 480 and 620: no text
@@ -377,8 +394,14 @@ with lyrics; AirPods.
   the artist line and times read; over Aerial it stays at 0.30.
 - **R2-H8** Picking a device on the Output pane stays on the pane; with Rest as
   Banner off the card shows directly.
-- **LC-01** A white or pastel cover, in Tinted and in Transparent: the artist
+- **LC-01** A white or pastel cover, in Automatic and in Transparent: the artist
   line, the times and the lyric status read; a dark cover looks as before.
+- **LC-02** A Mac that had Tinted chosen before this change (`defaults write
+  com.ctimothe.isla lockCardStyle glass`, then Settings › Lock Screen): the
+  Automatic preview is the ringed one, and the card on the lock screen is the
+  cover's light, not the black Transparent card. On a Standard card with synced
+  lyrics, the next line shows under the sung one and turns with it; with
+  Translate Lyrics on, the translation takes its place.
 - **CT-02** Over a pale cover, the card's lyric context lines keep their depth;
   in a dark room, the lyric stage's do too.
 - **CARD-GLASS** On a locked macOS 26 Mac with a coverless song, say whether the
@@ -421,6 +444,42 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   with no bolt and a white line; MagSafe reads "MagSafe On Hold" with the white
   ring; Russian reads "61 Вт Пауза" and "MagSafe Пауза". Record the `ioreg`
   `NotChargingReason` beside what the pill said.
+- **C-200** USB-C at 100 % on the owner's notch, English and Russian: the
+  Charging pill (the notch plus 200, derived on the canvas, not measured)
+  shows "100%" or "100 %", the battery and the bolt whole, nothing under the
+  camera and no more black at the ends than Apple's island leaves. Beside an
+  iPhone charging: the words, the green digits and the battery read the same
+  size and colour; the bolt's black cut reads as a cut, not a halo.
+- **BA-PULSE** Battery Low on the owner's notch (`pmset -g batt` near 20 %,
+  or wait for it): "18% Battery" and the red pill, one ring every 2 s that
+  stays inside the pill, the bar flashing pink with it, no stutter for the
+  5 s hold. A click folds it and opens System Settings › Battery. Turn Low
+  Power Mode on there while a second alert shows (at 10 %): the pill turns
+  yellow in about half a second, the rings stop, the line reads "Low Power
+  Mode is on." Russian: the line wraps inside the box. Reduce Motion: no
+  ring. Full Battery: "100% Battery" and the green pill, no ring.
+- **LPM-SUDO** Low Power Mode from the Alert. In Settings › General switch
+  the row on: macOS's own administrator dialog shows the prompt
+  "Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to
+  turn it off on the charger." (its own
+  first line names osascript); the switch waits
+  at half strength. Approve: the row stays on with "Approved. …", and
+  `ls -l /etc/sudoers.d/isla-lowpowermode` is `-r--r----- root wheel` holding
+  the one line for your account with both commands. On battery at 20 % or below, Battery Low
+  reads "Click to turn on Low Power Mode."; click it: no password, Low Power
+  Mode turns on (`pmset -g | grep lowpowermode` is 1), the pill turns
+  yellow, the line reads "Low Power Mode is on." and the alert folds about
+  2.6 s after the click. Plug in the charger: within a second or two
+  `pmset -g custom` shows the Battery Power `lowpowermode 0`, with no
+  prompt. Then set System Settings › Battery › Low Power Mode to "Only on
+  Battery" yourself, unplug, plug in: Isla leaves it on. Click Battery Low
+  once more (mode off), quit Isla while on battery, plug in, relaunch: the
+  mode goes off at launch. From 0.5.0.6's rule: the row reads "Approved for
+  turning it on only. …"; switching it off and on installs the new rule. Switch the row off and approve: the file is gone, and
+  the next Battery Low opens Battery settings. Cancel paths: cancel the
+  first dialog (row back off, "Not approved, …"); with the row on, cancel the
+  removal dialog (row stays on, "Still approved: …"). Delete the file by hand
+  with the row on and relaunch Isla: the row is off, with no dialog.
 - **IC-H2** On battery, Battery Low at 20 % and at 10 %; on power, Full Battery
   once at 100 % and not again until the charge has fallen below 95 %.
 
@@ -453,9 +512,23 @@ external display and update checks.
   silently.
 - **R5-H9** AirPods connecting while a volume key is held never jump their
   volume.
-- **R5-H10** The Settings sidebar and the Spotify row show Spotify's own icon;
-  About's Isla icon matches the tiles; Connections lists Яндекс Музыка and both
-  Telegrams with their icons.
+- **R5-H10** The Spotify row shows Spotify's own icon; About's head shows
+  Isla's; Connections (the end of Settings › Music) lists Яндекс Музыка and
+  both Telegrams with their icons.
+- **WEL-1** First run on a notched MacBook (reset it with `defaults delete
+  com.ctimothe.isla hasCompletedFirstRun` while Isla is quit), English and
+  Russian, panel width 480 and 620: the three gestures read one line each
+  (Russian two) with their glyph tiles, nothing is cut at the foot under the
+  deepest notch, Get Started is a full-width pill in the accent colour
+  (try Graphite and Yellow: white type on Yellow is the least legible, which is
+  the system's own pairing for a default button), and pressing it closes the
+  welcome for good.
+- **SET-6** Settings has six sections on neutral tiles. On a notched MacBook
+  in the dark and in the light: the glyphs read at 13 pt on the 20 pt tiles,
+  the selected row's tile stays a tile on the accent, a long section (Music,
+  Tools) fades out at the form's foot and never ends in a hard line, and a Mac
+  last left on Lyrics opens on Music. Russian: «Утилиты» is whole in the
+  sidebar (new copy, wants a Russian reader's yes).
 - **R8c-H3** With the Mac busy (`yes > /dev/null` once per core), volume up,
   down and mute and brightness, tapped and held: the pop-up appears with the
   first press, the bar follows with no lag or overshoot, and a refused output
@@ -513,6 +586,14 @@ grace and a second user account for DU-H6.
 - **DU-H2** Accessibility (the pop-up), Spotify and the Settings choices survive
   an update.
 - **DU-H3** Later folds the alert and the gear keeps its badge.
+- **DU-H3b** Press Install on the alert in a real update: the buttons give way
+  in place to a 6 pt bar, the title to "Downloading Isla %@…" and the line to
+  "x MB of y MB", then "Installing…" with the bar full, and Isla restarts; the
+  alert never folds or changes size meanwhile, and Settings › About shows the
+  same download. Cancel the download in About: the alert returns to Later and
+  Install. Run it once in Russian, where the title and line may wrap to two
+  lines each, and with Try Again in Install's place after a network failure
+  (the Russian "Повторить попытку" shrinks to fit its button).
 - **DU-H4** Open the panel while the alert shows: it goes with the open and
   returns when the panel closes; a volume key over it replaces it with the
   pop-up, and it returns after.

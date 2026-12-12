@@ -162,8 +162,8 @@ final class AmbientMomentTests: XCTestCase {
 
     /// The pointer test before an alert grows covers the shape it will grow
     /// into — its full depth and its shoulders — not the notch-deep strip a
-    /// compact pill took. The headphones alert reaches 57 pt below a 38 pt
-    /// notch with 20 pt shoulders; tested against the strip, a pointer parked
+    /// compact pill took. The headphones alert reaches 70 pt below a 38 pt
+    /// notch with 18 pt shoulders; tested against the strip, a pointer parked
     /// on a browser's tab bar under the notch let it grow beneath the cursor,
     /// take the click meant for the tab, and hold as long as the pointer did
     /// (R7 review).
@@ -179,8 +179,8 @@ final class AmbientMomentTests: XCTestCase {
         let top = onscreen.screen.frame.maxY
         XCTAssertTrue(rect.contains(CGPoint(x: geometry.notchCenterX, y: top - 80)), "80 pt down is on the alert")
         XCTAssertTrue(
-            rect.contains(CGPoint(x: geometry.notchCenterX + body.width / 2 + 18, y: top - 4)),
-            "the shoulder, 18 pt past the body"
+            rect.contains(CGPoint(x: geometry.notchCenterX + body.width / 2 + 16, y: top - 4)),
+            "the shoulder, 16 pt past the body"
         )
         XCTAssertFalse(rect.contains(CGPoint(x: geometry.notchCenterX, y: top - body.height - 20)), "below it is not")
 
@@ -193,22 +193,22 @@ final class AmbientMomentTests: XCTestCase {
         )
     }
 
-    /// The charger is a compact activity, the notch plus 180; headphones an
+    /// The charger is a compact activity, the notch plus 200; headphones an
     /// expanded alert in the reference's shape. Neither widens to the music
     /// it replaces — that pill is gone, not under it (spec §19.1) — and
     /// neither outgrows the panel.
     func testThePillGrowsOnlyAsFarAsTheMomentNeeds() {
         let notch = CGSize(width: 200, height: 32)
         let charging = NotchViewModel.ambientBodySize(.charging(level: 80, isCharging: true), notchSize: notch, bodyWidth: 560)
-        XCTAssertEqual(charging, CGSize(width: 200 + NotchMetrics.compactChargingExtension, height: 32), "spec §19.4: the notch plus 180")
+        XCTAssertEqual(charging, CGSize(width: 200 + NotchMetrics.compactChargingExtension, height: 32), "spec §5.5: the notch plus 200")
         let pods = NotchViewModel.ambientBodySize(
             .headphones(name: "AirPods Pro", symbol: "airpodspro"), notchSize: notch, bodyWidth: 560
         )
         XCTAssertEqual(pods, ExpandedAlertShape.headphones.bodySize(notchSize: notch, bodyWidth: 560))
         let narrow = NotchViewModel.ambientBodySize(
-            .headphones(name: "AirPods Pro", symbol: "airpodspro"), notchSize: notch, bodyWidth: 300
+            .headphones(name: "AirPods Pro", symbol: "airpodspro"), notchSize: notch, bodyWidth: 250
         )
-        XCTAssertEqual(narrow.width, 300, "never wider than the panel it would open into")
+        XCTAssertEqual(narrow.width, 250, "never wider than the panel it would open into")
     }
 
     /// All three of "The island shows" (Charging, Headphones Connecting, New

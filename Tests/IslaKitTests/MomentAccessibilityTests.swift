@@ -172,6 +172,9 @@ final class MomentAccessibilityTests: XCTestCase {
             root.all { $0.label == progress.label || $0.value == progress.label }.count, 1,
             "the step is said once, by the bar\n\(root.dump)"
         )
+        // The bytes sit under the step, as the canvas draws them, and are read.
+        let bytes = localized("%@ of %@", UpdatePresentation.size(4_000_000), UpdatePresentation.size(10_000_000))
+        XCTAssertEqual(root.all { $0.label == bytes || $0.value == bytes }.count, 1, "the bytes are said once\n\(root.dump)")
         XCTAssertTrue(root.all(role: "AXButton").allSatisfy { $0.label != localized("Install") }, root.dump)
 
         for (phase, step) in [

@@ -91,3 +91,46 @@ extension Theme {
         )
     }
 }
+
+/// Content replaced inside a shape that stays: a header's title when the page
+/// changes, the gear turning into the close, a song's words for the next
+/// song's (spec §19.3, the design canvas's motion sheet). Apple's default
+/// content transition for Live Activities is a blur, and the canvas asks for
+/// it in place of the cross-fade these used: the old content blurs out
+/// quickly, and the new comes into focus from a 6 pt blur once the shape is
+/// most of the way there, 0.16 s late, so the two are never both legible at
+/// once and neither stretches with the outline.
+///
+/// Values rather than a bare transition so the numbers are tests
+/// (`MotionValuesTests`). Reduce Motion: the plain fade.
+enum ContentSwap {
+    static let blur: CGFloat = 6
+    static let outDuration: TimeInterval = 0.14
+    static let inDuration: TimeInterval = 0.22
+    static let inDelay: TimeInterval = 0.16
+
+    static let removal = Animation.easeOut(duration: outDuration)
+    static let insertion = Animation.easeOut(duration: inDuration).delay(inDelay)
+
+    /// The look at the far end of a swap: transparent and out of focus.
+    static func gone(reduceMotion: Bool) -> IslandArrival {
+        IslandArrival(opacity: 0, blur: reduceMotion ? 0 : blur, scale: CGSize(width: 1, height: 1), anchor: .center)
+    }
+}
+
+extension Theme {
+    /// Content replaced inside a shape (`ContentSwap`). Each side carries its
+    /// own timing, so the swap reads the same whatever transaction the change
+    /// arrived in; under Reduce Motion it is the fade the transaction brings.
+    static func contentSwap(reduceMotion: Bool) -> AnyTransition {
+        if reduceMotion { return .opacity }
+        let swap = AnyTransition.modifier(
+            active: IslandArrivalEffect(look: ContentSwap.gone(reduceMotion: false)),
+            identity: IslandArrivalEffect(look: .arrived())
+        )
+        return .asymmetric(
+            insertion: swap.animation(ContentSwap.insertion),
+            removal: swap.animation(ContentSwap.removal)
+        )
+    }
+}

@@ -1,15 +1,19 @@
 import CoreGraphics
 import Foundation
 
-/// The ten sections of Settings, in the order the sidebar lists them (redesign
-/// 2026-10-15, spec §10).
+/// The six sections of Settings, in the order the sidebar lists them (design
+/// target, 2026-12-10; the ten of redesign 2026-10-15 folded together, spec §10).
+///
+/// General takes the shortcuts; Music takes the lyrics and the connections;
+/// Tools holds the three pages that are not music (Clipboard, Translate,
+/// Screenshots); Privacy keeps what hides Isla's contents from other eyes.
 ///
 /// Pure data: the sidebar, the form, the deep links and "the last section shown"
 /// all read this one enum, so a section cannot be in the sidebar and missing
 /// from the table, or the other way round. `SettingsTableTests` holds the
-/// order, the titles, the icons and the colours.
+/// order, the titles and the icons.
 enum SettingsSection: String, CaseIterable, Identifiable {
-    case general, privacy, shortcuts, music, lyrics, lockScreen, translate, connections, screenshots, about
+    case general, music, lockScreen, tools, privacy, about
 
     var id: String { rawValue }
 
@@ -22,13 +26,23 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     /// What a suite remembers, or General when nothing is stored — or when what
     /// is stored is a section this build does not have, which a downgrade or a
     /// hand-written default can leave.
+    ///
+    /// Four of the ten earlier sections no longer exist; each one opens where
+    /// its rows went, so a Mac last left on Lyrics does not fall back to General
+    /// and look for them there.
     static func stored(in defaults: UserDefaults) -> SettingsSection {
-        let stored = defaults.string(forKey: storageKey)
-        // Connections took the Spotify section's place on 2026-10-25; a Mac
-        // last left on Spotify opens where Spotify now lives.
-        if stored == "spotify" { return .connections }
-        return stored.flatMap(SettingsSection.init(rawValue:)) ?? .default
+        guard let stored = defaults.string(forKey: storageKey) else { return .default }
+        return SettingsSection(rawValue: stored) ?? moved[stored] ?? .default
     }
+
+    /// Where the rows of a section that was folded away now live. "spotify" is
+    /// the section Connections replaced on 2026-10-25, and Connections is now
+    /// part of Music.
+    private static let moved: [String: SettingsSection] = [
+        "shortcuts": .general,
+        "lyrics": .music, "connections": .music, "spotify": .music,
+        "translate": .tools, "screenshots": .tools,
+    ]
 
     func store(in defaults: UserDefaults) {
         defaults.set(rawValue, forKey: Self.storageKey)
@@ -40,63 +54,27 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .general: return localized("General")
-        case .privacy: return localized("Privacy")
-        case .shortcuts: return localized("Shortcuts")
         case .music: return localized("Music")
-        case .lyrics: return localized("Lyrics")
         case .lockScreen: return localized("Lock Screen")
-        case .translate: return localized("Translate")
-        case .connections: return localized("Connections")
-        case .screenshots: return localized("Screenshots")
+        case .tools: return localized("Tools")
+        case .privacy: return localized("Privacy")
         case .about: return localized("About")
         }
     }
 
-    /// What the tile at the head of the row draws (native pass, 2026-10-25,
-    /// redesign spec §10 amended): System Settings' own icon for the pane
-    /// Isla's section mirrors, read from the system at runtime; a tile drawn
-    /// the System Settings way — a white symbol on a system colour — where the
-    /// system has no such pane or this macOS cannot draw it; and Isla's own
-    /// icon for About. Nothing is shipped.
-    enum Glyph: Equatable {
-        case symbol(String, Theme.SettingsTint)
-        case system(SystemPaneIcon, fallback: String, Theme.SettingsTint)
-        case isla
-
-        /// The symbol a drawn tile carries, when the glyph can be one.
-        var fallbackSymbol: String? {
-            switch self {
-            case .symbol(let name, _), .system(_, let name, _): return name
-            case .isla: return nil
-            }
-        }
-    }
-
-    private static let extensions = "/System/Library/ExtensionKit/Extensions/"
-
-    var glyph: Glyph {
+    /// What the tile at the head of the row draws: a white glyph on a neutral
+    /// tile, the same for all six, so the only colour in the sidebar is the
+    /// selected row in the system accent (design target; the ten sections
+    /// before it drew System Settings' own coloured pane icons). Tools wears
+    /// Translate's glyph, the one page of the three that has no other home.
+    var glyph: IslandGlyph {
         switch self {
-        case .general: return .system(.graphicIcon("com.apple.graphic-icon.gear"), fallback: "gearshape.fill", .grey)
-        case .privacy: return .system(.graphicIcon("com.apple.graphic-icon.privacy"), fallback: "hand.raised.fill", .blue)
-        case .shortcuts: return .system(.graphicIcon("com.apple.graphic-icon.keyboard"), fallback: "keyboard.fill", .grey)
-        // The section governs every player, not only Apple Music, so not the
-        // Music app's icon (spec 2026-10-25-settings-native-polish §2).
-        case .music: return .symbol("music.note", .rose)
-        case .lyrics: return .symbol("quote.bubble.fill", .orange)
-        case .lockScreen:
-            return .system(.settingsExtension(
-                path: Self.extensions + "LockScreen.appex", bundleID: "com.apple.Lock-Screen-Settings.extension"
-            ), fallback: "lock.display", .indigo)
-        // No Translate pane exists, and Language & Region's globe would mislead.
-        case .translate: return .symbol("translate", .blue)
-        // Internet Accounts: where a Mac lists the accounts its apps use.
-        case .connections:
-            return .system(.settingsExtension(
-                path: Self.extensions + "InternetAccountsSettingsExtension.appex",
-                bundleID: "com.apple.Internet-Accounts-Settings.extension"
-            ), fallback: "at", .blue)
-        case .screenshots: return .system(.graphicIcon("com.apple.graphic-icon.screenshots"), fallback: "camera.viewfinder", .grey)
-        case .about: return .isla
+        case .general: return .gearFilled
+        case .music: return .music
+        case .lockScreen: return .lock
+        case .tools: return .translate
+        case .privacy: return .eyeSlash
+        case .about: return .info
         }
     }
 }
@@ -131,27 +109,28 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     case launchAtLogin, openLoginItems, openOnHover, hoverDelay, swipeToOpen, quietInFullScreen, panelWidth
     case charging, headphones, newTracks, volumeAndBrightness, accessibilityPermission
     // The island shows, added 2026-11-14 (plan `2026-11-14-islandcn-activities`)
-    case lowBattery, fullBattery, recording, downloads
-    // Privacy
+    case lowBattery, lowPowerFromAlert, fullBattery, recording, downloads
+    // Tools: Clipboard
     case clipboardHistory, includeImages, keepPinned
+    // Privacy
     case coverClipboard, coverTranslate, hideFromRecording
-    // Shortcuts
+    // General: Keyboard Shortcuts
     case shortcutOpenPanel, shortcutClipboard, shortcutLyrics, shortcutTranslate, restoreShortcuts
     // Music
     case nowPlayingReader, automationStatus, automationPermission
     case musicOnly, installedPlayers, volumeAndOutput, lyricBand
-    // Lyrics
+    // Music: Lyrics
     case showLyrics, wordKaraoke, showNextLineEarly, lyricDelay, resetLyricDelay
     case translateLyrics, translateTo, lookUpLyricsOnline
     case openLyricsFolder, addLyricsFolder, importLRC, rescanLocalLyrics
     case clearImportedLyrics, clearBindings, libraryFolders, unassignedCorrections
     // Lock Screen
     case showOnLockScreen, cardStyle, restAsBanner, cardSize
-    // Translate
+    // Tools: Translate
     case translateOnline, keepHistory, speakButton, translationLanguages
-    // Connections
+    // Music: Connections
     case appleMusicConnection, spotifyConnection, spotifyImport, otherConnections
-    // Screenshots
+    // Tools: Screenshots
     case saveClipboardScreenshots, showScreenCaptures, showScreenshotsFolder, clearScreenshotsFolder
     // About
     case aboutHead, updatePanel, updateStatus, updateNow, updateMoreInfo, updateCancel, updateRetry, updateQuit, downloadUpdate
@@ -177,7 +156,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     var kind: Kind {
         switch self {
         case .launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .charging, .headphones, .newTracks, .volumeAndBrightness,
-             .lowBattery, .fullBattery, .recording, .downloads,
+             .lowBattery, .lowPowerFromAlert, .fullBattery, .recording, .downloads,
              .clipboardHistory, .includeImages, .keepPinned, .coverClipboard, .coverTranslate, .hideFromRecording,
              .musicOnly, .volumeAndOutput, .lyricBand, .showLyrics, .wordKaraoke, .translateLyrics,
              .lookUpLyricsOnline, .showOnLockScreen, .restAsBanner, .translateOnline, .keepHistory, .speakButton,
@@ -227,6 +206,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .headphones: return localized("Headphones Connecting")
         case .newTracks: return localized("New Tracks")
         case .lowBattery: return localized("Low Battery Warning")
+        case .lowPowerFromAlert: return localized("Low Power Mode from the Alert")
         case .fullBattery: return localized("Fully Charged")
         case .recording: return localized("Microphone and Camera")
         case .downloads: return localized("Downloads")
@@ -339,6 +319,8 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .headphones: return NotchViewModel.headphonesKey
         case .newTracks: return NotchViewModel.newTracksKey
         case .lowBattery: return NotchViewModel.lowBatteryKey
+        // Written by `LowPowerApproval` alone, once macOS has answered.
+        case .lowPowerFromAlert: return LowPowerApproval.key
         case .fullBattery: return NotchViewModel.fullBatteryKey
         case .recording: return NotchViewModel.recordingKey
         case .downloads: return NotchViewModel.downloadsKey
@@ -387,6 +369,9 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .charging, .headphones, .newTracks: return .on
         // The battery's own alerts read only IOKit, like the charger: on.
         case .lowBattery, .fullBattery: return .on
+        // It installs a sudoers rule and switches a system-wide setting:
+        // off until chosen, and listed in spec §17 (AGENTS.md).
+        case .lowPowerFromAlert: return .off
         // Both watch other apps — which one has the microphone, what lands in
         // Downloads — and Downloads asks macOS for the folder: off until
         // chosen (CLAUDE.md, hard constraints; checklist, Scope divergence).
@@ -493,6 +478,9 @@ struct SettingsContext: Equatable {
     var volumeKeysRefused = false
     var opensOnHover = false
     var launchNote: String? = nil
+    /// The line under Low Power Mode from the Alert: what switching it on
+    /// asks, or what the last answer was (`LowPowerApproval.footnote`).
+    var lowPowerNote = LowPowerApproval.footnote(isOn: false, note: nil)
     var offersLoginItems = false
     var followingYourMac: String? = nil
     // Privacy
@@ -544,19 +532,29 @@ enum SettingsTable {
     /// The sections, in the sidebar's order.
     static var sections: [SettingsSection] { SettingsSection.allCases }
 
+    /// Where the form scrolls to show `row`: the header over the row's group
+    /// when the group has one directly above it, else the group itself; nil
+    /// when the row is not in `blocks` (hidden by the context, or another
+    /// section's). An index into `blocks`, which is what the form ids its
+    /// blocks by.
+    static func anchor(of row: SettingsRowID, in blocks: [SettingsBlock]) -> Int? {
+        guard let group = blocks.firstIndex(where: {
+            if case .group(let rows) = $0 { return rows.contains(row) }
+            return false
+        }) else { return nil }
+        if group > 0, case .header = blocks[group - 1] { return group - 1 }
+        return group
+    }
+
     /// The form of a section: every block it lays down, in order.
     static func blocks(for section: SettingsSection, context: SettingsContext? = nil) -> [SettingsBlock] {
         let c = context ?? SettingsContext()
         switch section {
-        case .general: return general(c)
-        case .privacy: return privacy(c)
-        case .shortcuts: return shortcuts(c)
-        case .music: return music(c)
-        case .lyrics: return lyrics(c)
+        case .general: return general(c) + shortcuts(c)
+        case .music: return music(c) + lyrics(c) + connections(c)
         case .lockScreen: return lockScreen(c)
-        case .translate: return translate(c)
-        case .connections: return connections(c)
-        case .screenshots: return screenshots(c)
+        case .tools: return clipboard(c) + translate(c) + screenshots(c)
+        case .privacy: return privacy(c)
         case .about: return about(c)
         }
     }
@@ -582,8 +580,15 @@ enum SettingsTable {
 
         blocks.append(.header(localized("The island shows")))
         var shows: [SettingsRowID] = []
-        // Only on a Mac with a battery to report on.
-        if c.hasBattery { shows += [.charging, .lowBattery, .fullBattery] }
+        // Only on a Mac with a battery to report on. Low Power Mode from the
+        // Alert sits under the alert it acts for, with its own footnote
+        // (board `SettingsLowPowerApproval`), so the battery rows are a group
+        // of their own.
+        if c.hasBattery {
+            blocks.append(.group([.charging, .lowBattery, .lowPowerFromAlert]))
+            blocks.append(.footnote(c.lowPowerNote))
+            shows.append(.fullBattery)
+        }
         shows += [.headphones, .newTracks, .recording, .downloads]
         if c.offersVolumeAndBrightness { shows.append(.volumeAndBrightness) }
         blocks.append(.group(shows))
@@ -625,7 +630,10 @@ enum SettingsTable {
         return blocks
     }
 
-    private static func privacy(_ c: SettingsContext) -> [SettingsBlock] {
+    /// Tools' first page: the clipboard history and what it keeps. It sat under
+    /// Privacy until the design target, which keeps there only what hides
+    /// Isla's contents from other eyes.
+    private static func clipboard(_ c: SettingsContext) -> [SettingsBlock] {
         var blocks: [SettingsBlock] = [
             .header(localized("Clipboard")),
             .group([.clipboardHistory, .includeImages, .keepPinned]),
@@ -633,15 +641,18 @@ enum SettingsTable {
         if !c.clipboardHistoryOn {
             blocks.append(.footnote(SettingsPane.clipboardOffNote(imagesOn: c.screenshotsKeepPolling)))
         }
-        blocks += [
-            .footnote(SettingsPane.clipboardMemoryNote),
+        blocks.append(.footnote(SettingsPane.clipboardMemoryNote))
+        return blocks
+    }
+
+    private static func privacy(_ c: SettingsContext) -> [SettingsBlock] {
+        [
             .header(localized("Cover")),
             .group([.coverClipboard, .coverTranslate]),
             .footnote(SettingsPane.privacyCoversNote),
             .group([.hideFromRecording]),
             .footnote(SettingsPane.hideFromCaptureNote),
         ]
-        return blocks
     }
 
     private static func shortcuts(_ c: SettingsContext) -> [SettingsBlock] {

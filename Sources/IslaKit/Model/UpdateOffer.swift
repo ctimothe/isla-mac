@@ -122,9 +122,12 @@ enum UpdateAlertAction: Equatable {
 enum UpdateAlertStage: Equatable {
     /// Later, Install.
     case offer
-    /// No buttons: the install runs, and the line says how far it is.
-    /// `progress` is the download's fraction, or nil once it is done.
-    case working(String, progress: Double?)
+    /// No buttons: the install runs, and the bar says how far it is. The step
+    /// takes the title's place ("Downloading Isla 0.5.1…", "Installing…") and
+    /// `line` the line under it — a download's bytes, else what Isla does at
+    /// the end — as the canvas's boards draw them. `progress` is the
+    /// download's fraction, full for the steps after it.
+    case working(title: String, line: String?, progress: Double)
     /// Later, Try Again, with the reason Settings would give.
     case failed(String)
     /// Later, Settings: the card there has the download page.
@@ -139,20 +142,27 @@ enum UpdateAlertStage: Equatable {
     @MainActor
     static func make(phase: UpdateInstaller.Phase, installerRelease: UpdateCheck.Release?, offer: UpdateOffer) -> UpdateAlertStage {
         guard phase.isBusy || installerRelease?.version == offer.version else { return .offer }
+        let restartNote = localized("Isla restarts when it is done.")
         switch phase {
         case .idle:
             return .offer
         case .downloading(let received, let total):
             let fraction = total > 0 ? min(max(Double(received) / Double(total), 0), 1) : 0
             // The installer's own release: busy with another one, it is that
-            // one being downloaded, whatever the alert offers.
-            return .working(localized("Downloading Isla %@…", installerRelease?.version ?? offer.version), progress: fraction)
+            // one being downloaded, whatever the alert offers. With no size
+            // announced there are no bytes to count against, and the line is
+            // the one the later steps have.
+            return .working(
+                title: localized("Downloading Isla %@…", installerRelease?.version ?? offer.version),
+                line: total > 0 ? bytes(received: received, total: total) : restartNote,
+                progress: fraction
+            )
         case .verifying:
-            return .working(localized("Verifying…"), progress: 1)
+            return .working(title: localized("Verifying…"), line: restartNote, progress: 1)
         case .installing:
-            return .working(localized("Installing…"), progress: 1)
+            return .working(title: localized("Installing…"), line: restartNote, progress: 1)
         case .relaunching:
-            return .working(localized("Restarting Isla…"), progress: 1)
+            return .working(title: localized("Restarting Isla…"), line: nil, progress: 1)
         case .restartNeeded:
             return .restartNeeded
         case .failed(.cancelled):
@@ -168,23 +178,39 @@ enum UpdateAlertStage: Equatable {
         }
     }
 
-    /// The line, or two, under the title. The offer's is the summary.
+    /// "3.1 MB of 6.2 MB": the line Settings › About draws under its bar.
     @MainActor
-    func detail(summary: String?) -> String? {
-        switch self {
-        case .offer: return summary
-        case .working(let text, _), .failed(let text), .manual(let text): return text
-        case .restartNeeded: return localized("Isla has been updated. Quit Isla and open it again to finish.")
-        }
+    private static func bytes(received: Int64, total: Int64) -> String {
+        localized("%@ of %@", UpdatePresentation.size(min(received, total)), UpdatePresentation.size(total))
     }
 
-    /// The offer and the install under way say what Install will do; a
-    /// failure, a manual update and a restart say what happened instead, in
-    /// both lines.
-    var showsRestartNote: Bool {
+    /// The title: "Isla %@ is ready" until Install is pressed, then the step,
+    /// which is also what the progress bar is named by.
+    @MainActor
+    func title(offerVersion: String) -> String {
+        if case .working(let title, _, _) = self { return title }
+        return localized("Isla %@ is ready", offerVersion)
+    }
+
+    /// The lines under the title, in order. The offer: the release's summary
+    /// (one line, cut at its tail) and what Install will do, which may wrap;
+    /// the summary is the one that gives way when the two do not fit. The
+    /// install under way: its one line. A failure, a manual update and a
+    /// restart: what happened.
+    @MainActor
+    func lines(summary: String?) -> [UpdateAlertTextFlow.Line] {
         switch self {
-        case .offer, .working: return true
-        case .failed, .manual, .restartNeeded: return false
+        case .offer:
+            var lines: [UpdateAlertTextFlow.Line] = []
+            if let summary { lines.append(.init(text: summary, wraps: false)) }
+            lines.append(.init(text: localized("Isla restarts when it is done."), wraps: true))
+            return lines
+        case .working(_, let line, _):
+            return line.map { [.init(text: $0, wraps: true)] } ?? []
+        case .failed(let text), .manual(let text):
+            return [.init(text: text, wraps: true)]
+        case .restartNeeded:
+            return [.init(text: localized("Isla has been updated. Quit Isla and open it again to finish."), wraps: true)]
         }
     }
 
@@ -202,7 +228,7 @@ enum UpdateAlertStage: Equatable {
 
     /// The download's fraction while it runs, full for the steps after it.
     var progress: Double? {
-        if case .working(_, let progress) = self { return progress }
+        if case .working(_, _, let progress) = self { return progress }
         return nil
     }
 

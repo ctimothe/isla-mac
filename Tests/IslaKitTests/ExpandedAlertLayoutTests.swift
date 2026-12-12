@@ -3,7 +3,7 @@ import XCTest
 @testable import IslaKit
 
 /// The two expanded alerts R7 restyles (spec §19.5 c and d): headphones
-/// connected, 370.3 × 95 at radii 20 / 38, and volume or brightness, 245.4 × 103
+/// connected, the Small step's 306 × 108 at radii 18 / 36, and volume or brightness, 245.4 × 103
 /// at 18.67 / 22.67.
 ///
 /// The spec writes each shape as measured — shoulders included, on the
@@ -18,9 +18,9 @@ final class ExpandedAlertLayoutTests: XCTestCase {
 
     func testTheShapesAreTheReferences() {
         let pods = ExpandedAlertShape.headphones
-        XCTAssertEqual(pods.reference, CGSize(width: 370.3, height: 95))
-        XCTAssertEqual(pods.topRadius, 20)
-        XCTAssertEqual(pods.bottomRadius, 38)
+        XCTAssertEqual(pods.reference, CGSize(width: 306, height: 108))
+        XCTAssertEqual(pods.topRadius, 18)
+        XCTAssertEqual(pods.bottomRadius, 36)
         let hud = ExpandedAlertShape.volume
         XCTAssertEqual(hud.reference, CGSize(width: 245.4, height: 103))
         XCTAssertEqual(hud.topRadius, 18.67)
@@ -39,12 +39,36 @@ final class ExpandedAlertLayoutTests: XCTestCase {
         let pods = ExpandedAlertShape.headphones
         for notch in notches {
             let size = pods.bodySize(notchSize: CGSize(width: notch, height: 38), bodyWidth: 560)
-            XCTAssertEqual(size.width + 2 * pods.topRadius, 370.3, accuracy: 0.001, "nw \(notch)")
-            XCTAssertEqual(size.height, 95)
+            XCTAssertEqual(size.width + 2 * pods.topRadius, 306, accuracy: 0.001, "nw \(notch)")
+            XCTAssertEqual(size.height, 108)
         }
-        XCTAssertEqual(pods.bodySize(notchSize: CGSize(width: 180, height: 38), bodyWidth: 300).width, 300)
+        XCTAssertEqual(pods.bodySize(notchSize: CGSize(width: 180, height: 38), bodyWidth: 250).width, 250)
         let short = hud.bodySize(notchSize: CGSize(width: 200, height: 32), bodyWidth: 560)
         XCTAssertEqual(short.height, 32 + 65, "the depth below the notch is kept, not the total")
+    }
+
+    /// The three-step scale (design canvas, 2026-12-10): every expanded alert
+    /// but the pop-up is Small, Medium or Large, so two alerts of a kind
+    /// cannot drift apart again. Small is a card with no controls (Headphones,
+    /// Full Battery, Timer Done), Medium has a row of them or a long line
+    /// (the live controls, Battery Low), Large has buttons under its text.
+    func testEveryExpandedAlertIsOneOfThreeSizes() {
+        let small = CGSize(width: 306, height: 108)
+        let medium = CGSize(width: 336, height: 120)
+        let large = CGSize(width: 336, height: 158)
+        for shape in [ExpandedAlertShape.headphones, .batteryFull, LiveActivityLayout.doneShape] {
+            XCTAssertEqual(shape.reference, small)
+            XCTAssertEqual([shape.topRadius, shape.bottomRadius], [18, 36])
+        }
+        for shape in [ExpandedAlertShape.batteryLow, LiveActivityLayout.controlsShape] {
+            XCTAssertEqual(shape.reference, medium)
+            XCTAssertEqual([shape.topRadius, shape.bottomRadius], [24, 36])
+        }
+        XCTAssertEqual(ExpandedAlertShape.update.reference, large)
+        XCTAssertEqual([ExpandedAlertShape.update.topRadius, ExpandedAlertShape.update.bottomRadius], [24, 36])
+        // What the outline takes for each, so the black and the clickable agree.
+        let controls = IslandShapeRadii.closed(for: .none, liveControls: true)
+        XCTAssertEqual([controls.top, controls.bottom], [24, 36])
     }
 
     func testTheViewModelSizesTheAlertsByTheirShapes() {
@@ -68,8 +92,8 @@ final class ExpandedAlertLayoutTests: XCTestCase {
         XCTAssertEqual(IslandShapeRadii.closed(for: .hud(hud)).top, 18.67)
         XCTAssertEqual(IslandShapeRadii.closed(for: .hud(hud)).bottom, 22.67)
         let pods = IslandActivity.ambient(.headphones(name: "AirPods", symbol: "airpods"))
-        XCTAssertEqual(IslandShapeRadii.closed(for: pods).top, 20)
-        XCTAssertEqual(IslandShapeRadii.closed(for: pods).bottom, 38)
+        XCTAssertEqual(IslandShapeRadii.closed(for: pods).top, 18)
+        XCTAssertEqual(IslandShapeRadii.closed(for: pods).bottom, 36)
         for compact in [IslandActivity.music, .shelf(count: 3), .ambient(.charging(level: 50, isCharging: true)), .none] {
             XCTAssertEqual(IslandShapeRadii.closed(for: compact).top, Theme.collapsedTopRadius)
             XCTAssertEqual(IslandShapeRadii.closed(for: compact).bottom, Theme.collapsedBottomRadius)
@@ -157,37 +181,37 @@ final class ExpandedAlertLayoutTests: XCTestCase {
 
     private func podsX(_ x: CGFloat) -> CGFloat { x + ExpandedAlertShape.headphones.topRadius }
 
-    /// The device's symbol 43 × 34 at (40.6, 38.75); "Connected" at x 102.4,
-    /// baseline 54; the name below it at baseline 75, running — with no ring
-    /// in R7 — to right 37.7, where the ring would end.
+    /// The device's symbol 43 × 34 at (40.6, 45.25); "Connected" at x 102.4,
+    /// baseline 60.5; the name below it at baseline 81.5, running — with no
+    /// ring in R7 — to right 40, the margin the glyph keeps on the left.
     func testTheHeadphonesPartsSitWhereTheReferenceDoes() {
         for notch in notches {
             let size = ExpandedAlertShape.headphones.bodySize(notchSize: CGSize(width: notch, height: 38), bodyWidth: 560)
             let glyph = HeadphonesAlertLayout.glyphFrame(notchHeight: 38)
             XCTAssertEqual(podsX(glyph.minX), 40.6, accuracy: 0.001)
-            XCTAssertEqual(glyph.minY, 38.75)
+            XCTAssertEqual(glyph.minY, 45.25)
             XCTAssertEqual(glyph.size, CGSize(width: 43, height: 34))
             XCTAssertEqual(podsX(HeadphonesAlertLayout.textLeading), 102.4, accuracy: 0.001)
-            XCTAssertEqual(HeadphonesAlertLayout.connectedBaseline(notchHeight: 38), 54)
-            XCTAssertEqual(HeadphonesAlertLayout.nameBaseline(notchHeight: 38), 75)
+            XCTAssertEqual(HeadphonesAlertLayout.connectedBaseline(notchHeight: 38), 60.5)
+            XCTAssertEqual(HeadphonesAlertLayout.nameBaseline(notchHeight: 38), 81.5)
             let end = HeadphonesAlertLayout.textLeading + HeadphonesAlertLayout.nameWidth(islandWidth: size.width)
-            XCTAssertEqual(size.width - end + ExpandedAlertShape.headphones.topRadius, 37.7, accuracy: 0.001)
+            XCTAssertEqual(size.width - end + ExpandedAlertShape.headphones.topRadius, 40, accuracy: 0.001)
         }
         XCTAssertEqual(HeadphonesAlertLayout.glyphOpacity, 0.85)
         XCTAssertEqual(HeadphonesAlertLayout.connectedSize, 13)
-        XCTAssertEqual(HeadphonesAlertLayout.connectedOpacity, 0.40)
+        XCTAssertEqual(HeadphonesAlertLayout.connectedOpacity, 0.55)
         XCTAssertEqual(HeadphonesAlertLayout.nameSize, 15)
         XCTAssertEqual(HeadphonesAlertLayout.nameOpacity, 0.82)
     }
 
     func testTheHeadphonesKeepTheirPlaceBelowAShorterNotch() {
-        XCTAssertEqual(HeadphonesAlertLayout.glyphFrame(notchHeight: 32).minY, 38.75 - 6)
-        XCTAssertEqual(HeadphonesAlertLayout.nameBaseline(notchHeight: 32), 69)
+        XCTAssertEqual(HeadphonesAlertLayout.glyphFrame(notchHeight: 32).minY, 45.25 - 6)
+        XCTAssertEqual(HeadphonesAlertLayout.nameBaseline(notchHeight: 32), 75.5)
     }
 
     /// Both alerts are taller than 68, so both cast the shadow (§19.2).
     func testBothAlertsCastTheShadow() {
-        XCTAssertTrue(IslandStroke.castsShadow(height: 95))
+        XCTAssertTrue(IslandStroke.castsShadow(height: 108))
         XCTAssertTrue(IslandStroke.castsShadow(height: 103))
     }
 }

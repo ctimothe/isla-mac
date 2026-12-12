@@ -433,6 +433,11 @@ final class NotchViewModel: ObservableObject {
         return surface
     }
 
+    /// A row a way into Settings asked to be shown ("Lyrics Settings…" names
+    /// Show Lyrics): the form scrolls its group to the top and clears this.
+    /// Not remembered; the section is.
+    @Published var settingsFocus: SettingsRowID?
+
     /// The Settings section on screen (redesign 2026-10-15, spec §10): the one
     /// the sidebar has selected, and the one `settings.lastSection` remembers for
     /// the next open.
@@ -445,6 +450,10 @@ final class NotchViewModel: ObservableObject {
     /// what is written down — a visit sent here by "Lyrics Settings…" is
     /// remembered like any other. Written through `defaults`, so a test's private
     /// suite never touches the owner's.
+    ///
+    /// Six sections (design target, 2026-12-10) put some rows below the fold
+    /// again — Lyrics under Music's players — so a route may also name a row
+    /// (`settingsFocus`), spent once, as the single list's target was.
     @Published var settingsSection: SettingsSection {
         didSet {
             guard settingsSection != oldValue else { return }
@@ -489,6 +498,11 @@ final class NotchViewModel: ObservableObject {
     /// Return can see it (`consumeListKey`) — and only it: a question armed
     /// anywhere else is not Clipboard's to answer (R-10).
     let clipboardClear = ClipboardClearConfirmation()
+
+    /// Fires when Clipboard History is switched, which is a defaults write no
+    /// store publishes: the Clipboard page's height depends on it
+    /// (`clipboardPage`), and the controller re-cuts the rects on it.
+    let clipboardHistoryChanged = PassthroughSubject<Void, Never>()
 
     /// Edit Lyrics, from the header's More menu or from a state's button: the
     /// session the editor sheet is open on. Held here and not in `MediaPane`
@@ -661,6 +675,9 @@ final class NotchViewModel: ObservableObject {
     let lyricsCoordinator: LyricsCoordinator
     /// Shared by every pane that shows something worth not showing.
     let privacy: PrivacyMode
+    /// Low Power Mode from the Alert, read by Battery Low's line and by
+    /// Settings › General.
+    var lowPower: LowPowerApproval { stores.lowPower }
     /// The colour the cover lends the island's equalizer (spec §3.4). The
     /// fallback until a cover has been read, and for none. The presented
     /// song's, so the bars recolour in the swap rather than a step after it.

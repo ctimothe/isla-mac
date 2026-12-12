@@ -13,12 +13,14 @@ import SwiftUI
 /// Pure: the sidebar and the form are laid by these numbers, and
 /// `SettingsLayoutTests` reads them at 480, 540, 560 and 620.
 enum SettingsLayout {
-    /// Settings is 400 tall (§19.8): the sidebar is the structure that earns
-    /// the height, and a shorter body would be a sidebar of ten rows in a
-    /// window of seven.
+    /// Settings is 400 tall (§19.8): a shorter body would cut the longest
+    /// section's first screen short, and six rows of the sidebar leave it room.
     static let bodyHeight: CGFloat = SurfaceLayout.settingsHeight
     /// What the form leaves under itself at the body's foot.
     static let bottomInset: CGFloat = 14
+    /// How far a form that continues below its edge fades out into the inset
+    /// (design target: a scroll edge effect, not a hard divider).
+    static let bottomFade: CGFloat = 28
 
     /// Where the sidebar and the form begin, under the 38 pt header and a gap.
     static let contentTop: CGFloat = 46
@@ -31,22 +33,23 @@ enum SettingsLayout {
     /// row and a 4 pt gap (native pass 2026-10-25; it was 26 and 24).
     static let sidebarRowPitch: CGFloat = 32
     static let sidebarRowHeight: CGFloat = 28
-    /// The visible tile, 20 pt: a system pane icon is drawn larger so its own
-    /// tile fills this (`Theme.systemPaneIconOpticalScale`), a drawn one is
-    /// this size.
+    /// The tile, 20 pt, its corner (System Settings' at 20 pt), the white at
+    /// which it is drawn (0.22 on the selected row, which is the accent) and
+    /// its glyph's size.
     static let sidebarIconSide: CGFloat = 20
-    /// The drawn tile's corner — System Settings' at 20 pt — and the selected
-    /// row's.
     static let sidebarIconRadius: CGFloat = 4.5
+    static let sidebarTileOpacity: Double = 0.12
+    static let sidebarTileSelectedOpacity: Double = 0.22
+    static let sidebarGlyphSide: CGFloat = 13
+    /// The selected row's corner.
     static let sidebarSelectionRadius: CGFloat = 6
     /// The tile's inset from the row's left edge, and the label's from it:
     /// 6 + 20 + 8.
     static let sidebarIconInset: CGFloat = 6
     static let sidebarLabelInset: CGFloat = 34
     /// What the label is cut to, so a long name truncates at its tail instead
-    /// of running under the form. Russian's three long titles were shortened
-    /// on 2026-10-25 so they fit at 13 pt («Приватность», «Клавиши»,
-    /// «Блокировка»).
+    /// of running under the form. Russian's long titles are chosen to fit at
+    /// 13 pt («Приватность», «Блокировка», «Утилиты»: «Инструменты» does not).
     static var sidebarLabelWidth: CGFloat { sidebarWidth - 38 }
 
     /// System Settings' type: 13 pt row labels and headers, 11 pt footers
@@ -132,15 +135,18 @@ enum SettingsLayout {
 
     /// Four previews across the form, 80 × 52 wherever the form is 352 or
     /// wider. Narrower, they shrink with it — 69 × 44 in the 310 pt form of a
-    /// panel under 540 — so the four options always fit with 6 pt between the
-    /// previews at the least, rather than the row running past the edge.
+    /// panel under 540 — so the options always fit with 6 pt between the
+    /// previews at the least, rather than the row running past the edge. There
+    /// are three since Tinted went (2026-12-10), and three 80 pt previews fit
+    /// the narrowest form at full size; the rule stays so a fourth cannot run
+    /// past the edge unseen.
     ///
     /// An option is its preview and the label under it, and the label is
     /// framed `previewLabelOverhang` wider than the preview on either side, so
     /// a word longer than the preview has room. The sizes used to leave room
     /// for the previews alone: at 310 the four options were 332 pt in a 310 pt
     /// form, and the row was cut 15 pt either side (Batch 10, 2026-10-29). So
-    /// an option takes a quarter of the row at the most
+    /// an option takes its share of the row at the most
     /// (`previewOptionWidth`), and the preview leaves the minimum gap inside it.
     static let previewNominalSize = CGSize(width: 80, height: 52)
     static let previewRadius: CGFloat = 7
@@ -152,23 +158,25 @@ enum SettingsLayout {
     /// view clips at its own edge.
     static let previewRowInset: CGFloat = 4
 
-    static func previewSize(formWidth width: CGFloat, count: Int = 4) -> CGSize {
-        let side = min(previewNominalSize.width, (previewSlot(formWidth: width, count: count) - previewMinimumGap).rounded(.down))
+    /// How many options the row holds: one per Card Style.
+    static let previewCount = NotchViewModel.LockCardStyle.allCases.count
+
+    static func previewSize(formWidth width: CGFloat) -> CGSize {
+        let side = min(previewNominalSize.width, (previewSlot(formWidth: width) - previewMinimumGap).rounded(.down))
         return CGSize(
             width: side,
             height: (side * previewNominalSize.height / previewNominalSize.width).rounded(.down)
         )
     }
 
-    /// One option's width: its preview and the label's overhang, or a quarter
+    /// One option's width: its preview and the label's overhang, or its share
     /// of the row where that is less.
-    static func previewOptionWidth(formWidth width: CGFloat, count: Int = 4) -> CGFloat {
-        min(previewSize(formWidth: width, count: count).width + previewLabelOverhang * 2,
-            previewSlot(formWidth: width, count: count))
+    static func previewOptionWidth(formWidth width: CGFloat) -> CGFloat {
+        min(previewSize(formWidth: width).width + previewLabelOverhang * 2, previewSlot(formWidth: width))
     }
 
-    private static func previewSlot(formWidth width: CGFloat, count: Int) -> CGFloat {
-        (width - previewRowInset * 2) / CGFloat(count)
+    private static func previewSlot(formWidth width: CGFloat) -> CGFloat {
+        (width - previewRowInset * 2) / CGFloat(previewCount)
     }
 
     // MARK: Content coordinates

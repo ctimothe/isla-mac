@@ -3,13 +3,13 @@ import Combine
 import SwiftUI
 import ServiceManagement
 
-/// Settings: a sidebar of ten sections and a grouped form, in the tall body
-/// (redesign 2026-10-15, spec §10).
+/// Settings: a sidebar of six sections and a grouped form, in the tall body
+/// (redesign 2026-10-15, spec §10; six sections in the design target).
 ///
 /// It was every setting the app has in one scrolling list, 162 pt of window onto
 /// about a thousand points of rows, with Quit at the bottom of it (H-003). Now the
 /// body is 400 tall whatever the person expanded elsewhere, the left column is the
-/// ten sections of `SettingsSection`, and the right is `SettingsTable.blocks` laid
+/// six sections of `SettingsSection`, and the right is `SettingsTable.blocks` laid
 /// out as System Settings lays out a pane: headers, cards of 28 pt rows, footnotes
 /// under them, push buttons at the trailing edge.
 ///
@@ -28,6 +28,9 @@ struct SettingsPane: View {
     /// and Try Again only call into it.
     let media: MediaController
     @ObservedObject var localLyrics: LocalLyricsLibrary
+    /// Low Power Mode from the Alert: its switch shows what macOS answered,
+    /// never what was pressed.
+    @ObservedObject var lowPower: LowPowerApproval
     var onLyricsVisibilityChanged: () -> Void = {}
     var importLocalLyrics: () -> Void = {}
     /// Why the last Import LRC…, Add Lyrics Folder… or Rescan from here did
@@ -87,6 +90,9 @@ struct SettingsPane: View {
     /// is also what the next open restores. Constant in the tests and the lab,
     /// where a test names the section it wants to look at.
     var selection: Binding<SettingsSection> = .constant(.default)
+    /// A row a way in asked to be shown (`NotchViewModel.settingsFocus`):
+    /// the form scrolls its group's header to the top once, then clears it.
+    var focus: Binding<SettingsRowID?> = .constant(nil)
     /// Where switches are read and written: the standard domain in the app, a
     /// test's own suite in a test, so pressing one never reaches the owner's.
     var settingsDefaults: UserDefaults = .standard
@@ -370,16 +376,19 @@ struct SettingsPane: View {
         let formX = SettingsLayout.formLeading
         let formWidth = SettingsLayout.formWidth(bodyWidth: bodyWidth)
         ZStack(alignment: .topLeading) {
-            SettingsSidebar(selection: selection, icons: icons)
+            SettingsSidebar(selection: selection)
                 .offset(x: SettingsLayout.sidebarLeading, y: top)
             // The hairline between the two, 5 pt past the sidebar.
             Rectangle()
                 .fill(Theme.hairline)
-                .frame(width: 0.5, height: max(0, proxy.size.height - top))
+                .frame(width: 0.5, height: max(0, proxy.size.height - top - SettingsLayout.bottomInset))
                 .offset(x: SettingsLayout.dividerLeading, y: top)
                 .accessibilityHidden(true)
+            // The form ends `bottomInset` above the body's foot, as the board
+            // draws it, and a section that goes on past that edge fades out
+            // into the inset instead of being cut square at the panel's edge.
             form(width: formWidth, narrow: SettingsLayout.isNarrow(bodyWidth: bodyWidth))
-                .frame(width: formWidth, height: max(0, proxy.size.height - top), alignment: .topLeading)
+                .frame(width: formWidth, height: max(0, proxy.size.height - top - SettingsLayout.bottomInset), alignment: .topLeading)
                 .offset(x: formX, y: top)
         }
         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -397,6 +406,7 @@ struct SettingsPane: View {
         c.volumeKeysRefused = keysRefused && flag(.volumeAndBrightness)
         c.opensOnHover = flag(.openOnHover)
         c.launchNote = LaunchAtLogin.note(launchAtLogin)
+        c.lowPowerNote = LowPowerApproval.footnote(isOn: lowPower.isOn, note: lowPower.note)
         c.offersLoginItems = launchAtLogin.offersLoginItems
         c.followingYourMac = followingYourMacLine
         c.clipboardHistoryOn = flag(.clipboardHistory)
@@ -420,8 +430,12 @@ struct SettingsPane: View {
         c.automation = Self.automationRows(automation.consents)
         // Only the Music section lists them, and `context` is rebuilt on every
         // render: resolving ~25 known players on the main actor for About or
-        // Privacy was work for a group that is not on screen.
-        if selection.wrappedValue == .music { c.installedPlayers = icons.installedPlayers() }
+        // Privacy was work for a group that is not on screen. Connections is
+        // part of Music, so the other installed services are asked for there too.
+        if selection.wrappedValue == .music {
+            c.installedPlayers = icons.installedPlayers()
+            c.otherConnections = PlayerConnections.installedOthers(in: icons)
+        }
         c.delayIsSet = LyricDelayCopy.isSet(lyrics.userOffset)
         c.onlineLyrics = flag(.lookUpLyricsOnline)
         c.onlineTranslation = flag(.translateOnline)
@@ -430,9 +444,6 @@ struct SettingsPane: View {
         c.hasUnassignedCorrections = !lyrics.unassignedLegacyOffsets.isEmpty
         c.showOnLockScreen = flag(.showOnLockScreen)
         c.spotify = spotifyState
-        // Asked of the cache only while Connections is on screen, as the
-        // Music section's players are.
-        if selection.wrappedValue == .connections { c.otherConnections = PlayerConnections.installedOthers(in: icons) }
         // Only About draws it, and `manualReason` looks at the disk: not work
         // for a section that is not on screen.
         if selection.wrappedValue == .about { c.update = updatePresentation }
@@ -473,27 +484,53 @@ struct SettingsPane: View {
     private func form(width: CGFloat, narrow: Bool) -> some View {
         let section = selection.wrappedValue
         let blocks = SettingsTable.blocks(for: section, context: context)
-        return ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
-                    blockView(block, width: width, first: index == 0)
+        return ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
+                        blockView(block, width: width, first: index == 0)
+                            .id(index)
+                    }
                 }
+                .frame(width: width, alignment: .topLeading)
+                .padding(.bottom, 8)
             }
-            .frame(width: width, alignment: .topLeading)
-            .padding(.bottom, 8)
+            // "Lyrics Settings…" opens Music, whose lyric switches sit under
+            // the players and automation, below the fold: the section's top
+            // alone looked like the wrong place (review of 2026-12-10). The
+            // form is built late (`mountsAfter`), so on appear as well as on
+            // a change while it shows.
+            .onAppear { scrollToFocus(proxy, blocks: blocks) }
+            .onChange(of: focus.wrappedValue) { _, _ in scrollToFocus(proxy, blocks: blocks) }
         }
         // A section taller than the body scrolls inside its own area. The
         // scroller stays hidden on purpose; the bottom edge fading while rows
         // continue below it is the cue, the same primitive Clipboard and Shelf
         // use. One scroll per section: coming back to a section starts at its top.
         .id(section)
-        .scrollEdgeFade()
+        .scrollEdgeFade(.vertical, length: SettingsLayout.bottomFade)
         // Sliders, segmented controls and buttons draw their active look in
         // this never-key panel (native pass 2026-10-25, probe: with this the
         // slider's fill is the accent; without it, grey). AppKit's switch
         // ignores it, which is why `PanelSwitchStyle` stays (H-002).
         .environment(\.appearsActive, true)
         .environment(\.colorScheme, .dark)
+    }
+
+    /// Scrolls the focused row's group to the top, once: the focus is
+    /// cleared, so coming back to the section later starts at its top again.
+    private func scrollToFocus(_ proxy: ScrollViewProxy, blocks: [SettingsBlock]) {
+        guard let row = focus.wrappedValue else { return }
+        guard let target = SettingsTable.anchor(of: row, in: blocks) else {
+            focus.wrappedValue = nil
+            return
+        }
+        // A pass later: the rows have to be laid out before they can be
+        // scrolled to, and the binding is not written during an update.
+        DispatchQueue.main.async {
+            proxy.scrollTo(target, anchor: .top)
+            focus.wrappedValue = nil
+        }
     }
 
     @ViewBuilder
@@ -636,6 +673,17 @@ struct SettingsPane: View {
             )
         case .quietInFullScreen, .charging, .headphones, .newTracks, .lowBattery, .fullBattery, .recording, .downloads:
             switchRow(row, isOn: flagBinding(row))
+        case .lowPowerFromAlert:
+            // Flipping it brings macOS's own administrator dialog (spec §13);
+            // the switch waits in the on position at half strength until the
+            // answer, and then shows what the answer left (board
+            // `SettingsLowPowerApproval`).
+            switchRow(row, isOn: Binding(
+                get: { lowPower.isOn || lowPower.isAsking },
+                set: { wants in Task { await lowPower.set(wants) } }
+            ))
+            .disabled(lowPower.isAsking)
+            .opacity(lowPower.isAsking ? 0.5 : 1)
         case .volumeAndBrightness:
             // Off until chosen. Turning it on asks macOS for Accessibility —
             // the prompt, once, from here and from nowhere else — and the
@@ -863,7 +911,7 @@ struct SettingsPane: View {
                 // to stay inside the 340 pt form without a scroll (H-003,
                 // `SettingsWayfindingTests`).
                 HStack(spacing: 12) {
-                    SettingsSectionIcon(glyph: .isla, side: 48)
+                    AppIconImage(image: AppIcons.islaIcon, side: 48)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: ProductIdentity.displayName)
                             .islandFont(.title, weight: .semibold)

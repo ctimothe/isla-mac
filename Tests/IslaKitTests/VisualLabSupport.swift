@@ -375,7 +375,7 @@ final class LabSession {
             NotchViewModel.opensOnHoverKey: false,
             NotchViewModel.newTracksKey: true,
             NotchViewModel.showOnLockScreenKey: true,
-            NotchViewModel.lockCardStyleKey: NotchViewModel.LockCardStyle.glass.rawValue,
+            NotchViewModel.lockCardStyleKey: NotchViewModel.LockCardStyle.automatic.rawValue,
             NotchViewModel.lockCardSizeKey: NotchViewModel.LockCardSize.standard.rawValue,
             NotchViewModel.chargingKey: true,
             NotchViewModel.headphonesKey: true,
@@ -1103,5 +1103,33 @@ enum LabContactSheet {
             .padding(20)
             .background(Color(white: 0.12))
         }
+    }
+}
+
+/// Scrolls the lab's forms, which it cannot scroll by hand: the lab renders one
+/// viewport, and a section as tall as Music has rows in the middle that only a
+/// scroll shows.
+@MainActor
+enum LabScroll {
+    /// Every scroll view under `root` to its end, so the last rows of a form
+    /// are in the picture.
+    static func toEnd(_ root: NSView) {
+        scroll(root) { overflow in overflow }
+    }
+
+    /// Every scroll view under `root` down by `points` (or to its end where
+    /// that is less).
+    static func down(by points: CGFloat, _ root: NSView) {
+        scroll(root) { overflow in min(points, overflow) }
+    }
+
+    private static func scroll(_ root: NSView, to offset: (CGFloat) -> CGFloat) {
+        if let scroll = root as? NSScrollView, let document = scroll.documentView {
+            let overflow = max(0, document.bounds.height - scroll.contentView.bounds.height)
+            let y = document.isFlipped ? offset(overflow) : overflow - offset(overflow)
+            scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
+            scroll.reflectScrolledClipView(scroll.contentView)
+        }
+        for child in root.subviews { scroll(child, to: offset) }
     }
 }

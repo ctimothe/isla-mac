@@ -28,7 +28,7 @@ final class SettingsPaneTests: XCTestCase {
         let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: isolated.stores, defaults: defaults)
         vm.isOpen = true
         vm.open(.settings)
-        vm.settingsSection = .shortcuts
+        vm.settingsSection = .privacy
         vm.wantsKeyboard = true  // what a recording asks for
         vm.settingsSection = .general
         XCTAssertFalse(vm.wantsKeyboard, "the recording's keyboard does not outlive its section")
@@ -36,7 +36,7 @@ final class SettingsPaneTests: XCTestCase {
         // Another surface's keyboard is not Settings' to take back.
         vm.open(.translate)
         vm.wantsKeyboard = true
-        vm.settingsSection = .lyrics
+        vm.settingsSection = .music
         XCTAssertTrue(vm.wantsKeyboard)
     }
 
@@ -131,23 +131,23 @@ final class SettingsPaneTests: XCTestCase {
         // the row is not there to count, which is correct and not a missing switch.
         let expected: [SettingsSection: [String]] = [
             .general: ["Launch at Login", "Open on Hover", "Swipe to Open and Close", "Quiet in Full Screen"]
-                + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Warning", "Fully Charged"] : [])
+                + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Warning", "Low Power Mode from the Alert", "Fully Charged"] : [])
                 // Volume and Brightness joined in R5 (spec §12), off by default;
                 // Microphone and Camera and Downloads on 2026-11-14, off by default.
                 + ["Headphones Connecting", "New Tracks", "Microphone and Camera", "Downloads", "Volume and Brightness"],
-            .privacy: ["Clipboard History", "Include Images", "Keep Pinned Items",
-                       PrivacyMode.Section.clipboard.settingsTitle, PrivacyMode.Section.translate.settingsTitle,
+            .privacy: [PrivacyMode.Section.clipboard.settingsTitle, PrivacyMode.Section.translate.settingsTitle,
                        "Hide from Screen Recording"],
-            .music: ["Music Only", "Output Button", "Lyric Band"],
-            .lyrics: ["Show Lyrics", "Word Karaoke", "Translate Lyrics", "Look Up Lyrics Online"],
+            .music: ["Music Only", "Output Button", "Lyric Band",
+                     "Show Lyrics", "Word Karaoke", "Translate Lyrics", "Look Up Lyrics Online"],
             .lockScreen: ["Show on Lock Screen", "Rest as Banner"],
-            .translate: ["Translate Online", "Keep History", "Speak Button"],
-            .screenshots: ["Save Clipboard Screenshots", "Show Screen Captures"],
+            .tools: ["Clipboard History", "Include Images", "Keep Pinned Items",
+                     "Translate Online", "Keep History", "Speak Button",
+                     "Save Clipboard Screenshots", "Show Screen Captures"],
             .about: ["Check for Updates Automatically"],
         ]
         var total = 0
         for (section, titles) in expected {
-            let root = await SettingsFixture.tree(isolated, section: section)
+            let root = await SettingsFixture.tree(isolated, section: section, height: 2600)
             let switches = root.all(role: "AXCheckBox")
             XCTAssertEqual(Set(switches.map(\.label)), Set(titles.map { localized($0) }),
                            "\(section) draws exactly these switches\n\(root.dump)")
@@ -309,7 +309,7 @@ final class SettingsPaneTests: XCTestCase {
         let lyrics = LyricsStore(
             offsetsDirectory: isolated.temp.appendingPathComponent("offsets"), defaults: isolated.suite
         )
-        let root = await SettingsFixture.tree(isolated, section: .lyrics, height: 900, lyrics: lyrics)
+        let root = await SettingsFixture.tree(isolated, section: .music, height: 2600, lyrics: lyrics)
         let group = try XCTUnwrap(
             root.all(role: "AXRadioGroup").first { $0.label == localized("Show next line early") },
             root.dump

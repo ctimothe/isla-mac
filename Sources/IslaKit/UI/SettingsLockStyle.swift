@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The four Card Style choices as small renders of the card itself (redesign
-/// 2026-10-15, spec §10): Automatic, Transparent, Tinted and Solid, the chosen
-/// one ringed in the accent at 2 pt.
+/// The three Card Style choices as small renders of the card itself (redesign
+/// 2026-10-15, spec §10; Tinted removed 2026-12-10): Automatic, Transparent and
+/// Solid, the chosen one ringed in the accent at 2 pt.
 ///
 /// **A render, not a picture.** Each preview asks `LockCardMaterial.decision` —
 /// the function the lock card asks — what its material is, and draws that layer
@@ -10,7 +10,7 @@ import SwiftUI
 /// and Increase Contrast the card reads. So the preview cannot drift from the
 /// card: when the material rules change (R2 changed them once already, after the
 /// first boards were drawn), the previews change with them, and under Reduce
-/// Transparency all four are Solid, as the footnote says the card is. Hardware
+/// Transparency all three are Solid, as the footnote says the card is. Hardware
 /// check R4-H3 holds them against the lock screen itself.
 struct LockStylePicker: View {
     let title: String

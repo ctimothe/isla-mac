@@ -100,7 +100,12 @@ final class PagesOnHardwareTests: XCTestCase {
     /// Music's dot, 306 pt down; Music's body ends at 214. The panel used to
     /// fold `closeDelay` after the press.
     func testADotToAShorterPageLeavesThePanelOpenUnderThePointer() throws {
-        let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: NotchStores())
+        // A history with something in it: Clipboard is then the page's full
+        // 316, taller than Music; an empty one is 196, shorter.
+        let isolated = ProbeFixtures.isolatedStores()
+        defer { isolated.release() }
+        isolated.fillShelfAndClipboard(shelf: false)
+        let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: isolated.stores)
         let root = NotchRootView(frame: CGRect(origin: .zero, size: vm.geometry.windowSize))
         let controller = NotchController()
         controller.pointer.buttonsHeld = { false }

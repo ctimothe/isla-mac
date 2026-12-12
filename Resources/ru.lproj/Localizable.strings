@@ -154,8 +154,8 @@
 "Sound Output" = "Выход звука";
 "Solid" = "Сплошное";
 "Lock Screen" = "Блокировка";
+"Tools" = "Утилиты";
 "Transparent" = "Прозрачное";
-"Tinted" = "Тонированное";
 "Card Size" = "Размер карточки";
 "Standard" = "Стандартный";
 "Compact" = "Компактный";
@@ -396,7 +396,6 @@
 "Only the first %@ characters were translated online." = "Онлайн переведены только первые %@ символов.";
 "This text is too long to translate at once. Shorten it and try again." = "Этот текст слишком длинный для перевода за раз. Сократите его и попробуйте снова.";
 "Isla %@" = "Isla %@";
-"No Dock or menu-bar icon. Click the notch or press %@ to come back." = "Значка в Dock и строке меню нет. Нажмите на вырез или %@, чтобы вернуться.";
 "No Dock or menu-bar icon. Click the notch to come back." = "Значка в Dock и строке меню нет. Нажмите на вырез, чтобы вернуться.";
 "Nothing but update checks leaves your Mac unasked." = "Без спроса Mac покидают лишь проверки обновлений.";
 "Needs your approval in Login Items." = "Нужно ваше разрешение в разделе «Объекты входа».";
@@ -534,7 +533,6 @@
 "Online" = "Онлайн";
 "Permission" = "Разрешение";
 "Settings sections" = "Разделы настроек";
-"Shortcuts" = "Клавиши";
 "Speak Button" = "Кнопка «Произнести»";
 "The island shows" = "Остров показывает";
 "Version %@" = "Версия %@";
@@ -567,9 +565,10 @@
 /* Activities first: the surfaces that replaced the tabs (spec §19.6–§19.8). */
 "Favorite" = "В избранное";
 "Remove from Favorites" = "Убрать из избранного";
+"Nothing on the Shelf" = "Полка пуста";
 "Drop files here to keep them handy." = "Перетащите сюда файлы, чтобы они были под рукой.";
-"Click the island to open what’s playing." = "Нажмите на остров, чтобы открыть то, что играет.";
-"Swipe sideways for the Shelf, Clipboard and Translate." = "Смахните в сторону, чтобы открыть полку, буфер обмена и перевод.";
+"Click the island to open it." = "Нажмите на остров, чтобы открыть его.";
+"Swipe sideways to turn the page." = "Смахните в сторону, чтобы сменить страницу.";
 "Pages" = "Страницы";
 "Page %d of %d, %@" = "Страница %d из %d, %@";
 "Drag files to the notch to keep them." = "Перетащите файлы к вырезу, чтобы сохранить их.";
@@ -612,14 +611,23 @@
 "Spotify ended Isla’s access. Connect again." = "Spotify отозвал доступ Isla. Подключитесь снова.";
 
 /* Battery alerts and new island rows, 2026-11-14 */
-"Battery Low" = "Низкий заряд";
 "Battery Low, %d percent" = "Низкий заряд, процентов: %d";
-"Full Battery" = "Аккумулятор заряжен";
 "Full Battery. You can unplug the charger." = "Аккумулятор заряжен. Зарядное устройство можно отключить.";
-"Connect a charger soon." = "Подключите зарядное устройство.";
-"Connect a charger soon, or turn on Low Power Mode." = "Подключите зарядное устройство или включите режим энергосбережения.";
 "You can unplug the charger." = "Зарядное устройство можно отключить.";
+"%d%% Battery" = "%d%% заряда";
+"Click to open Battery settings." = "Нажмите, чтобы открыть настройки аккумулятора.";
+"Low Power Mode is on." = "Режим энергосбережения включен.";
 "Low Battery Warning" = "Предупреждение о низком заряде";
+"Low Power Mode from the Alert" = "Энергосбережение из предупреждения";
+"Click to turn on Low Power Mode." = "Нажмите, чтобы включить режим энергосбережения.";
+"Approved. A click on the Low Battery alert now turns Low Power Mode on." = "Разрешено. Нажатие на предупреждение о низком заряде теперь включает режим энергосбережения.";
+"Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Не разрешено, поэтому предупреждение открывает настройки аккумулятора. Включите снова, чтобы запросить ещё раз.";
+"Still approved: the permission was not removed. Switch it off to try again." = "Разрешение не снято. Выключите снова, чтобы повторить попытку.";
+"Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Чтобы предупреждение включало режим энергосбережения, один раз нужно разрешение администратора. До тех пор оно открывает настройки аккумулятора.";
+"Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger." = "Isla: разрешить предупреждению о низком заряде включать режим энергосбережения, а Isla — выключать его на зарядке.";
+"Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger." = "Разрешено только включение. Выключите и снова включите, чтобы обновить разрешение и Isla могла выключать режим энергосбережения на зарядке.";
+"Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: запретить предупреждению о низком заряде включать режим энергосбережения.";
+"Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Разрешено, но macOS всё ещё просит пароль, поэтому предупреждение открывает настройки аккумулятора. Выключите, чтобы снять разрешение.";
 "Fully Charged" = "Полная зарядка";
 "Microphone and Camera" = "Микрофон и камера";
 "Downloads" = "Загрузки";

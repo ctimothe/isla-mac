@@ -199,9 +199,9 @@ final class LyricsColumnTests: XCTestCase {
         XCTAssertEqual(log.count, 8, "a header, the readout and a separator do nothing")
     }
 
-    /// "Lyrics Settings…" opens Settings on the Lyrics section (redesign
-    /// 2026-10-15, spec §10: R4 gave the lyric switches a section of their own,
-    /// where R1 could only point at Music's top), and Settings is 400 tall.
+    /// "Lyrics Settings…" opens Settings on the Music section, which holds the
+    /// lyric switches since the design target folded Lyrics into it, and
+    /// Settings is 400 tall.
     func testLyricsSettingsOpensSettingsAtTheLyricSwitches() throws {
         let suiteName = "com.ctimothe.isla.lyricscolumn.\(UUID().uuidString)"
         let suite = UserDefaults(suiteName: suiteName)!
@@ -210,7 +210,7 @@ final class LyricsColumnTests: XCTestCase {
         vm.open(.player)
         vm.lyricsMoreMenu.perform(.settings)
         XCTAssertEqual(vm.surface, .settings)
-        XCTAssertEqual(vm.settingsSection, .lyrics)
+        XCTAssertEqual(vm.settingsSection, .music)
         XCTAssertEqual(vm.openBodySize.height, 400 - 38 + vm.geometry.notchSize.height, "Settings is 400 on a 38 pt notch (§19.8)")
     }
 
@@ -510,6 +510,14 @@ final class LyricsColumnTests: XCTestCase {
 
     func testTheEditorIsFourHundredTwentyByThreeFiftyTwo() {
         XCTAssertEqual(LocalLyricsEditorView.size, CGSize(width: 420, height: 352))
+    }
+
+    /// The board draws the sheet on the panel's black, and the default action
+    /// in the person's own accent rather than Isla's fixed red.
+    func testTheEditorIsBlackAndItsDefaultActionIsTheSystemAccent() {
+        XCTAssertEqual(Theme.sheetFill, Color.black)
+        XCTAssertEqual(Theme.sheetDefaultFill, Color.accentColor)
+        XCTAssertNotEqual(Theme.sheetDefaultFill, Theme.accent)
     }
 
     func testABlankSessionSeedsTheSongsTagsAndOneEmptyRow() {

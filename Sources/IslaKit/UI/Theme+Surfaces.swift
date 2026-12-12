@@ -17,9 +17,16 @@ extension Theme {
     static let mismatchNoticeRadius: CGFloat = 9
     static let mismatchNoticeFill = Color.white.opacity(0.07)
 
-    /// The Edit Lyrics sheet (spec §5.5, `Lyrics-Editor`): `#2A2A2C`, with fields
-    /// at white 0.06 inside a white 0.16 hairline.
-    static let sheetFill = Color(red: 42.0 / 255, green: 42.0 / 255, blue: 44.0 / 255)
+    /// The Edit Lyrics sheet (`PanelLyricsEditor`): the panel's own black with a
+    /// white 0.16 hairline round its radius-14 edge, so it reads as a piece of
+    /// the island rather than a grey system dialog; fields at white 0.06 inside
+    /// the same hairline. Save Copy is the one button in the system accent
+    /// (`sheetDefaultFill`): the person's own colour for the default action,
+    /// where `accent` is Isla's fixed red for its own marks.
+    static let sheetFill = Color.black
+    static let sheetEdge = Color.white.opacity(0.16)
+    static let sheetRadius: CGFloat = 14
+    static let sheetDefaultFill = Color.accentColor
     static let editorFieldFill = Color.white.opacity(0.06)
     static let editorFieldEdge = Color.white.opacity(0.16)
 
@@ -120,8 +127,9 @@ extension Theme {
     /// The sung line's sweep: the part sung at 0.82, the rest at 0.45.
     static let playerSungOpacity: Double = 0.82
     static let playerUnsungOpacity: Double = 0.45
-    /// The times either side of the bar: SF Pro Rounded 11 medium at 0.40.
-    static let playerTimeOpacity: Double = 0.40
+    /// The times either side of the bar: SF Pro Rounded 11 medium at 0.55 (it
+    /// was 0.40: small text never goes under 0.50).
+    static let playerTimeOpacity: Double = 0.55
     /// The progress bar's track and fill.
     static let playerTrackOpacity: Double = 0.15
     static let playerFillOpacity: Double = 0.50
@@ -151,7 +159,7 @@ extension Theme {
     /// The lock card's Solid panel (spec §7.2): `#1C1C1E`, the same grey the
     /// island takes under the pointer. Also what stands in for the cover's light
     /// when a song has no cover (`LockCardMaterial.Layer.neutralFill`) — Automatic
-    /// and Tinted keep their opacity floor with or without a picture.
+    /// keeps its opacity floor with or without a picture.
     static let lockCardSolid = islandHover
 
     /// The same black at the alpha the decision gave it: 0.30 over a dark
@@ -164,6 +172,22 @@ extension Theme {
     /// The system red on a dark surface, `#FF453A`: a battery at 20 percent or
     /// less on either Charging activity, as the battery menu fills one.
     static let lowBatteryRed = Color(red: 255.0 / 255, green: 69.0 / 255, blue: 58.0 / 255)
+
+    /// A green charge on the compact island, as Apple's own Charging island
+    /// draws it (docs/design/research/apple-island-battery-alert-motion.md,
+    /// "The Charging island", measured 2026-12-10 from a 3× iPhone screenshot
+    /// with no colour profile, read as sRGB because the same file's status-bar
+    /// green reads exactly the system green): the level's digits 85 255 171,
+    /// the level in the battery a left-to-right gradient from 95 254 150 to
+    /// 99 254 64, and the rest of the body and the cap an opaque 61 106 77.
+    /// Brighter than `chargingGreen`, which the battery's level and the digits
+    /// wore until then; the island's stroke keeps `chargingGreen`. Measured
+    /// at one level (24 %) only, so whether the gradient spans the level or
+    /// the whole body is not known: it spans the level, as the canvas draws it.
+    static let chargingLevelText = Color(.sRGB, red: 85.0 / 255, green: 255.0 / 255, blue: 171.0 / 255)
+    static let chargingBatteryLevelStart = Color(.sRGB, red: 95.0 / 255, green: 254.0 / 255, blue: 150.0 / 255)
+    static let chargingBatteryLevelEnd = Color(.sRGB, red: 99.0 / 255, green: 254.0 / 255, blue: 64.0 / 255)
+    static let chargingBatteryTrack = Color(.sRGB, red: 61.0 / 255, green: 106.0 / 255, blue: 77.0 / 255)
 
     /// The two charge colours under Increase Contrast: the system's own
     /// accessible dark variants, `#30DB5B` and `#FF6961`.
@@ -197,16 +221,13 @@ extension Theme {
 
     // MARK: - The update alert (spec §19.5 f)
 
-    /// The glyph's gradient and Install's capsule (at 0.22): the system's
-    /// blue, as the Shelf's is.
+    /// The glyph's gradient, Install's solid capsule and the install's bar: the
+    /// system's blue, as the Shelf's is.
     static var updateBlue: Color { SettingsTint.blue.color }
     /// The Settings update card's progress bar: the person's accent, as every
     /// native progress indicator is (native pass 2026-10-25; it was the fixed
     /// system blue whatever accent the Mac was set to).
     static var updateAccent: Color { Color(nsColor: .controlAccentColor) }
-    /// Install's title, `#3E8EF7`: a lighter blue than the capsule's, so the
-    /// default button's word still reads on blue 0.22 over black.
-    static let updateInstallTitle = Color(red: 62.0 / 255, green: 142.0 / 255, blue: 247.0 / 255)
     /// Later's capsule (at 0.22): the system's grey.
     static var updateLaterFill: Color { SettingsTint.grey.color }
 
@@ -253,8 +274,15 @@ extension Theme {
     static let shelfDropWellResting = Color.white.opacity(0.07)
     static let shelfDropCaptionLit: Double = 0.75
     static let shelfDropCaptionResting: Double = 0.55
-    /// The empty tray's line, white 0.55.
-    static let shelfEmptyLineOpacity: Double = 0.55
+    /// The empty page (`EmptyPage`): the glyph white 0.35, the title 0.85 and
+    /// the line 0.55. The glyph is decoration and the board's 0.35 is under
+    /// the 0.50 floor of readable text, so it rises to that floor under
+    /// Increase Contrast, where a faint drawing would vanish.
+    static let emptyPageTitleOpacity: Double = 0.85
+    static let emptyPageLineOpacity: Double = 0.55
+    static func emptyPageGlyphOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? tertiaryOpacity(increaseContrast: true) : 0.35
+    }
 
     // MARK: - Pages (spec §19.16)
 
@@ -334,23 +362,19 @@ extension Theme {
 
     // MARK: - Settings: the sidebar and the grouped form (spec §10)
 
-    /// The colour of a drawn section tile in the sidebar: the system's own
-    /// colours by name, never hex (native pass 2026-10-25; they were the dark
-    /// variants' hex values, which froze them against a macOS that retunes
-    /// its palette and against Increase Contrast). The grey System Settings
-    /// gives General and Keyboard, the blue of Privacy & Security, the pink
-    /// of Music, the orange of the lyric bubble and the indigo of the lock
-    /// screen — `ISEnclosureColor`'s names.
+    /// The system's own colours by name, never hex (native pass 2026-10-25;
+    /// they were the dark variants' hex values, which froze them against a
+    /// macOS that retunes its palette and against Increase Contrast): the
+    /// grey and blue the Shelf and the update alert borrow, and the pink of
+    /// Music, which is the stand-in tile for Apple Music's icon.
     enum SettingsTint: CaseIterable {
-        case grey, blue, rose, orange, indigo
+        case grey, blue, rose
 
         var nsColor: NSColor {
             switch self {
             case .grey: return .systemGray
             case .blue: return .systemBlue
             case .rose: return .systemPink
-            case .orange: return .systemOrange
-            case .indigo: return .systemIndigo
             }
         }
 
@@ -402,14 +426,8 @@ extension Theme {
         SystemAppearance.shared.increaseContrast ? hairline : Color(nsColor: .separatorColor)
     }
 
-    /// The glyph on a drawn sidebar tile. The tile's 0.5 pt lit top edge went
-    /// in the native pass: IconServices' own tiles carry a gradient, and the
-    /// drawn ones copy that instead (`SettingsSectionIcon`).
+    /// The glyph on a drawn tile (`SettingsSectionIcon`, `DrawnPaneTile`).
     static let settingsIconGlyph = Color.white
-    /// System Settings' pane icons sit their tile in 832 of a 1024 canvas on
-    /// macOS 27 (104/128 at 128 pt, 26/32 at 32 pt, probe), so an icon drawn
-    /// at `side × 1024 / 832` shows a `side` tile.
-    static let systemPaneIconOpticalScale: CGFloat = 1024.0 / 832.0
     /// The Lock Screen section's style previews: the ring round the chosen one
     /// (spec §10, accent 2 pt) and the hairline round the others.
     static let settingsPreviewRingWidth: CGFloat = 2

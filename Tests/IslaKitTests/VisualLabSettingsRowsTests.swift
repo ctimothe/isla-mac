@@ -47,21 +47,9 @@ final class VisualLabSettingsRowsTests: VisualLabCase {
             try await shoot.shoot("bottom-\(section.rawValue)", variants: variants, size: size, settle: 0.4,
                                   defaults: defaults,
                                   notes: "The same, scrolled to the end of the form.",
-                                  interact: { Self.scrollToEnd($0) }) { variant in
+                                  interact: { LabScroll.toEnd($0) }) { variant in
                 try await panel(section, variant)
             }
         }
-    }
-
-    /// Scrolls every scroll view under `root` to its end, so the last rows of a
-    /// form the lab cannot scroll by hand are in the picture.
-    private static func scrollToEnd(_ root: NSView) {
-        if let scroll = root as? NSScrollView, let document = scroll.documentView {
-            let overflow = max(0, document.bounds.height - scroll.contentView.bounds.height)
-            let y = document.isFlipped ? overflow : 0
-            scroll.contentView.scroll(to: NSPoint(x: 0, y: y))
-            scroll.reflectScrolledClipView(scroll.contentView)
-        }
-        for child in root.subviews { scrollToEnd(child) }
     }
 }

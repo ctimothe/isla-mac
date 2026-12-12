@@ -34,7 +34,7 @@ final class SettingsAccessibilityTests: XCTestCase {
 
     /// Each group header is a heading named in title case, so the rotor can jump
     /// between them and VoiceOver does not spell out tracked capitals. Redesign
-    /// 2026-10-15 (spec §10): the ten sections are the sidebar, and what carries
+    /// 2026-10-15 (spec §10): the six sections are the sidebar, and what carries
     /// the heading trait is the form's group headers — every one the table lays
     /// down for the section, in order.
     func testGroupHeadersAreHeadings() async {
@@ -53,8 +53,8 @@ final class SettingsAccessibilityTests: XCTestCase {
 
     /// The sidebar is one group named "Settings sections", with a button per
     /// section in the table's order, and the selected one says so.
-    func testTheSidebarIsOneNamedGroupOfTenButtons() async {
-        for selected in [SettingsSection.general, .lyrics, .about] {
+    func testTheSidebarIsOneNamedGroupOfSixButtons() async {
+        for selected in [SettingsSection.general, .tools, .about] {
             let (root, isolated) = await probePane(selected)
             defer { isolated.release() }
             guard let group = root.all(where: { $0.label == localized("Settings sections") }).first else {
@@ -88,9 +88,9 @@ final class SettingsAccessibilityTests: XCTestCase {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
         isolated.suite.set(true, forKey: NotchViewModel.showLyricsKey)
-        let root = await SettingsFixture.tree(isolated, section: .lyrics)
+        let root = await SettingsFixture.tree(isolated, section: .music, height: 2600)
         // One slider per section (spec §10): Panel Width in General, Lyric Delay in
-        // Lyrics.
+        // Music.
         let width = general.all(role: "AXSlider").first { $0.label == localized("Panel Width") }
         let sliders = root.all(role: "AXSlider")
         XCTAssertEqual(width.map(Self.spoken), localized("%d points", Int(NotchViewModel.bodyWidth)), general.dump)
@@ -156,7 +156,7 @@ final class SettingsAccessibilityTests: XCTestCase {
         XCTAssertNotNil(groups.first { $0.label == "Card Size" }, root.dump)
         XCTAssertEqual(
             style?.all(role: "AXRadioButton").map(Self.name),
-            ["Automatic", "Transparent", "Tinted", "Solid"].map { localized($0) }, root.dump
+            ["Automatic", "Transparent", "Solid"].map { localized($0) }, root.dump
         )
     }
 
@@ -168,7 +168,7 @@ final class SettingsAccessibilityTests: XCTestCase {
     func testCardStyleIsARadioGroup() async {
         var picked: [NotchViewModel.LockCardStyle] = []
         let root = await AXProbe.tree(
-            of: ChoiceHarness(initial: .glass) { picked.append($0) },
+            of: ChoiceHarness(initial: .automatic) { picked.append($0) },
             size: CGSize(width: 440, height: 26)
         )
         let groups = root.all(role: "AXRadioGroup")
@@ -183,7 +183,7 @@ final class SettingsAccessibilityTests: XCTestCase {
                        NotchViewModel.LockCardStyle.allCases.map(\.title), root.dump)
         XCTAssertEqual(buttons.filter { $0.value == "1" }.count, 1, root.dump)
         XCTAssertEqual(buttons.first { $0.value == "1" }.map(Self.name),
-                       NotchViewModel.LockCardStyle.glass.title, root.dump)
+                       NotchViewModel.LockCardStyle.automatic.title, root.dump)
         XCTAssertTrue(root.all(role: "AXImage").isEmpty, root.dump)
 
         guard let solid = buttons.first(where: { Self.name($0) == NotchViewModel.LockCardStyle.solid.title }) else {
@@ -252,7 +252,7 @@ final class SettingsAccessibilityTests: XCTestCase {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
         isolated.suite.set(false, forKey: NotchViewModel.showLyricsKey)
-        let root = await SettingsFixture.tree(isolated, section: .lyrics)
+        let root = await SettingsFixture.tree(isolated, section: .music, height: 2600)
         let reason = localized("Needs Show Lyrics")
         for title in ["Word Karaoke", "Look Up Lyrics Online", "Translate Lyrics"] {
             guard let row = root.first(label: localized(title)) else { return XCTFail("no \(title) row\n\(root.dump)") }
@@ -266,7 +266,7 @@ final class SettingsAccessibilityTests: XCTestCase {
         XCTAssertEqual(root.first(label: localized("Show Lyrics"))?.enabled, true, "the switch itself stays live")
 
         isolated.suite.set(true, forKey: NotchViewModel.showLyricsKey)
-        let live = await SettingsFixture.tree(isolated, section: .lyrics)
+        let live = await SettingsFixture.tree(isolated, section: .music, height: 2600)
         XCTAssertEqual(live.first(label: localized("Word Karaoke"))?.enabled, true, live.dump)
         XCTAssertEqual(live.first(label: localized("Word Karaoke"))?.help, "", "no reason when nothing is waiting")
     }

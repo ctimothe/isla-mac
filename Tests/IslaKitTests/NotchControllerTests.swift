@@ -139,7 +139,10 @@ final class NotchControllerRectTests: XCTestCase {
     }
 
     private func bodySize(_ vm: NotchViewModel, _ surface: NotchViewModel.Surface) -> CGSize {
-        SurfaceLayout.bodySize(for: surface, bodyWidth: vm.geometry.expandedSize.width, notch: vm.geometry.notchSize)
+        // As full as the page is: an empty Shelf or Clipboard is the short
+        // empty pattern, and the reach is cut over what is drawn.
+        SurfaceLayout.bodySize(for: surface, bodyWidth: vm.geometry.expandedSize.width, notch: vm.geometry.notchSize,
+                               fill: vm.pageFill(of: surface))
     }
 
     func testTheOpenRectsFollowASurfaceChangeAtOnceAndShrinkOnceTheBodyHasSettled() throws {

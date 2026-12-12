@@ -350,13 +350,20 @@ final class ShelfLayoutTests: XCTestCase {
         XCTAssertEqual(ShelfLayout.headerCountX, 20 + 18 + 6, accuracy: 0.0001)
         XCTAssertEqual(ShelfLayout.headerCountSize, SurfaceHeaderLayout.titleSize)
         XCTAssertEqual(ShelfLayout.removeAllTrailing(bodyWidth: 385.3), 385.3 - 46 - 8, accuracy: 0.0001)
-        XCTAssertEqual(ShelfLayout.emptyLineSize, 13)
     }
 
-    /// The tray is one size (§19.11 withdrew Expand), the Shelf's, and its click
-    /// opens it on the model.
+    /// The tray opens on the model at the page's own 316 once it holds a file
+    /// (§19.11 withdrew Expand); with no file it is the empty page's 196
+    /// (`EmptyPageTests` holds that and the way between).
     func testTheTrayIsOneSize() throws {
-        let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: NotchStores())
+        let isolated = ProbeFixtures.isolatedStores()
+        defer { isolated.release() }
+        let file = isolated.temp.appendingPathComponent("kept.txt")
+        FileManager.default.createFile(atPath: file.path, contents: Data("x".utf8))
+        isolated.stores.shelf.requestThumbnail = { _, done in done(nil) }
+        isolated.stores.shelf.makeBookmark = { _ in nil }
+        isolated.stores.shelf.add([file])
+        let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: isolated.stores)
         vm.open(.tray)
         XCTAssertEqual(vm.openBodySize.height, 316 - 38 + vm.geometry.notchSize.height, accuracy: 0.001)
         XCTAssertEqual(vm.openBodySize.width, vm.geometry.expandedSize.width, accuracy: 0.001)

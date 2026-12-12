@@ -8,6 +8,51 @@ import SwiftUI
 /// rendering anything. The header — the glyph, "Clipboard" and Tools — is the
 /// shell's.
 enum ClipboardLayout {
+    // MARK: - Which page it is (§19.8)
+
+    /// What the Clipboard page is showing, as far as its size goes. One
+    /// decision for the view and for the panel's height, so the outline can
+    /// never be a size the content was not drawn for.
+    enum Page: Equatable {
+        /// Entries, with the search and the Kind filter over them.
+        case list
+        /// Nothing copied yet: the empty pattern, no search row.
+        case empty
+        /// History is off: the empty pattern and Turn On.
+        case historyOff
+        /// macOS refuses the pasteboard and nothing has been kept: the empty
+        /// pattern and Open Privacy Settings. With entries kept before the
+        /// refusal it is an inline bar over the list instead (`.list`).
+        case blocked
+
+        var fill: SurfaceLayout.PageFill {
+            switch self {
+            case .list: return .full
+            case .empty: return .empty
+            case .historyOff, .blocked: return .emptyWithAction
+            }
+        }
+
+        /// Whether the search row and the filter are drawn: not over a page
+        /// with nothing to search.
+        var hasControls: Bool { self == .list }
+
+        /// - Parameter readingBlocked: macOS refuses the read and something
+        ///   still wants it (`isReadingBlocked`).
+        static func resolve(hasItems: Bool, historyEnabled: Bool, readingBlocked: Bool) -> Page {
+            guard !hasItems else { return .list }
+            if !historyEnabled { return .historyOff }
+            return readingBlocked ? .blocked : .empty
+        }
+
+        /// Only while something wants the pasteboard: with history and
+        /// clipboard screenshots both off nothing is lost to the refusal, and
+        /// a failure nobody is affected by is not worth the space.
+        @MainActor static func isReadingBlocked(access: ClipboardAccess, historyEnabled: Bool, savesImages: Bool) -> Bool {
+            access == .denied && NotchStores.clipboardShouldPoll(history: historyEnabled, images: savesImages)
+        }
+    }
+
     // MARK: - Rows (§19.8)
 
     /// Rows from y 84 on a 34 pitch, x 16 to `bw − 16`, radius 7: each 30
@@ -55,7 +100,7 @@ enum ClipboardLayout {
     /// denied-access alert above it the list starts below the alert, and while
     /// Clear History is being asked the question's bar takes the foot.
     static func viewport(bodyWidth: CGFloat, showsAlert: Bool = false, confirming: Bool = false) -> CGRect {
-        let top = listOrigin.y + (showsAlert ? alertHeight + alertGap : 0)
+        let top = showsAlert ? alertTop + alertHeight + alertGap : listOrigin.y
         let bottom = confirming ? confirmBar(bodyWidth: bodyWidth).minY : contentHeight - bottomInset
         return CGRect(x: listOrigin.x, y: top, width: rowWidth(bodyWidth: bodyWidth), height: max(0, bottom - top))
     }
@@ -76,12 +121,18 @@ enum ClipboardLayout {
 
     // MARK: - Denied (§9.4)
 
-    /// The inline alert: `bw − 32` × 44 at the list's origin, radius 9, the list 8 below it.
-    static let alertHeight: CGFloat = 44
+    /// The inline alert (`PanelClipboardBlocked`): `bw − 32` × 40 from body y
+    /// 82, just under the search row, radius 9, the list 8 below it. Warning
+    /// orange at 0.14 with no ring, the 16 pt mark, the sentence at 12 medium
+    /// and the pill 24 tall.
+    static let alertTop: CGFloat = 82 - SurfaceLayout.referenceNotchHeight
+    static let alertHeight: CGFloat = 40
     static let alertGap: CGFloat = 8
     static let alertRadius: CGFloat = 9
-    static let alertFillOpacity: Double = 0.12
-    static let alertRingOpacity: Double = 0.35
+    static let alertFillOpacity: Double = 0.14
+    static let alertTextOpacity: Double = 0.9
+    static let alertMarkSize: CGFloat = 16
+    static let alertButtonHeight: CGFloat = 24
 
     // MARK: - The Images grid (§9.2)
 

@@ -39,6 +39,10 @@ final class PageTravelTests: XCTestCase {
     }
 
     private func openModel(on page: Surface) throws -> NotchViewModel {
+        // Something on the Shelf and in the history: the outline between pages
+        // is measured here at the pages' own heights, and an empty one is
+        // shorter (`EmptyPageTests`).
+        isolated.fillShelfAndClipboard()
         let vm = NotchViewModel(geometry: try LabGeometry.make(), stores: isolated.stores)
         vm.pageTravel.clock = clock
         vm.surface = page

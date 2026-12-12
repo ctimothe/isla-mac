@@ -89,7 +89,7 @@ final class GlassRoutingTests: XCTestCase {
     /// what checklist.md has always said of it: no window above the shield is
     /// given a backdrop, so there is nothing for Apple's material to sample.
     ///
-    /// F-012: the coverless Tinted and Transparent cards asked for a backdrop
+    /// F-012: the coverless Automatic and Transparent cards asked for a backdrop
     /// and nothing else, so on macOS 26 they took `glassEffect` over the shield
     /// while the record said recipe. K-017: because that answer flipped with
     /// the cover, the glass modifier switched branches when a coverless song

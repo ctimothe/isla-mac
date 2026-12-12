@@ -3,14 +3,15 @@ import SwiftUI
 
 /// The update alert on the island (spec §19.5 f): the glyph, "Isla %@ is
 /// ready", the release's first sentence and what Install will do, and Later
-/// beside Install.
+/// beside Install, which is solid in the system blue.
 ///
 /// Its own view, observing the installer, so a download's progress redraws
 /// these few lines and not the whole island. What it shows is
 /// `UpdateAlertStage`'s, and where each part sits is `UpdateAlertLayout`'s —
 /// both pure, both tested; this only draws them. Once Install is pressed the
 /// alert stays and follows the install, until Isla restarts as the new
-/// version or says why it could not (plan 2026-10-19).
+/// version or says why it could not (plan 2026-10-19): the buttons give way
+/// in place to a 6 pt bar, the title to the step and the line to its bytes.
 ///
 /// To VoiceOver, the island's own container holds it, named by its title
 /// (`IslandAccessibility`, which contains rather than hides it while the alert
@@ -52,18 +53,7 @@ struct UpdateAlertView: View {
                 .frame(width: glyph.width, height: glyph.height)
                 .offset(x: glyph.minX, y: glyph.minY)
                 .accessibilityHidden(true)
-            Text(localized("Isla %@ is ready", offer.version))
-                .islandFont(Layout.titleSize, weight: .semibold)
-                .foregroundStyle(Color.white)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: textWidth, alignment: .leading)
-                .islandBaseline(Layout.titleBaseline(notchHeight: notchHeight))
-                .offset(x: Layout.textLeading)
-                // The island's container is named by it (`IslandAccessibility`);
-                // read here as well, it was said twice.
-                .accessibilityHidden(true)
-            detail(stage)
+            words(stage)
             controls(stage)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
@@ -71,59 +61,85 @@ struct UpdateAlertView: View {
 
     private var textWidth: CGFloat { Layout.textWidth(islandWidth: size.width) }
 
-    /// The lines under the title. The offer and the install under way: the
-    /// summary (or the install's step) on the first, "Isla restarts when it
-    /// is done." on the second — moving up to the first when there is no
-    /// summary. A failure, a manual update or a restart: what happened, over
-    /// both lines.
+    /// The title and the lines under it: on the reference's baselines while
+    /// each fits one line, in a block centred on the glyph when the words need
+    /// more (`UpdateAlertTextFlow`, Russian's case).
     @ViewBuilder
-    private func detail(_ stage: UpdateAlertStage) -> some View {
-        let text = stage.detail(summary: offer.summary)
-        if stage.showsRestartNote {
-            if let text {
-                detailLine(text, line: 0, lines: 1)
-                    // A step of the install changes the words in place.
-                    .contentTransition(.opacity)
-                    // While it works the bar below says the step with its
-                    // fraction; read here too, the step was said twice.
-                    .accessibilityHidden(stage.progress != nil)
+    private func words(_ stage: UpdateAlertStage) -> some View {
+        let title = stage.title(offerVersion: offer.version)
+        let flow = UpdateAlertTextFlow.make(
+            title: title, lines: stage.lines(summary: offer.summary), width: textWidth
+        )
+        if flow.flows {
+            let frame = Layout.flowFrame(islandWidth: size.width, notchHeight: notchHeight)
+            VStack(alignment: .leading, spacing: Layout.flowGap) {
+                titleText(title, lines: flow.titleLines)
+                    .lineSpacing(UpdateAlertTextFlow.spacing(
+                        size: Layout.titleSize, weight: .semibold, pitch: Layout.flowTitleLeading
+                    ))
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(flow.rows.enumerated()), id: \.offset) { _, row in
+                        detailText(row, pitch: Layout.flowDetailLeading)
+                    }
+                }
             }
-            detailLine(localized("Isla restarts when it is done."), line: text == nil ? 0 : 1, lines: 1)
-        } else if let text {
-            detailLine(text, line: 0, lines: 2)
+            .frame(width: frame.width, height: frame.height, alignment: .leading)
+            .offset(x: frame.minX, y: frame.minY)
+        } else {
+            titleText(title, lines: 1)
+                .frame(width: textWidth, alignment: .leading)
+                .islandBaseline(Layout.titleBaseline(notchHeight: notchHeight))
+                .offset(x: Layout.textLeading)
+            // Each row stands on the line after the lines the rows before it
+            // took.
+            let firsts = flow.rows.reduce(into: [0]) { $0.append(($0.last ?? 0) + $1.lines) }
+            ForEach(Array(flow.rows.enumerated()), id: \.offset) { index, row in
+                detailText(row, pitch: Layout.detailLineHeight)
+                    .frame(width: textWidth, alignment: .leading)
+                    .islandBaseline(Layout.detailBaseline(line: firsts[index], notchHeight: notchHeight))
+                    .offset(x: Layout.textLeading)
+            }
         }
     }
 
-    private func detailLine(_ text: String, line: Int, lines: Int) -> some View {
-        Text(text)
-            .islandFont(Layout.detailSize, weight: .medium)
-            .foregroundStyle(Color.white.opacity(Layout.detailOpacity))
+    /// Hidden from VoiceOver whatever it says: the island's container is named
+    /// by "Isla %@ is ready" (`IslandAccessibility`), and while the install
+    /// runs the progress bar is named by the step, which this is.
+    private func titleText(_ title: String, lines: Int) -> some View {
+        Text(title)
+            .islandFont(Layout.titleSize, weight: .semibold)
+            .foregroundStyle(Color.white)
             .lineLimit(lines)
-            .lineSpacing(Self.detailLineSpacing)
             .truncationMode(.tail)
-            .frame(width: textWidth, alignment: .leading)
-            .islandBaseline(Layout.detailBaseline(line: line, notchHeight: notchHeight))
-            .offset(x: Layout.textLeading)
+            // A step of the install changes the words in place.
+            .contentTransition(.opacity)
+            .animation(Theme.contentAnimation, value: title)
+            .accessibilityHidden(true)
     }
 
-    /// The space SwiftUI adds between two wrapped lines to make their pitch
-    /// the spec's 14 pt: the font's own line height is less.
-    private static let detailLineSpacing: CGFloat = {
-        let font = NSFont.systemFont(ofSize: UpdateAlertLayout.detailSize, weight: .medium)
-        return max(0, UpdateAlertLayout.detailLineHeight - (font.ascender - font.descender + font.leading))
-    }()
+    /// Tabular digits, so a download's bytes do not shiver as they count.
+    private func detailText(_ row: UpdateAlertTextFlow.Row, pitch: CGFloat) -> some View {
+        Text(row.text)
+            .islandFont(Layout.detailSize, weight: .medium)
+            .monospacedDigit()
+            .foregroundStyle(Color.white.opacity(Layout.detailOpacity))
+            .lineLimit(row.lines)
+            .lineSpacing(UpdateAlertTextFlow.spacing(size: Layout.detailSize, weight: .medium, pitch: pitch))
+            .truncationMode(.tail)
+    }
 
     @ViewBuilder
     private func controls(_ stage: UpdateAlertStage) -> some View {
         if let primary = stage.primary {
             Button(UpdateAlertAction.later.title) { onAction(.later) }
                 .buttonStyle(UpdateAlertButtonStyle(
-                    fill: Theme.updateLaterFill, title: .white, increaseContrast: appearance.increaseContrast
+                    fill: Theme.updateLaterFill, fillOpacity: Layout.buttonFillOpacity, title: .white,
+                    increaseContrast: appearance.increaseContrast
                 ))
                 .placedAt(Layout.laterFrame(notchHeight: notchHeight))
             Button(primary.title) { onAction(primary) }
                 .buttonStyle(UpdateAlertButtonStyle(
-                    fill: Theme.updateBlue, title: Theme.updateInstallTitle,
+                    fill: Theme.updateBlue, fillOpacity: Layout.defaultFillOpacity, title: .white,
                     increaseContrast: appearance.increaseContrast
                 ))
                 .placedAt(Layout.installFrame(islandWidth: size.width, notchHeight: notchHeight))
@@ -131,7 +147,7 @@ struct UpdateAlertView: View {
             let frame = Layout.progressFrame(islandWidth: size.width, notchHeight: notchHeight)
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(Layout.progressTrackOpacity))
-                Capsule().fill(Theme.updateInstallTitle)
+                Capsule().fill(Theme.updateBlue)
                     .frame(width: frame.width * progress)
             }
             .animation(Theme.contentAnimation, value: progress)
@@ -142,17 +158,19 @@ struct UpdateAlertView: View {
             // step and never how far it had got (MomentAccessibilityTests,
             // 2026-10-29).
             .accessibilityRepresentation {
-                ProgressView(value: progress) { Text(stage.detail(summary: nil) ?? "") }
+                ProgressView(value: progress) { Text(stage.title(offerVersion: offer.version)) }
             }
         }
     }
 }
 
-/// A capsule 35 tall in its colour at 0.22, its word 14 semibold (§19.5 f);
-/// pressed, the capsule deepens. Increase Contrast rings it in its word's
-/// colour, as the island's stroke strengthens.
+/// A capsule 35 tall, its word 14 semibold (§19.5 f): Later in its colour at
+/// 0.22, Install solid; pressed, the faint one deepens and the solid one dims.
+/// Increase Contrast rings it in its word's colour, as the island's stroke
+/// strengthens.
 private struct UpdateAlertButtonStyle: ButtonStyle {
     let fill: Color
+    let fillOpacity: Double
     let title: Color
     let increaseContrast: Bool
 
@@ -161,15 +179,16 @@ private struct UpdateAlertButtonStyle: ButtonStyle {
             .islandFont(UpdateAlertLayout.buttonTitleSize, weight: .semibold)
             .foregroundStyle(title)
             .lineLimit(1)
+            // "Повторить попытку" is wider than the 128 pt capsule at 14 pt.
+            .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(
-                fill.opacity(UpdateAlertLayout.buttonFillOpacity * (configuration.isPressed ? 1.6 : 1)),
-                in: Capsule()
-            )
+            .background(fill.opacity(configuration.isPressed ? pressedOpacity : fillOpacity), in: Capsule())
             .overlay {
                 if increaseContrast { Capsule().strokeBorder(title.opacity(0.6), lineWidth: 1) }
             }
             .contentShape(Capsule())
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
+
+    private var pressedOpacity: Double { fillOpacity < 1 ? fillOpacity * 1.6 : 0.8 }
 }

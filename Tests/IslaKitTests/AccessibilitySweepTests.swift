@@ -87,7 +87,7 @@ final class AccessibilitySweepTests: XCTestCase {
     func testSettings() async throws { try await sweep(.settings) }
     func testTheWelcome() async throws { try await sweep(.welcome) }
 
-    /// Settings is ten sections, and `testSettings` reads whichever one was
+    /// Settings is six sections, and `testSettings` reads whichever one was
     /// shown last — General, on a clean machine. So nine of them were never
     /// read: Translate To, in Lyrics, shipped as "Automatic, pop-up button"
     /// and the gate passed. Each section is opened here, once, as shipped.

@@ -231,9 +231,6 @@ enum ShelfLayout {
     /// now stands.
     static let removeAllRightRoom: CGFloat = 46 + SurfaceHeaderLayout.gearClearance
     static func removeAllTrailing(bodyWidth: CGFloat) -> CGFloat { bodyWidth - removeAllRightRoom }
-
-    /// The empty tray's line: "Drop files here to keep them handy."
-    static let emptyLineSize: CGFloat = 13
 }
 
 // MARK: - A tile's plate (§19.7)

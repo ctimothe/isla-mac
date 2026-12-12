@@ -33,6 +33,9 @@ final class ExpandedBodyTests: XCTestCase {
     func testEverySurfaceOpensAtItsOneSize() async throws {
         let (vm, isolated) = try await playingModel()
         defer { isolated.release() }
+        // The Shelf and Clipboard are 196 while they are empty
+        // (`EmptyPageTests`); with something in them they are the page's own.
+        isolated.fillShelfAndClipboard()
         let notch = vm.geometry.notchSize
         let width = vm.geometry.expandedSize.width
         let heights: [NotchViewModel.Surface: CGFloat] = [
@@ -127,12 +130,13 @@ final class ExpandedBodyTests: XCTestCase {
     func testTheRectsFollowTheBodyHeight() throws {
         let vm = try model()
         let geometry = vm.geometry
+        // This model's history is empty: the page is the short 196.
         vm.open(.clipboard)
         let shorter = vm.openBodySize
         vm.open(.settings)
         let taller = vm.openBodySize
         let difference = taller.height - shorter.height
-        XCTAssertEqual(difference, 400 - (300 + 16), accuracy: 0.001)
+        XCTAssertEqual(difference, 400 - 196, accuracy: 0.001)
         XCTAssertEqual(taller.width, shorter.width)
 
         XCTAssertEqual(geometry.hoverRect(for: taller).height - geometry.hoverRect(for: shorter).height, difference, accuracy: 0.001)

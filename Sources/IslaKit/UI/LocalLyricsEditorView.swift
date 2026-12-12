@@ -39,7 +39,7 @@ struct LocalLyricsEditorView: View {
     }
 
     /// The sheet, laid out as the Mac form the board draws (spec §5.5,
-    /// `Lyrics-Editor`): 420 × 352 on `#2A2A2C`, the title at the top, a
+    /// `Lyrics-Editor`): 420 × 352 on black with a hairline edge, the title at the top, a
     /// "Lyrics Metadata" group of four labelled fields in two columns, the timed
     /// lines as rows — a 74 pt monospaced time, the words, round Insert After and
     /// Remove buttons — Add Lyric Line under them, a hairline, and the footer:
@@ -156,7 +156,7 @@ struct LocalLyricsEditorView: View {
                     .keyboardShortcut(.cancelAction)
                     .accessibilityLabel(localized("Cancel"))
                 Button(localized("Save Copy"), action: save)
-                    .buttonStyle(OfferButtonStyle(fill: Theme.accent, horizontalPadding: 10, fixedHeight: 24))
+                    .buttonStyle(OfferButtonStyle(fill: Theme.sheetDefaultFill, horizontalPadding: 10, fixedHeight: 24))
                     .fixedSize()
                     .keyboardShortcut(.defaultAction)
                     .accessibilityLabel(localized("Save Copy"))
@@ -166,6 +166,13 @@ struct LocalLyricsEditorView: View {
         .padding(.horizontal, 20)
         .frame(width: Self.size.width, height: Self.size.height)
         .background(Theme.sheetFill)
+        // The system shapes a sheet's window, so the black fills whatever
+        // corner it cuts; the hairline is the board's radius-14 edge inside it.
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.sheetRadius, style: .continuous)
+                .strokeBorder(Theme.sheetEdge, lineWidth: 0.5)
+                .allowsHitTesting(false)
+        )
     }
 
     /// Title, Artist / Album, Duration: two columns of a right-aligned label

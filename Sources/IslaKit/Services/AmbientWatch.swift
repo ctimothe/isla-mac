@@ -117,6 +117,10 @@ final class AmbientWatch {
     /// reappear within seconds, and each reappearance is not news.
     nonisolated static let repeatQuiet: TimeInterval = 30
 
+    /// The adapter was connected: called at every arrival, before the
+    /// charging moment's own filters.
+    var onExternalPowerArrived: (() -> Void)?
+
     private var powerSource: CFRunLoopSource?
     private var lastPower: Power?
     /// Battery Low and Full Battery's crossings (spec §19.5 a, b).
@@ -205,6 +209,10 @@ final class AmbientWatch {
         if let alert = batteryAlerts.reading(now, lowPowerMode: environment.lowPowerMode()) {
             onEvent?(alert)
         }
+        // Every arrival of the adapter, a short one included: Low Power Mode
+        // from the Alert turns off a mode it turned on (spec §5.6), and a
+        // dock's dropout that is no news is still the charger coming back.
+        if now.onExternalPower, lastPower?.onExternalPower == false { onExternalPowerArrived?() }
         let date = environment.now()
         guard now.onExternalPower else {
             // Pulled: an arrival still settling is not one any more.

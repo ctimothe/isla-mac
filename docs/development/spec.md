@@ -39,10 +39,16 @@ right-click menu, the Services menu, a Shortcuts action, or Spotlight opening
 the app (which hands over to the running copy).
 
 - **First run.** The first launch on an account opens the panel on its own,
-  about 0.8 s after launch, on the **welcome** surface: Isla is running, it
-  lives at the notch, how to open it, the hot keys, that nothing leaves the
-  Mac but update checks, and Get Started. Only Get Started (or choosing a
-  page) sets `hasCompletedFirstRun`; any other way the welcome leaves the
+  about 0.8 s after launch, on the **welcome** surface (`WelcomePane`), in two
+  columns. On the left three gestures, one line each at 13 pt on a 28 pt
+  glyph tile: click the island to open it, swipe sideways to turn the page,
+  drag files to the notch to keep them (Russian may wrap each to two lines).
+  On the right "Isla is running.", "No Dock or menu-bar icon. Click the notch
+  to come back." and a 32 pt Get Started in the person's accent with white
+  type, the one action on the screen. The hot keys are in Settings › General
+  and the line that nothing leaves the Mac but update checks is under Settings
+  › About's version; neither is on the welcome. Only Get Started (or choosing
+  a page) sets `hasCompletedFirstRun`; any other way the welcome leaves the
   screen offers it again at the next launch.
 - **About, Quit, Open Panel** and every privacy switch live in Settings
   (`SettingsPane`). The right-click menu also has Quit Isla.
@@ -144,7 +150,7 @@ The island shows exactly one activity, the highest-ranked one standing
 | 1 | Locked (§12) | compact | while locked | shakes (`RefusalShake`) |
 | 2 | Files dragged to the notch (§9) | drop surface | while the drag is over it | — (the drop decides) |
 | 3 | Volume or brightness (§14) | alert | 1.5 s after the last press | folds it |
-| 4 | Battery Low; Timer Done | alert | 5 s; 10 s with the Glass sound | folds it |
+| 4 | Battery Low; Timer Done | alert | 5 s; 10 s with the Glass sound | folds it; Battery Low also turns Low Power Mode on (with Low Power Mode from the Alert approved) or opens Battery settings, while the mode is off |
 | 5 | A confirmation: "Lyrics imported", "Copied", "Added to Shelf" | compact alert | 1.5 s | folds it |
 | 6 | Headphones connected | alert | 4 s | folds it |
 | 7 | Charging (MagSafe or USB-C) | compact alert | 3 s | folds it |
@@ -209,7 +215,7 @@ muted microphone keeps its rank.
   25, 30 or 60 minutes, `IslandTimerCenter.presetMinutes`, or a Stopwatch),
   which also pauses, resumes, cancels and resets them. A running timer
   survives Isla replacing itself for an update (`island.timers`). A click on a
-  timer opens its card in place, folding after 6 s.
+  timer opens its card in place (the Medium shape of §5.6), folding after 6 s.
 - **Recording** reads which processes have audio input running and whether a
   camera is in use (`CaptureWatch`); nothing is asked of macOS. Each process
   counts as the app macOS holds responsible for it; one that belongs to no
@@ -228,7 +234,7 @@ muted microphone keeps its rank.
 
 Compact activities are the notch's height. Widths are the notch plus a fixed
 extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
-75, `compactChargingExtension` 180), or derived from content
+75, `compactChargingExtension` 200), or derived from content
 (`CompactIslandLayout`).
 
 - **Music.** The cover on the left wing, the equalizer on the right in the
@@ -239,6 +245,21 @@ extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
 - **Charging.** Which port is read once per plug-in, off the main thread
   (`ChargePortReading`): **MagSafe** draws "MagSafe", the level and a ring with
   a bolt; **USB-C** draws the adapter's watts ("61 W") with a drawn battery.
+  Both follow Apple's own Charging island, measured from a 3× iPhone
+  screenshot: the words 15 medium in white, the level 15 semibold with tabular
+  digits, 6 pt, then the battery: a body 33 × 17.33 at continuous radius 6.33
+  and a cap 2 × 6.33 at radius 1, 1.67 from it, ending 19.3 from the shape's
+  right edge. Charging in green, the level's digits are 85 255 171, the level
+  in the battery a gradient 95 254 150 to 99 254 64 across the level, the rest
+  of the body and the cap an opaque 61 106 77 (`Theme.chargingLevelText`,
+  `chargingBatteryLevelStart`/`End`, `chargingBatteryTrack`). Red (20 % or
+  less), white (holding) and everything under Increase Contrast keep the tint
+  and the tint's track, which Apple's island was not measured for; so does
+  MagSafe's ring. While charging, USB-C's battery carries the status bar's
+  bolt: white, as tall as the body and centred on it, cut out of the battery
+  by 1.73 pt of black all round (`BatteryBolt`). The wings are 100 pt each so
+  "100%" (and Russian's "100 %") clears the camera; the lock screen's pop-up
+  and the confirmations share that pill.
   The port's identity leads; the state follows it ("61 W On Hold",
   "MagSafe Charged", "Not Charging"). "On Hold" means the Mac is holding the
   charge on purpose, read from the battery's `NotChargingReason`
@@ -257,17 +278,64 @@ extension (`NotchMetrics.compactMediaExtension` 70, `compactShelfExtension`
 
 ### 5.6 Expanded alerts
 
-Each is one shape from `ExpandedAlertShape`, hung under the notch.
+Each is one shape from `ExpandedAlertShape`, hung under the notch. They follow
+a three-step scale (design canvas, 2026-12-10): **Small** 306 × 108 at radii
+18 / 36 (Headphones, Full Battery, Timer Done), **Medium** 336 × 120 at
+24 / 36 (the live controls of §5.4, Battery Low) and **Large** 336 × 158 at
+24 / 36 (Update ready). The volume pop-up and the new track keep their own.
+Small text on the island and in the player never goes under 0.50 opacity:
+the labels ("Connected", "Done", the player's elapsed and remaining times) and
+the alerts' lines are 0.55.
 
 - **Battery Low** fires on battery once as the charge falls through 20 % and
-  once through 10 %; plugging in resets both. The advice mentions Low Power
-  Mode only while it is off. The level pulses (`BatteryAlerts`).
+  once through 10 %; plugging in resets both (`BatteryAlerts`). It takes the
+  Medium shape, 336 × 120 at radii 24 / 36, and the iPhone's words and
+  indicator inside Isla's box: "18% Battery", 14 semibold at 0.86, then
+  what a click does at 11 medium, 0.55, up to three lines ("Click to turn on
+  Low Power Mode." with Low Power Mode from the Alert approved, else "Click to
+  open Battery settings.");
+  at right the iOS 26 pill measured from 60 fps footage (`BatteryPill`): a
+  stadium 1.51 : 1 at 40 pt, #2D0F0F, the body #861F25 to #7B1D23, the bar
+  #FF4450. One ring every 2.0 s, starting 0.7 s after it arrives: born as
+  the bar's outline, a circle by 1.18 s, 1.36 bar-heights in radius, gone by
+  1.78 s, while the bar flashes to #FE979F (`BatteryPulse`). A click, with
+  Low Power Mode from the Alert approved (§13), runs
+  `sudo -n /usr/bin/pmset -b lowpowermode 1` off the main actor with a 5 s
+  limit (`LowPowerApproval`; `-n` can never prompt); the alert stays, turns
+  yellow on the system's own power-state notification and folds 2.6 s after
+  the click (`NotchController.lowPowerFoldDelay`, board `PlayBatteryLow`).
+  With the row off, or if `pmset` fails, the click folds the alert and opens
+  System Settings › Battery; after a failed `pmset` only while the alert is
+  still on the island, so a lock or another alert meanwhile opens nothing. A
+  failure whose rule file is gone turns the row back off. Before `pmset`
+  the click reads the battery's setting without privilege (`pmset -g
+  custom`, the Battery Power section's `lowpowermode`); only if it was 0 and
+  the click turned it on does Isla remember so (`island.lowPowerTurnedOnByIsla`
+  in Isla's defaults, kept across a restart). At the next arrival of the
+  power adapter (`AmbientWatch.onExternalPowerArrived`, every arrival, a
+  dock's dropout included), and at launch on the adapter, Isla runs
+  `sudo -n /usr/bin/pmset -b lowpowermode 0` with the same 5 s limit and
+  forgets it; a failure keeps it for the next plug-in, with no prompt and
+  nothing shown. Like the iPhone's, the alert's Low Power Mode is not a
+  lasting change. A mode the owner set himself, or one Isla could not read,
+  is never remembered and never turned off. When Low Power Mode
+  is on (as it arrives, or while it shows: Isla reads the mode, which needs
+  no privilege) the pill turns yellow (#FDBD38, the battery black) in 0.5 s,
+  the rings stop, the line reads "Low Power Mode is on." and a click only
+  folds it. Switched off while it shows, the pill goes back to red and the
+  line and the click to Battery settings (or Low Power Mode) again: the
+  click follows the mode now, as the line does. Under Reduce Motion there
+  is no pulse: the pill stands still, and the yellow comes at once.
 - **Full Battery** fires once when the charge reaches 100 % on power, and not
   again until it falls below 95 %. Optimized charging holding at 80 % is not
-  full.
+  full. The Small shape, 306 × 108 at 18 / 36: "100% Battery", "You can
+  unplug the charger.", and the same pill in system green (#09260F, body
+  #196D2E, the level full in #30D158), no ring. The iPhone has no such alert.
+- Both arrive and leave on the outline's own spring (`Theme.islandSpring`).
+  Under the open panel their capsule says the title alone.
 - **Timer Done** takes Full Battery's shape with the timer glyph and the set
   duration, "Timer", "Done".
-- **Headphones connected**: the device's own drawing (AirPods of each model,
+- **Headphones connected** (the Small shape): the device's own drawing (AirPods of each model,
   Beats, EarPods and other Apple devices use Apple's artwork where the Mac has
   it), "Connected", its name, and a battery ring only when a level is readable
   without any new permission. Detected by `AmbientWatch`; headphones keep a
@@ -279,12 +347,27 @@ Each is one shape from `ExpandedAlertShape`, hung under the notch.
   the bar and the equalizer where the number is (`NewTrackAlertLayout`). It
   arrives and folds exactly as the pop-up does and keys on the presented song,
   once per song. Open on Hover does not open the panel over it.
-- **Isla update ready** (§15): the version, the release's first sentence,
-  "Isla restarts when it is done.", **Later** and **Install** (the default).
-  After Install it shows the installer's progress until Isla restarts; a
-  failure shows the reason with Later and Try Again (or Settings, or Quit
-  Isla). VoiceOver reads it as one container named "Isla %@ is ready". A
-  click beside its buttons does nothing.
+- **Isla update ready** (§15, the Large shape): the version, the release's
+  first sentence, "Isla restarts when it is done.", **Later** (grey at 0.22)
+  and **Install** (the default: solid system blue, white type). After Install
+  the alert stays and does not change size: the buttons are replaced in place
+  by a 6 pt progress bar, the title by the step ("Downloading Isla %@…",
+  "Verifying…", "Installing…", "Restarting Isla…") and the line under it by
+  the download's bytes ("3.1 MB of 6.2 MB", as Settings › About says them) or,
+  for the later steps, "Isla restarts when it is done." It reads the same
+  installer state as Settings › About (`UpdateInstaller.phase`), so the two
+  agree. It is not timed once Install is pressed: only the unanswered offer
+  folds after its hold, and a hold already running when the install starts
+  (from Settings, say) folds nothing. It leaves for the reasons any alert does
+  (the open panel, the lock, a higher alert) and returns when they pass, since
+  the install it follows is owed its alert. A failure shows the reason with
+  Later and Try Again (or Settings, or Quit Isla). The words stand on fixed
+  baselines while each fits one line; when they do not (Russian) the block
+  flows, centred on the glyph in the 70 pt above the buttons: the title up to
+  two lines, the line under it up to two, and the release's summary gives way
+  before what Install does is cut (`UpdateAlertTextFlow`). VoiceOver reads it
+  as one container named "Isla %@ is ready", with the bar named by the step.
+  A click beside its buttons does nothing.
 
 ## 6. The open panel: surfaces and pages
 
@@ -297,14 +380,31 @@ surface and every road to it.
   side by side in that fixed order (`Surface.pages`). Under every page, four
   dots (`PageDots`) say where you are; a click on a dot turns to its page.
   The order never changes and no page is ever missing: Music with no song
-  shows Nothing Playing, an empty Shelf shows one line.
+  shows Nothing Playing, an empty Shelf and an empty Clipboard show the
+  empty page (below).
 - **Below the pages.** The lyric stage (from Music), Settings (from the gear)
   and the two presented surfaces (the drop surface, the welcome) carry no dots
   and do not page.
 - **Sizes.** The player has its own height; Shelf, Clipboard and Translate
-  share one (`SurfaceLayout.toolPageHeight`), so turning between them moves
-  only the content; the stage and Settings are 400 pt tall at a 38 pt notch.
-  Heights move with the notch's height (`SurfaceLayout.y`).
+  share one (`SurfaceLayout.toolPageHeight`, 316 with the dots), so turning
+  between them moves only the content; the stage and Settings are 400 pt tall
+  at a 38 pt notch. Heights move with the notch's height (`SurfaceLayout.y`).
+- **The empty page.** The Shelf with no file and Clipboard with nothing to
+  list are one pattern (`EmptyPage`): the page's filled glyph at 30 (white
+  0.35), a title (13 semibold, 0.85) and one line (12, 0.55), centred, in a
+  panel **196** tall, dots included. Where there is one thing to do the pill
+  (24 tall) stands under the line and the panel is **212**. Shelf: "Nothing on
+  the Shelf" / "Drop files here to keep them handy."; Clipboard: "Clipboard
+  History" / "Copied text and images will appear here.", with history off the
+  line "Clipboard history is off in Settings." and Turn On, and with macOS
+  refusing the pasteboard before anything was kept the refusal's sentence and
+  Open Privacy Settings. No search row or filter is drawn over nothing to
+  search. The heights are a `SurfaceLayout.PageFill` the model reads from the
+  page's own contents (`NotchViewModel.pageFill(of:)`, `clipboardPage`), so
+  the outline springs between 196/212 and 316 when the first file is kept or
+  copied or the last removed, and the controller re-cuts its rects on the
+  same signal (`pageFillChanges`). The window is still cut once for the
+  tallest body (§3); only the outline and the rects change.
 - **The header row** is the notch's height and holds the page's identity on
   the left (the playing app's icon and name on Music; a glyph and title
   elsewhere, the title left out when it would not fit beside the notch) and
@@ -388,7 +488,7 @@ bare notch and ⌃⌥⌘I open the player, paused.
   Clipboard: typing searches, ↑ ↓ select, Return copies and closes, Escape
   clears the search then closes. Translate: Escape clears the text, then
   closes. ⌘, opens Settings.
-- **Hot keys** (global, rebindable or clearable in Settings › Shortcuts, held by
+- **Hot keys** (global, rebindable or clearable in Settings › General, held by
   `HotKeyCenter`): ⌃⌥⌘I opens Isla (what a click would), ⌃⌥⌘V Clipboard,
   ⌃⌥⌘T Translate with the clipboard's text, ⌃⌥⌘L the lyric stage. A binding
   another app owns is reported in Settings.
@@ -522,8 +622,8 @@ key. A skip inside a hold follows the newest song.
   is open on the tray, the pointer is over it, Isla is not active, and the
   selection was made during this opening. A stuck one would eat Delete
   system-wide, so every other state releases it.
-- **Screen captures.** With Show Screen Captures on (Settings › Screenshots,
-  on), what Screenshot.app saved since Isla first ran (its configured folder,
+- **Screen captures.** With Show Screen Captures on (Settings › Tools ›
+  Screenshots, on), what Screenshot.app saved since Isla first ran (its configured folder,
   the Desktop, any folder it has used) appears on the Shelf when it opens; a
   still counts only with the capture prefix, a movie on its type. Nothing
   watches in the background. With Save Clipboard Screenshots on (off), a
@@ -534,7 +634,7 @@ key. A skip inside a hold follows the newest song.
 
 ### 10.1 Sources
 
-- **Lyrics** (Settings › Lyrics, off by default) turns every lyric surface on.
+- **Lyrics** (Settings › Music › Lyrics, off by default) turns every lyric surface on.
 - Local first: LRC files imported, and folders the person chose
   (`LocalLyricsLibrary`). An indexed folder's lyric is ready before any panel
   opens; a rescan never replaces a shown lyric with a weaker candidate. An
@@ -555,10 +655,10 @@ key. A skip inside a hold follows the newest song.
 what a line looks like. The stage and the lock card keep only their own
 containers. Do not add another binary search over lines.
 
-- **Lyric Delay** (Settings › Lyrics, ±3 s) moves every line later or earlier,
+- **Lyric Delay** (Settings › Music › Lyrics, ±3 s) moves every line later or earlier,
   for speakers or headphones that run late; a per-track correction (±45 s)
   sits on top.
-- **Show Next Line Early** (Settings › Lyrics, Auto by default): only the shut
+- **Show Next Line Early** (Settings › Music › Lyrics, Auto by default): only the shut
   island's one-line caption reads ahead of the voice, 0.30–0.50 s by the
   length of the line turned to, never more than 45 % of the gap
   (`LyricSweep.maximumReadAheadShare`). `LyricSweep.readingMoment` is the one
@@ -584,12 +684,19 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 - **More** holds Lyric Timing, Edit Lyrics…, Search Again, Search Online,
   Import LRC File…, Remove Local Binding, Lyrics Settings…, Shuffle and Repeat.
+  Lyrics Settings… opens Settings › Music scrolled to its Lyrics header, which
+  sits below the players (`NotchViewModel.settingsFocus`, spent once).
+- **Edit Lyrics…** opens a sheet, 420 × 352, on the panel's black with a white
+  0.16 hairline at radius 14 (the system shapes the sheet's window, so the black
+  fills whatever corner it cuts). Export LRC and Cancel are white 0.16 pills;
+  Save Copy, the default action, is in the system accent
+  (`Theme.sheetDefaultFill`), not Isla's fixed red.
 - **Volume** is the song's own: Music's and Spotify's `sound volume` through
   Apple Events, or the Mac's output for any other source. The first press for
   Music or Spotify is the only thing that can raise macOS's Automation prompt;
   a refusal moves the slider to the Mac's volume with one line, "Allow Isla to
   control Spotify…". The slider folds 3 s after the last touch.
-- **Translate Lyrics** (Settings › Lyrics, off) puts a translation under each
+- **Translate Lyrics** (Settings › Music › Lyrics, off) puts a translation under each
   line, all arriving together.
 - With no song the stage is not drawn; ⌃⌥⌘L on a silent Mac shows the empty
   player. The stage never folds back to the player on its own.
@@ -598,7 +705,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 ### 11.1 Clipboard
 
-- **History** (Settings › Privacy, on) keeps the last 40 items copied while Isla
+- **History** (Settings › Tools › Clipboard, on) keeps the last 40 items copied while Isla
   runs (`ClipboardStore`), in memory only: text, links, colours, code, files
   and, with Include Images on, pictures. Items marked concealed or transient
   by the copying app are never recorded. A text is capped at 256 KB.
@@ -619,8 +726,11 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   the pasteboard there.
 - **Paste from Other Apps.** Isla follows macOS's per-app pasteboard privacy:
   under Ask it reads once per copy and never twice; under Don't Allow the page
-  says so and offers Open Privacy Settings.
-- The page: a search field and a kind filter (All, Text, Links, Images), rows
+  says so and offers Open Privacy Settings: as a bar under the search row when
+  entries were kept before the refusal (40 tall from body y 82, warning orange
+  at 0.14 with no ring, the raised hand at 16, the sentence at 12 medium, a
+  24 pt pill; the list starts 8 below it), and as the empty page when none were.
+- The page (with entries; with none it is the empty page, §6): a search field and a kind filter (All, Text, Links, Images), rows
   with their age or "Pinned", and row menus (Pin, Paste, Paste as Plain Text,
   Translate, Clear Everything…). A row click copies and shows "Copied"; only
   Return closes.
@@ -632,7 +742,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   Apple Intelligence. A pair the Mac can do is never sent online, even when it
   cannot run right now (not downloaded, Apple Intelligence off); the page says
   why and offers Use Online when Translate Online is on.
-- **Translate Online** (Settings › Translate, off) sends a pair no engine on the
+- **Translate Online** (Settings › Tools › Translate, off) sends a pair no engine on the
   Mac offers (Uzbek, Kazakh), or one the person asks for with Use Online, to
   MyMemory (§17). Text the clipboard brings never goes online on a press made
   for other words: Use Online is revoked when ⌃⌥⌘T or the service replaces the
@@ -640,7 +750,7 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 - The source holds 20,000 characters (`Translator.commandInputLimit`); a letter
   past it is refused. Language detection runs letters and scripts first, then
   Apple's recognizer held to the offered languages.
-- History (Settings › Translate › Keep History, off) and Speak (on) are
+- History (Settings › Tools › Translate › Keep History, off) and Speak (on) are
   per-setting; Recent targets are this session's, in memory.
 
 ## 12. The lock screen
@@ -664,15 +774,32 @@ and Hide Lyrics, and a progress bar in the cover's tint.
   ring; a click grows it into the card in place (`Theme.lockCardMorph`), and
   the chevron shrinks it back.
 - **The card**: cover, title, artist, the favourite where available, the sung
-  line, a progress bar, the transport, and a foot with Lyrics, the output
-  volume and Output. Lyrics opens a lyrics pane, Output a Sound pane listing
+  line and, under it, the next one (Standard only; below), a progress bar, the
+  transport, and a foot with Lyrics, the output volume and Output. Lyrics opens a lyrics pane, Output a Sound pane listing
   devices (picking one fires the haptic and stays on the pane). **Card Size**:
   Compact (default) or Standard.
+- **The next line.** The Standard card's player pane draws the line after the
+  sung one under it, one row down at the Lyrics pane's 26 pt pitch and dimmed
+  as that pane dims a neighbour. It is `LyricMoment.upcoming`, the one lyric
+  timeline's own answer (`LyricSweep`; the card searches nothing). Where the
+  timeline already stands that line in the sung row with nothing sung (the
+  intro, a breath between lines, the read-ahead stretch at a line's end), the
+  row under it is the line after it, so the row never blinks out between
+  lines. There is none after the song's last line, and none while the sung
+  line has its translation, which takes the row: there are 54 pt between the
+  sung line and the seek bar, room for two rows of words. The Compact card draws no lyric on
+  its player pane, so no next line either.
 - **Material.** Nothing above the shield can sample the wallpaper, so the card
   always draws its own recipe. **Card Style**: Transparent (default; black with
   the least alpha at which the dimmest type clears 4.5:1 over the wallpaper's
   luminance behind the card, from 0.30 up), Automatic (the cover's light at
-  an alpha chosen from the wallpaper), Tinted (the cover's light) and Solid.
+  an alpha chosen from the wallpaper) and Solid, three styles stored as
+  `automatic`, `clear` and `solid` under `lockCardStyle`. Tinted, a fourth (the
+  cover's light at a fixed 0.88, stored as `glass`), was removed on 2026-12-10;
+  a stored `glass` is read as Automatic (`NotchViewModel.lockCardStyle(rawValue:)`,
+  the one place the card and Settings both read the word through). The
+  Transparent style is still called that in both languages though the design
+  board names it Clear: "Clear" is already the Russian table's verb «Очистить».
   Reduce Transparency draws Solid; Increase Contrast draws Transparent as
   Solid. `WallpaperTone` measures the wallpaper for this alone.
 - The volume and media keys while locked are taken only while the island is
@@ -680,38 +807,88 @@ and Hide Lyrics, and a progress bar in the cover's tint.
 
 ## 13. Settings
 
-Settings is a 400 pt surface with a sidebar of ten sections: General, Privacy,
-Shortcuts, Music, Lyrics, Lock Screen, Translate, Connections, Screenshots,
-About (`SettingsSection`). Every row, its key and its default live in one pure
+Settings is a 400 pt surface with a sidebar of six sections on neutral tiles
+(a white glyph on a 20 pt tile at white 0.12, so the only colour in the sidebar
+is the selected row in the system accent): General, Music, Lock Screen, Tools,
+Privacy, About (`SettingsSection`; Russian: Общее, Музыка, Блокировка, Утилиты,
+Приватность, Об Isla). Every row, its key and its default live in one pure
 table, `SettingsTable`; `NotchViewModel`'s accessors read their defaults back
 from it, so a setting is added there, not in a view. It opens on the section
-last shown.
+last shown; a stored section that was folded away on 2026-12-10 (Shortcuts,
+Lyrics, Connections, Spotify, Translate, Screenshots) opens the section its rows
+went to, and an unknown name opens General.
+
+The form ends 14 pt above the body's foot (`SettingsLayout.bottomInset`) and a
+section that continues below that edge fades out into the inset over 28 pt
+(`SettingsLayout.bottomFade`) rather than being cut square.
 
 - **General**: Launch at Login, Open on Hover (and its delay), Swipe to Open
   and Close, Quiet in Full Screen (on by default; suppresses non-urgent alerts
   over full-screen apps), Panel Width; "The island shows": Charger Connected, Low Battery
-  Warning, Fully Charged (battery rows only on a Mac with a battery),
+  Warning, Low Power Mode from the Alert (with its footnote, below), Fully
+  Charged (battery rows only on a Mac with a battery),
   Headphones, New Tracks, Microphone and Camera, Downloads, Volume and
-  Brightness, and the Accessibility state when that needs it.
-- **Privacy**: Clipboard History, Include Images, Keep Pinned Items; the covers
-  for Clipboard rows and Translate text (`PrivacyMode`: covered text shows as
-  drifting dots until revealed, and every reveal resets when the panel
-  closes); Hide from Screen Recording (on: `sharingType = .none`; Settings says
-  it only asks macOS).
-- **Shortcuts**: the four hot keys, each recordable or clearable. A shortcut
-  field takes the keyboard only while it records.
-- **Music**: the Now Playing reader's state and Try Again; Automation state;
-  Music Only; Output Button and Lyric Band.
-- **Lyrics, Lock Screen, Translate, Screenshots**: their sections' switches.
-- **Connections**: every installed player (`PlayerConnections`, icons from the
-  installed app at runtime) and the Spotify account.
+  Brightness, and the Accessibility state when that needs it; Keyboard
+  Shortcuts: the four hot keys, each recordable or clearable (a shortcut field
+  takes the keyboard only while it records).
+- **Low Power Mode from the Alert** (off) lets a click on Battery Low turn Low
+  Power Mode on (`LowPowerApproval`, board `SettingsLowPowerApproval`). macOS
+  lets only root switch the mode, so switching the row on asks once through
+  macOS's own administrator dialog (`osascript`'s `do shell script … with
+  administrator privileges`; Isla never sees the password), which runs one
+  script: write the rule to a `mktemp` file, check it with
+  `/usr/sbin/visudo -cf`, install it as `/etc/sudoers.d/isla-lowpowermode`
+  root:wheel 0440, remove the temporary file. The rule is one line, for the
+  signed-in user and two commands with exactly these arguments:
+  `<user> ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1, /usr/bin/pmset -b lowpowermode 0`.
+  It can turn the battery profile's Low Power Mode on and off and nothing
+  else; the adapter's setting is never changed. Isla turns it off only on
+  the charger, and only a mode it turned on (§5.6). macOS's dialog
+  names `osascript`, the process that asks, so the prompt begins "Isla:". A user name that is not
+  `^[a-z_][a-z0-9_.-]*$` is refused before anything runs. The row is on
+  while the file exists: a cancelled dialog or a failed install puts it back
+  off, with the footnote "Not approved, so the alert opens Battery settings
+  instead." Both commands are confirmed with `sudo -n -l`. A file that
+  `sudo -n -l /usr/bin/pmset -b lowpowermode 1` does not
+  take (another rule after it asks for a password) keeps the row on with
+  "Approved, but macOS still asks for a password, …", so switching it off can
+  remove the file; the click then opens Battery settings. A click whose
+  `sudo -n` fails is checked the same way. A rule from 0.5.0.6, which allows
+  only `lowpowermode 1`, keeps the row on and the click working, with
+  "Approved for turning it on only. Switch this off and on again to update
+  the permission, …". While the dialog is up the switch waits on at half strength.
+  Switching it off first turns off a mode Isla turned on, on battery or on
+  the adapter, while the rule still allows it (`sudo -n`, no dialog), then
+  removes the file with one more dialog, then forgets the mode once it is
+  off or the file is gone; cancelled, the row
+  stays on and says the permission was not removed. At launch a row left on
+  whose file is gone goes off without a word and forgets the mode, so a
+  later approval never turns off a mode set since (a slow `sudo` never
+  counts as a missing file). Removing Isla does not remove
+  the rule: `sudo rm /etc/sudoers.d/isla-lowpowermode` does.
+- **Music**, one scroll: the Now Playing reader's state and Try Again;
+  Automation state; Music Only; the players found on this Mac; Output Button
+  and Lyric Band; Lyrics (Show Lyrics, Word Karaoke, Show next line early, Lyric
+  Delay, Translation, Online, the Local Lyrics Library); Connections: every
+  installed player (`PlayerConnections`, icons from the installed app at
+  runtime) and the Spotify account.
+- **Lock Screen**: Show on Lock Screen, and while it is on the Card Style,
+  Rest as Banner and Card Size.
+- **Tools**: Clipboard (Clipboard History, Include Images, Keep Pinned Items),
+  Translate (Translate Online, Keep History, Speak Button, Translation
+  Languages…), Screenshots (Save Clipboard Screenshots, Show Screen Captures,
+  and the folder's buttons).
+- **Privacy**: the covers for Clipboard rows and Translate text (`PrivacyMode`:
+  covered text shows as drifting dots until revealed, and every reveal resets
+  when the panel closes); Hide from Screen Recording (on: `sharingType =
+  .none`; Settings says it only asks macOS). What can leave the Mac is
+  switched in its own section and says so in its footnote.
 - **About**: version, Check for Updates, Check for Updates Automatically,
   Update Now, Copy Diagnostics (versions, settings and Isla's log; nothing
   played, copied or translated), Report a Problem…, Acknowledgements, Quit.
 - Rows are native: System Settings' row height, 13 pt labels, grey footers,
-  System Settings' own icons in the sidebar where the system has the pane
-  (read at runtime; nothing is shipped), the accent colour followed live. Every
-  switch is one `Toggle` whose label is its icon and title.
+  the accent colour followed live. Every switch is one `Toggle` whose label is
+  its icon and title.
 
 ## 14. Volume and brightness
 
@@ -825,6 +1002,12 @@ On the Mac but outside Isla, each opt-in:
   the first scan asks for the folder.
 - **Volume and Brightness** (off) needs Accessibility and changes system volume
   and brightness.
+- **Low Power Mode from the Alert** (off) installs a sudoers rule,
+  `/etc/sudoers.d/isla-lowpowermode`, after one administrator approval, so a
+  click on Battery Low can run `/usr/bin/pmset -b lowpowermode 1`, and Isla
+  `/usr/bin/pmset -b lowpowermode 0` on the charger for a mode it turned on,
+  and nothing else (§5.6, §13). It changes a system-wide setting. Switching the row off removes
+  the rule; removing Isla does not (`sudo rm /etc/sudoers.d/isla-lowpowermode`).
 - **Output** in the player and on the lock card switches the system's default
   output and its volume. On by default, because the controls only read until
   the person moves them.
@@ -855,6 +1038,11 @@ these are what ship.
   waits `Theme.closeShapeDelay` (0.03 s). Content inside a surface keeps
   critically damped curves (`Theme.criticallyDampedSprings`): `paneIn`,
   `paneOut`, `swapOut` (0.08 s), `swapIn` (0.20 s after it), `contentAnimation`.
+  Content replaced inside a shape that stays (a header's title on a page
+  change, the gear and the close, a song's title and artist for the next
+  song's) is replaced with a blur, not cross-faded (`ContentSwap`, Apple's
+  default for Live Activities): the old blurs out over 0.14 s, the new comes
+  into focus from 6 pt over 0.22 s, 0.16 s late. Reduce Motion: a fade.
 - **The pop-up and the new-track alert**: `Theme.hudSpring` (0.3 / 1.0).
 - **Lyrics**: lines scroll on `Theme.lyricScroll` (0.42 / 0.86, the one
   overshoot inside content: a song carries momentum); the caption turns on

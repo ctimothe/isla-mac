@@ -33,7 +33,7 @@ final class SettingsFormTests: XCTestCase {
 
             let sidebar = root.all(where: { $0.label == localized("Settings sections") }).first
             let buttons = sidebar?.all(role: "AXButton") ?? []
-            XCTAssertEqual(buttons.count, 10, root.dump)
+            XCTAssertEqual(buttons.count, 6, root.dump)
             for (index, button) in buttons.enumerated() {
                 let frame = button.frame ?? .zero
                 XCTAssertEqual(frame.minX, 16, accuracy: 0.5, "row \(index) at \(width)")
@@ -71,6 +71,22 @@ final class SettingsFormTests: XCTestCase {
         XCTAssertEqual((launch?.frame?.minY ?? -1), 46 - 38 + 22, accuracy: 1.5, "form's first row")
     }
 
+    /// The form ends `bottomInset` above the body's foot, so a long section
+    /// fades out into that inset instead of running to the panel's edge: Music
+    /// is the longest section and ends well past the viewport, and no row of it
+    /// is laid out below the form's own frame.
+    func testALongSectionScrollsInsideAFormThatEndsAtTheBottomInset() async {
+        let isolated = ProbeFixtures.isolatedStores()
+        defer { isolated.release() }
+        let size = SettingsFixture.paneSize()
+        let root = await AXProbe.tree(of: SettingsFixture.pane(isolated, section: .music), size: size)
+        let formBottom = size.height - SettingsLayout.bottomInset
+        let area = root.all(role: "AXScrollArea").first
+        XCTAssertNotNil(area, root.dump)
+        XCTAssertEqual(area?.frame?.maxY ?? -1, formBottom, accuracy: 0.5, "the form's frame ends at the inset\n\(root.dump)")
+        XCTAssertEqual(area?.frame?.minY ?? -1, 46 - 38, accuracy: 0.5, "and begins at the board's 46")
+    }
+
     /// The section holds at both ends of the width range and in Russian: every
     /// control sits inside the form, none is cut to a stub, and the sliders keep
     /// the width a knob needs (spec §13, `Stress-Settings-RU-480`).
@@ -87,7 +103,7 @@ final class SettingsFormTests: XCTestCase {
                 let formLeading = SettingsLayout.formLeading
                 let formWidth = SettingsLayout.formWidth(bodyWidth: width)
                 for section in SettingsSection.allCases {
-                    let root = await SettingsFixture.tree(isolated, section: section, bodyWidth: width, height: 1600)
+                    let root = await SettingsFixture.tree(isolated, section: section, bodyWidth: width, height: 2600)
                     let controls = root.all { node in
                         ["AXCheckBox", "AXSlider"].contains(node.role)
                             || (node.role == "AXButton" && (node.frame?.minX ?? 0) >= formLeading - 1)
@@ -156,16 +172,20 @@ final class SettingsFormTests: XCTestCase {
         defer { isolated.release() }
         let access = AutomationAccess()
         access.learn(.spotify, outcome: noErr)
-        let root = await SettingsFixture.tree(isolated, section: .music, height: 1000, automation: access)
+        let root = await SettingsFixture.tree(isolated, section: .music, height: 2600, automation: access)
         XCTAssertTrue(root.all(role: "AXButton").filter {
             [localized("Try Again"), localized("Open Automation Settings…")].contains($0.label)
         }.isEmpty, root.dump)
-        XCTAssertEqual(root.all(role: "AXHeading").map(\.label), ["Music", "In the player"].map { localized($0) }, root.dump)
+        let headings = root.all(role: "AXHeading").map(\.label)
+        XCTAssertFalse(headings.contains(localized("Now Playing")) || headings.contains(localized("Automation")), root.dump)
+        XCTAssertEqual(
+            headings.prefix(2), ["Music", "In the player"].map { localized($0) }[...], "Music opens on its own group\n\(root.dump)"
+        )
     }
 
-    // MARK: - Lock Screen: four real previews
+    // MARK: - Lock Screen: three real previews
 
-    /// The four styles stay inside the form at every width, in both languages,
+    /// The three styles stay inside the form at every width, in both languages,
     /// whichever is chosen (Batch 10, 2026-10-29). At 480 the row was 332 pt
     /// of options in a 310 pt form: each label is framed wider than its
     /// preview, and the sizes left room for the previews alone, so the row
@@ -234,12 +254,10 @@ final class SettingsFormTests: XCTestCase {
                 )
             }
         }
-        // Spec §7.2's four, as the previews show them.
+        // Spec §7.2's three, as the previews show them.
         let automatic = LockStylePreview.decision(style: .automatic, reduceTransparency: false, increaseContrast: false)
         XCTAssertEqual(automatic.layer, .coverLight)
         XCTAssertEqual(automatic.alpha, LockCardMaterial.floorAlpha, accuracy: 0.001, "Automatic at its 0.84 floor over Sonoma")
-        let tinted = LockStylePreview.decision(style: .glass, reduceTransparency: false, increaseContrast: false)
-        XCTAssertEqual(tinted, LockCardMaterial.Decision(layer: .coverLight, alpha: 0.88))
         XCTAssertEqual(LockStylePreview.decision(style: .clear, reduceTransparency: false, increaseContrast: false).layer, .blackWash)
         XCTAssertEqual(
             LockStylePreview.decision(style: .solid, reduceTransparency: false, increaseContrast: false),
@@ -253,9 +271,9 @@ final class SettingsFormTests: XCTestCase {
         }
     }
 
-    /// The four previews are one radio group named Card Style, Automatic chosen
+    /// The three previews are one radio group named Card Style, Automatic chosen
     /// until the person chooses, and a press moves the choice and stores it.
-    func testCardStyleIsFourPreviewsAndAPressStoresTheChoice() async {
+    func testCardStyleIsThreePreviewsAndAPressStoresTheChoice() async {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
         let root = await SettingsFixture.tree(isolated, section: .lockScreen)
@@ -264,7 +282,7 @@ final class SettingsFormTests: XCTestCase {
         }
         let name = { (node: AXNode) in node.title.isEmpty ? node.label : node.title }
         let radios = group.all(role: "AXRadioButton")
-        XCTAssertEqual(radios.map(name), ["Automatic", "Transparent", "Tinted", "Solid"].map { localized($0) }, root.dump)
+        XCTAssertEqual(radios.map(name), ["Automatic", "Transparent", "Solid"].map { localized($0) }, root.dump)
         XCTAssertEqual(radios.filter { $0.value == "1" }.map(name), [localized("Transparent")], "Transparent until chosen\n\(root.dump)")
         XCTAssertNil(isolated.suite.object(forKey: NotchViewModel.lockCardStyleKey), "looking stores nothing")
 
@@ -299,13 +317,13 @@ final class SettingsFormTests: XCTestCase {
             of: SidebarHarness { picked.append($0) }.frame(width: 122, height: 260),
             size: CGSize(width: 122, height: 260)
         )
-        guard let lyrics = root.all(role: "AXButton").first(where: { $0.label == localized("Lyrics") }) else {
+        guard let tools = root.all(role: "AXButton").first(where: { $0.label == localized("Tools") }) else {
             return XCTFail(root.dump)
         }
-        XCTAssertTrue(lyrics.press())
+        XCTAssertTrue(tools.press())
         let after = await root.reread()
-        XCTAssertEqual(picked, [.lyrics])
-        XCTAssertEqual(after.all(role: "AXButton").filter(\.selected).map(\.label), [localized("Lyrics")], after.dump)
+        XCTAssertEqual(picked, [.tools])
+        XCTAssertEqual(after.all(role: "AXButton").filter(\.selected).map(\.label), [localized("Tools")], after.dump)
     }
 
     /// A long name truncates at its tail and says all of itself where a pointer
@@ -316,7 +334,7 @@ final class SettingsFormTests: XCTestCase {
             of: SidebarHarness { _ in }.frame(width: 122, height: 340), size: CGSize(width: 122, height: 340)
         )
         // The longest Russian title, whichever it is: the short ones the
-        // native pass chose (Приватность, Клавиши, Блокировка) all fit, and
+        // design target chose (Приватность, Блокировка, Утилиты) all fit, and
         // the rule still holds for the one that runs longest.
         let longest = SettingsSection.allCases.map(\.title).max { $0.count < $1.count } ?? ""
         guard let row = root.all(role: "AXButton").first(where: { $0.label == longest }) else {
@@ -358,8 +376,8 @@ final class SettingsFormTests: XCTestCase {
     func testNoSectionDrawsAnArmedStateAtRest() async {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
-        for section in [SettingsSection.lyrics, .connections, .screenshots, .about] {
-            let root = await SettingsFixture.tree(isolated, section: section, height: 1400)
+        for section in [SettingsSection.music, .tools, .about] {
+            let root = await SettingsFixture.tree(isolated, section: section, height: 2600)
             XCTAssertTrue(
                 root.all(role: "AXButton").filter { [localized("Delete These Files"), localized("Disconnect")].contains($0.label) }.isEmpty,
                 "\(section) rests unarmed\n\(root.dump)"

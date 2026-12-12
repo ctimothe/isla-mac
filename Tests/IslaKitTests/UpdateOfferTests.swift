@@ -72,11 +72,20 @@ final class UpdateOfferTests: XCTestCase {
             UpdateAlertStage.make(phase: phase, installerRelease: installing ?? offer.release, offer: offer)
         }
         XCTAssertEqual(UpdateAlertStage.make(phase: .idle, installerRelease: nil, offer: offer), .offer)
-        XCTAssertEqual(stage(.downloading(received: 250, total: 1000)), .working(localized("Downloading Isla %@…", "0.3.0.1"), progress: 0.25))
+        let note = localized("Isla restarts when it is done.")
+        XCTAssertEqual(
+            stage(.downloading(received: 250, total: 1000)),
+            .working(
+                title: localized("Downloading Isla %@…", "0.3.0.1"),
+                line: localized("%@ of %@", UpdatePresentation.size(250), UpdatePresentation.size(1000)), progress: 0.25
+            ),
+            "the title becomes the step and the line under it the bytes, as Settings says them"
+        )
         XCTAssertEqual(stage(.downloading(received: 5, total: 0)).progress, 0, "an unknown size is no progress, not a division by zero")
-        XCTAssertEqual(stage(.verifying), .working(localized("Verifying…"), progress: 1))
-        XCTAssertEqual(stage(.installing), .working(localized("Installing…"), progress: 1))
-        XCTAssertEqual(stage(.relaunching), .working(localized("Restarting Isla…"), progress: 1))
+        XCTAssertEqual(stage(.downloading(received: 5, total: 0)).lines(summary: nil).map(\.text), [note], "no size, no bytes to count")
+        XCTAssertEqual(stage(.verifying), .working(title: localized("Verifying…"), line: note, progress: 1))
+        XCTAssertEqual(stage(.installing), .working(title: localized("Installing…"), line: note, progress: 1))
+        XCTAssertEqual(stage(.relaunching), .working(title: localized("Restarting Isla…"), line: nil, progress: 1))
         XCTAssertEqual(stage(.restartNeeded), .restartNeeded)
         XCTAssertEqual(stage(.failed(.signature)), .failed(UpdatePresentation.reason(.signature)), "the reason Settings gives")
         XCTAssertEqual(stage(.failed(.cancelled)), .offer, "a cancelled download is back to the offer")
@@ -85,10 +94,10 @@ final class UpdateOfferTests: XCTestCase {
 
         let older = release("0.3.0.0")
         XCTAssertEqual(stage(.failed(.offline), for: older), .offer, "a failure left from another release is not this one's")
-        XCTAssertEqual(stage(.installing, for: older), .working(localized("Installing…"), progress: 1),
+        XCTAssertEqual(stage(.installing, for: older), .working(title: localized("Installing…"), line: note, progress: 1),
                        "busy is busy: Install would be ignored")
-        XCTAssertEqual(stage(.downloading(received: 1, total: 2), for: older),
-                       .working(localized("Downloading Isla %@…", "0.3.0.0"), progress: 0.5),
+        XCTAssertEqual(stage(.downloading(received: 1, total: 2), for: older).title(offerVersion: "0.3.0.1"),
+                       localized("Downloading Isla %@…", "0.3.0.0"),
                        "and says which version it is downloading, which is not the offer's")
     }
 
@@ -105,26 +114,30 @@ final class UpdateOfferTests: XCTestCase {
     func testEachStageHasItsButtonsAndItsLines() {
         let summary = "The island stays at the notch."
         XCTAssertEqual(UpdateAlertStage.offer.primary, .install)
-        XCTAssertEqual(UpdateAlertStage.offer.detail(summary: summary), summary)
-        XCTAssertTrue(UpdateAlertStage.offer.showsRestartNote)
+        XCTAssertEqual(UpdateAlertStage.offer.title(offerVersion: "0.3.1"), localized("Isla %@ is ready", "0.3.1"))
+        XCTAssertEqual(UpdateAlertStage.offer.lines(summary: summary).map(\.text),
+                       [summary, localized("Isla restarts when it is done.")], "the summary, then what Install does")
+        XCTAssertEqual(UpdateAlertStage.offer.lines(summary: nil).map(\.text), [localized("Isla restarts when it is done.")])
         XCTAssertTrue(UpdateAlertStage.offer.isTimed, "only the offer folds by itself")
 
-        let working = UpdateAlertStage.working("Installing…", progress: 1)
+        let working = UpdateAlertStage.working(title: "Installing…", line: "Isla restarts when it is done.", progress: 1)
         XCTAssertNil(working.primary, "no buttons while it installs")
-        XCTAssertEqual(working.detail(summary: summary), "Installing…")
-        XCTAssertTrue(working.showsRestartNote)
+        XCTAssertEqual(working.title(offerVersion: "0.3.1"), "Installing…", "the step takes the title's place")
+        XCTAssertEqual(working.lines(summary: summary).map(\.text), ["Isla restarts when it is done."],
+                       "the release's summary gives way to the step's own line")
         XCTAssertFalse(working.isTimed)
 
         XCTAssertEqual(UpdateAlertStage.failed("x").primary, .tryAgain)
         XCTAssertEqual(UpdateAlertStage.manual("x").primary, .settings)
         XCTAssertEqual(UpdateAlertStage.restartNeeded.primary, .quit)
         for stage in [UpdateAlertStage.failed("x"), .manual("x"), .restartNeeded] {
-            XCTAssertFalse(stage.showsRestartNote, "\(stage) says what happened instead")
+            XCTAssertEqual(stage.title(offerVersion: "0.3.1"), localized("Isla %@ is ready", "0.3.1"), "\(stage) keeps the title")
+            XCTAssertEqual(stage.lines(summary: summary).count, 1, "\(stage) says what happened instead")
             XCTAssertFalse(stage.isTimed, "\(stage) waits for its answer")
             XCTAssertNil(stage.progress)
         }
-        XCTAssertEqual(UpdateAlertStage.restartNeeded.detail(summary: summary),
-                       localized("Isla has been updated. Quit Isla and open it again to finish."))
+        XCTAssertEqual(UpdateAlertStage.restartNeeded.lines(summary: summary).map(\.text),
+                       [localized("Isla has been updated. Quit Isla and open it again to finish.")])
         XCTAssertEqual(UpdateAlertAction.later.title, localized("Later"))
         XCTAssertEqual(UpdateAlertAction.install.title, localized("Install"))
         XCTAssertEqual(UpdateAlertAction.quit.title, localized("Quit Isla"))
@@ -183,14 +196,14 @@ final class UpdateOfferTests: XCTestCase {
 
     func testTheShapeIsTheReference() {
         let shape = ExpandedAlertShape.update
-        XCTAssertEqual(shape.reference, CGSize(width: 335.4, height: 158))
+        XCTAssertEqual(shape.reference, CGSize(width: 336, height: 158))
         XCTAssertEqual(shape.topRadius, 24)
         XCTAssertEqual(shape.bottomRadius, 36)
         let update = IslandActivity.update(UpdateOffer(release: release()))
         XCTAssertEqual(IslandShapeRadii.closed(for: update).top, 24)
         XCTAssertEqual(IslandShapeRadii.closed(for: update).bottom, 36)
         let size = NotchViewModel.updateBodySize(notchSize: CGSize(width: 180, height: 38), bodyWidth: 560)
-        XCTAssertEqual(size.width + 48, 335.4, accuracy: 0.001)
+        XCTAssertEqual(size.width + 48, 336, accuracy: 0.001)
         XCTAssertEqual(size.height, 158)
         XCTAssertEqual(NotchViewModel.updateBodySize(notchSize: CGSize(width: 300, height: 32), bodyWidth: 560),
                        CGSize(width: 320, height: 152), "nw + 20 on a wide notch; the depth below a short one")
@@ -220,7 +233,7 @@ final class UpdateOfferTests: XCTestCase {
         let install = L.installFrame(islandWidth: size.width, notchHeight: 38)
         XCTAssertEqual(shapeX(install.minX), 173, accuracy: 0.001)
         XCTAssertEqual(install.minY, 113)
-        XCTAssertEqual(install.width, 127.4, accuracy: 0.001)
+        XCTAssertEqual(install.width, 128, accuracy: 0.001)
         XCTAssertEqual(install.height, 35)
         XCTAssertEqual(L.textLeading + L.textWidth(islandWidth: size.width), install.maxX, accuracy: 0.001,
                        "the text ends where Install does")
@@ -228,7 +241,10 @@ final class UpdateOfferTests: XCTestCase {
         let progress = L.progressFrame(islandWidth: size.width, notchHeight: 38)
         XCTAssertEqual(progress.minX, later.minX)
         XCTAssertEqual(progress.maxX, install.maxX, accuracy: 0.001)
-        XCTAssertEqual(progress.midY, later.midY)
+        XCTAssertEqual(progress.height, 6, "the canvas's bar, 6 pt")
+        XCTAssertEqual(progress.minY, 127, "at y 127 on the board")
+        XCTAssertEqual(progress.midY, later.midY, accuracy: 0.5, "on the line through the buttons")
+        XCTAssertEqual(progress.width, 266, accuracy: 0.001)
     }
 
     /// A notch that needs a wider shape keeps the leading parts where they

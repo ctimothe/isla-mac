@@ -42,6 +42,10 @@ final class NotchStores {
     /// system's own pop-up for the gap. Built inert: nothing is tapped until
     /// the setting and the permission are both true and `refresh()` has run.
     let hud: MediaKeyHUD
+    /// Low Power Mode from the Alert: the sudoers rule Settings installs and
+    /// the click on Battery Low uses. A test process gets a shell that runs
+    /// nothing, so no test can reach `sudo` on the owner's Mac.
+    let lowPower: LowPowerApproval
 
     /// Raised when a screenshot arrives on its own — copied elsewhere, or
     /// synced from a phone. The panel's view model wires itself to this;
@@ -78,8 +82,12 @@ final class NotchStores {
         translator: Translator? = nil,
         privacy: PrivacyMode? = nil,
         lyricTranslation: LyricTranslation? = nil,
-        hud: MediaKeyHUD? = nil
+        hud: MediaKeyHUD? = nil,
+        lowPower: LowPowerApproval? = nil
     ) {
+        self.lowPower = lowPower ?? LowPowerApproval(
+            shell: PlayerBridge.isRunningTests ? RefusingShell() : SystemShell(), defaults: .stores
+        )
         // A test process never taps the keys: the suite runs on the owner's Mac,
         // often with the setting on, and `EventMediaKeyTap.live` and the real
         // trust check both refuse there too. The tests inject their own.
@@ -123,6 +131,9 @@ final class NotchStores {
     func start() {
         guard !started else { return }
         started = true
+        // A row left on whose sudoers rule is gone goes back off quietly; a
+        // Mac launched on the charger turns off a mode the click turned on.
+        Task { await lowPower.reconcile() }
         // Baselines the recording pickup: the scan offers what finished after
         // this stamp, so stamping at the first shelf open instead would miss a
         // recording made between install and that open. Stamped once — the key
@@ -196,6 +207,12 @@ final class NotchStores {
             self?.collect(url)
         }
         refreshClipboardPolling()
+        // Low Power Mode that the Battery Low click turned on goes off on the
+        // charger (spec §5.6).
+        ambient.onExternalPowerArrived = { [weak self] in
+            guard let lowPower = self?.lowPower else { return }
+            Task { await lowPower.chargerConnected() }
+        }
         ambient.start()
         live.start()
     }

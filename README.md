@@ -88,6 +88,18 @@ Isla keeps no web cache and no cookies from any of these requests.
 Microphone and Camera and Downloads (both off by default) only look at what
 other apps do on this Mac; nothing from them leaves it.
 
+Low Power Mode from the Alert (Settings → General, off by default) changes a
+system-wide setting: after you approve it once as an administrator, Isla
+installs a one-line sudoers rule, `/etc/sudoers.d/isla-lowpowermode`, that
+lets your account run `/usr/bin/pmset -b lowpowermode 1` and
+`/usr/bin/pmset -b lowpowermode 0` and nothing else, so a click on the Low
+Battery alert can turn Low Power Mode on, and Isla turns it off again when
+you plug in, like the iPhone. Isla turns off only a mode it turned on; one
+you set yourself is left alone. macOS's dialog names osascript, the helper
+that asks for you. Switching the
+row off removes the rule. Deleting Isla does not; to remove it by hand:
+`sudo rm /etc/sudoers.d/isla-lowpowermode`.
+
 Spotify tokens are stored in a file readable only by your user account in
 `~/Library/Application Support/Isla`. Signed builds use the Keychain instead.
 macOS asks before Isla controls Music or Spotify through Apple Events, the
@@ -98,7 +110,7 @@ fallback used when Now Playing is unavailable.
 - **The player says only Music and Spotify can be seen.** macOS refused Isla's
   Now Playing reader, usually because the download quarantine is still on the
   app. Run the `xattr` command from Install, then **Settings → Music → Try Again**.
-- **A shortcut does nothing.** Another app may own it. Settings → Shortcuts
+- **A shortcut does nothing.** Another app may own it. Settings → General
   says so and lets you pick another.
 - **Anything else.** **Settings → About → Copy Diagnostics**, then **Report a Problem…**
   and paste it into the form. The report lists versions, settings and Isla's own

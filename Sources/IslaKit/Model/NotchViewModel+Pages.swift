@@ -443,7 +443,8 @@ extension NotchViewModel {
     /// Settings, on `section`. The section goes first so the pane that appears
     /// for the change finds it already selected; every route in — the player's
     /// remedy, the lyric menu's "Lyrics Settings…", the menu — is this.
-    func openSettings(at section: SettingsSection) {
+    func openSettings(at section: SettingsSection, showing row: SettingsRowID? = nil) {
+        settingsFocus = row
         settingsSection = section
         open(.settings)
     }
@@ -455,11 +456,12 @@ extension NotchViewModel {
         openSettings(at: .music)
     }
 
-    /// "Lyrics Settings…" in the More menu (spec §5.2): Settings, on the Lyrics
-    /// section (R4 gave the lyric switches a section of their own; until then
-    /// they were rows of Music's and this pointed at the Music section's top).
+    /// "Lyrics Settings…" in the More menu (spec §5.2): Settings, on the Music
+    /// section, which holds the lyric switches under its own "Lyrics" header
+    /// since the design target folded the Lyrics section into it, scrolled to
+    /// that header: it sits under the players and automation, below the fold.
     func openLyricsSettings() {
-        openSettings(at: .lyrics)
+        openSettings(at: .music, showing: .showLyrics)
     }
 
     /// Whether a pane wants this Escape for itself. Consulted before the panel

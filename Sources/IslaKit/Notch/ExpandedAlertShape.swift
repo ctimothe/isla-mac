@@ -25,17 +25,19 @@ struct ExpandedAlertShape: Equatable {
     /// The narrowest an expanded alert's body may be, past the notch.
     static let widthPastTheNotch: CGFloat = 20
 
-    /// §19.5 c, headphones connected.
-    static let headphones = ExpandedAlertShape(
-        reference: CGSize(width: 370.3, height: 95), topRadius: 20, bottomRadius: 38
-    )
+    /// §19.5 c, headphones connected: the Small step of the three-step scale
+    /// (306 × 108 at 18 / 36, the design canvas of 2026-12-10), shared with
+    /// Full Battery and Timer Done. It was 370.3 × 95 at 20 / 38.
+    static let headphones = ExpandedAlertShape.batteryFull
     /// §19.5 d, volume and brightness.
     static let volume = ExpandedAlertShape(
         reference: CGSize(width: 245.4, height: 103), topRadius: 18.67, bottomRadius: 22.67
     )
-    /// §19.5 f, an update ready to install.
+    /// §19.5 f, an update ready to install: the Large step of the scale, 336 ×
+    /// 158 at 24 / 36 (the same radii as Medium, the card taller by the
+    /// buttons). It was 335.4 × 158.
     static let update = ExpandedAlertShape(
-        reference: CGSize(width: 335.4, height: 158), topRadius: 24, bottomRadius: 36
+        reference: CGSize(width: 336, height: 158), topRadius: 24, bottomRadius: 36
     )
 
     /// How far below the notch the shape reaches.
@@ -91,37 +93,42 @@ enum IslandShapeRadii {
 }
 
 /// Where the headphones alert's parts sit (spec §19.5 c). Body-local, from the
-/// reference's shape-relative numbers.
+/// design canvas's shape-relative numbers (board `IslandHeadphones`, on the
+/// Small shape, which is 13 pt shorter than the shape these were measured on:
+/// every y moved down by half of that, so the block stays centred).
 enum HeadphonesAlertLayout {
     static let shape = ExpandedAlertShape.headphones
 
     /// The device's own symbol, hierarchical, white at 0.85, 43 × 34 at
-    /// (40.6, 38.75).
+    /// (40.6, 45.25).
     static let glyphSize = CGSize(width: 43, height: 34)
     static let glyphOpacity: Double = 0.85
 
     static func glyphFrame(notchHeight: CGFloat) -> CGRect {
-        CGRect(origin: CGPoint(x: shape.x(40.6), y: shape.y(38.75, notchHeight: notchHeight)), size: glyphSize)
+        CGRect(origin: CGPoint(x: shape.x(40.6), y: shape.y(45.25, notchHeight: notchHeight)), size: glyphSize)
     }
 
     /// "Connected" and the name both start at x 102.4.
     static var textLeading: CGFloat { shape.x(102.4) }
 
-    /// "Connected", 13 regular, white 0.40, baseline 54.
+    /// "Connected", 13 medium, white 0.55 (it was 0.40: small text never goes
+    /// under 0.50), baseline 60.5.
     static let connectedSize: CGFloat = 13
-    static let connectedOpacity: Double = 0.40
-    static func connectedBaseline(notchHeight: CGFloat) -> CGFloat { shape.y(54, notchHeight: notchHeight) }
+    static let connectedOpacity: Double = 0.55
+    static func connectedBaseline(notchHeight: CGFloat) -> CGFloat { shape.y(60.5, notchHeight: notchHeight) }
 
-    /// The name, 15 regular, white 0.82, baseline 75.
+    /// The name, 15 regular, white 0.82, baseline 81.5.
     static let nameSize: CGFloat = 15
     static let nameOpacity: Double = 0.82
-    static func nameBaseline(notchHeight: CGFloat) -> CGFloat { shape.y(75, notchHeight: notchHeight) }
+    static func nameBaseline(notchHeight: CGFloat) -> CGFloat { shape.y(81.5, notchHeight: notchHeight) }
 
-    /// The name runs to where the battery ring ends, right 37.7, and truncates
-    /// at its tail there. The ring itself is R9's (§19.15): with no level to
-    /// show there is no ring, and the name takes its width.
+    /// The name truncates at its tail where the shape's content margin ends,
+    /// right 40, the margin its glyph keeps on the left. The battery ring that
+    /// once ended it at right 37.7 is R9's (§19.15) and the canvas's board
+    /// draws none: with no level to show the name takes its width.
+    static let nameTrailing: CGFloat = 40
     static func nameWidth(islandWidth: CGFloat) -> CGFloat {
-        max(0, islandWidth - textLeading - shape.trailing(37.7))
+        max(0, islandWidth - textLeading - shape.trailing(nameTrailing))
     }
 }
 
@@ -220,14 +227,16 @@ enum UpdateAlertLayout {
     }
 
     /// The buttons: capsules 35 tall at y 113. Later 128 wide at x 35, Install
-    /// 127.4 wide at x 173 — on the reference, right 35.
+    /// 128 wide at x 173 — on the reference, right 35.
     static let buttonHeight: CGFloat = 35
     static let laterWidth: CGFloat = 128
-    static let installWidth: CGFloat = 127.4
-    static let buttonsRight: CGFloat = 335.4 - 173 - 127.4
+    static let installWidth: CGFloat = 128
+    static let buttonsRight: CGFloat = 336 - 173 - 128
     static let buttonTitleSize: CGFloat = 14
-    /// Later's capsule, grey 0.22; Install's, blue 0.22.
+    /// Later's capsule, grey 0.22; Install's is solid blue with white type, so
+    /// the default action stands apart (it was blue 0.22, as Later's).
     static let buttonFillOpacity: Double = 0.22
+    static let defaultFillOpacity: Double = 1
 
     static func laterFrame(notchHeight: CGFloat) -> CGRect {
         CGRect(x: shape.x(35), y: shape.y(113, notchHeight: notchHeight), width: laterWidth, height: buttonHeight)
@@ -240,18 +249,44 @@ enum UpdateAlertLayout {
         )
     }
 
-    /// While the install runs the buttons give way to its progress: a 4 pt
-    /// bar across the span the two buttons took, on the line through their
-    /// middle (plan 2026-10-19; the spec is silent after Install).
-    static let progressHeight: CGFloat = 4
+    /// While the install runs the buttons give way to its progress in place
+    /// (canvas boards AlertUpdateDownloading and AlertUpdateInstalling): a 6 pt
+    /// bar from Later's left edge to Install's right edge, at y 127, 3 pt
+    /// above the line through the buttons' middle (130.5) as the boards draw
+    /// it. The outline does not change size, so nothing jumps under the
+    /// pointer.
+    static let progressHeight: CGFloat = 6
+    static let progressTop: CGFloat = 127
     static let progressTrackOpacity: Double = 0.18
 
     static func progressFrame(islandWidth: CGFloat, notchHeight: CGFloat) -> CGRect {
         let later = laterFrame(notchHeight: notchHeight)
         let install = installFrame(islandWidth: islandWidth, notchHeight: notchHeight)
         return CGRect(
-            x: later.minX, y: later.midY - progressHeight / 2,
+            x: later.minX, y: shape.y(progressTop, notchHeight: notchHeight),
             width: install.maxX - later.minX, height: progressHeight
+        )
+    }
+
+    /// The text block when it must flow (canvas board AlertUpdateRu): in
+    /// Russian the title and the line under it do not fit one line each
+    /// beside the glyph, and a longer version number wraps the English title
+    /// too. The block is 70 pt tall from y 40, centred on the glyph; the title
+    /// may take two lines at 17 pt leading, the line under it two at 13 pt,
+    /// 4 pt apart — two and two take 64. Otherwise the words keep the fixed
+    /// baselines above.
+    static let flowTop: CGFloat = 40
+    static let flowHeight: CGFloat = 70
+    static let flowTitleLeading: CGFloat = 17
+    static let flowDetailLeading: CGFloat = 13
+    static let flowGap: CGFloat = 4
+    static let flowTitleLines = 2
+    static let flowDetailLines = 2
+
+    static func flowFrame(islandWidth: CGFloat, notchHeight: CGFloat) -> CGRect {
+        CGRect(
+            x: textLeading, y: shape.y(flowTop, notchHeight: notchHeight),
+            width: textWidth(islandWidth: islandWidth), height: flowHeight
         )
     }
 }
