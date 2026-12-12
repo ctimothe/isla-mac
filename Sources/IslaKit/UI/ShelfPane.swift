@@ -558,16 +558,52 @@ private struct CardMenuHeader: View {
 struct ShelfDropSurface: View {
     var bodyWidth: CGFloat
     var dropTarget: ShelfDropTarget
+    var isTextDrop = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear
-            ForEach([ShelfDropTarget.keep, .airDrop], id: \.self) { target in
-                ShelfDropWell(target: target, isLit: dropTarget == target)
-                    .placedAt(SurfaceLayout.inContent(ShelfDropTarget.well(target, bodyWidth: bodyWidth)))
+            if isTextDrop {
+                TextDropWell()
+                    .placedAt(SurfaceLayout.inContent(ShelfDropTarget.textWell(bodyWidth: bodyWidth)))
+            } else {
+                ForEach([ShelfDropTarget.keep, .airDrop], id: \.self) { target in
+                    ShelfDropWell(target: target, isLit: dropTarget == target)
+                        .placedAt(SurfaceLayout.inContent(ShelfDropTarget.well(target, bodyWidth: bodyWidth)))
+                }
             }
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Single lit target shown while selected text is dragged onto the notch.
+private struct TextDropWell: View {
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: ShelfDropTarget.radius, style: .continuous)
+        VStack(spacing: 4) {
+            GlyphImage(.translateBubble, pointSize: ShelfDropTarget.glyphSize)
+                .foregroundStyle(Color.white)
+                .accessibilityHidden(true)
+                .padding(.bottom, 4)
+            Text(localized("Translate in Isla"))
+                .font(.system(size: 15, weight: .semibold))
+                .tracking(Theme.tracking(forSize: 15))
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+            Text(localized("Release to translate"))
+                .font(.system(size: 12, weight: .regular))
+                .tracking(Theme.tracking(forSize: 12))
+                .foregroundStyle(Color.white.opacity(Theme.shelfDropCaptionLit))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(shape.fill(Theme.shelfDropWellLit))
+        .overlay {
+            shape.strokeBorder(Theme.shelfBlue, lineWidth: Theme.shelfDropRingWidth)
+        }
     }
 }
 

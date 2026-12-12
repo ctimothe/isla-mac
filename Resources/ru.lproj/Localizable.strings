@@ -658,3 +658,5 @@
 "Timer paused, %@ left" = "Таймер на паузе, осталось %@";
 "Timer, %@ left" = "Таймер, осталось %@";
 "Timer" = "Таймер";
+"Translate in Isla" = "Перевести в Isla";
+"Release to translate" = "Отпустите, чтобы перевести";

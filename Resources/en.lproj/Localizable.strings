@@ -652,3 +652,5 @@
 "Timer paused, %@ left" = "Timer paused, %@ left";
 "Timer, %@ left" = "Timer, %@ left";
 "Timer" = "Timer";
+"Translate in Isla" = "Translate in Isla";
+"Release to translate" = "Release to translate";

@@ -567,6 +567,16 @@ final class NotchController {
             // welcome too — and comes off it when the drag ends (spec §19.7).
             // A drag that found the island shut opened it, and shuts it again.
             if !vm.isOpen { self.dragOpenedPanel = true }
+            vm.isTextDropTargeted = false
+            vm.isDropTargeted = true
+            self.setOpen(true)
+        }
+        root.onTextDragEntered = { [weak self] in
+            guard let self, let vm = self.viewModel else { return }
+            guard !ShelfDragSource.isDraggingOut, !vm.wantsKeyboard else { return }
+            Haptics.alignment()
+            if !vm.isOpen { self.dragOpenedPanel = true }
+            vm.isTextDropTargeted = true
             vm.isDropTargeted = true
             self.setOpen(true)
         }
@@ -613,6 +623,14 @@ final class NotchController {
             let accepted = vm.acceptDrop(urls: urls)
             self.endDropSurface()
             return accepted
+        }
+        root.onTextDrop = { [weak self] text in
+            guard let self, let vm = self.viewModel else { return false }
+            vm.isDropTargeted = false
+            vm.shelfDropTarget = .keep
+            self.dragOpenedPanel = false
+            self.translateCommanded(text)
+            return true
         }
 
         // Escape folds the panel from any surface. It used to be bound inside the
