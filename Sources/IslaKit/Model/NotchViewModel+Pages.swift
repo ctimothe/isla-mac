@@ -259,7 +259,11 @@ extension NotchViewModel {
             enabled: Self.swipeToOpenEnabled, isOpen: isOpen, locked: isLockedPresentation, region: region,
             surface: presented, travelling: pageTravel.leg != nil
         )
+        let wasLatched = islandPull.latched
         let outcome = islandPull.handle(event, context)
+        if !wasLatched && islandPull.latched {
+            Haptics.alignment()
+        }
         let reduceMotion = SystemAppearance.shared.reduceMotion
         switch outcome {
         case .stretch(let points):

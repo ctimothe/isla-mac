@@ -71,15 +71,32 @@ final class PageTravel: ObservableObject {
         self.clock = clock ?? DisplayPageClock()
     }
 
+    /// Overshoot past the first or last page required before firing the edge
+    /// detent haptic, so resting at 0 or `lastIndex` never ticks on micro-jitter.
+    static let boundaryDetentThreshold: CGFloat = 0.04
+    private var hitBoundary = false
+    /// Fired once when fingers push past the first or last page into
+    /// rubber-band resistance. Overridable by tests.
+    var onBoundaryDetent: () -> Void = { Haptics.levelChange() }
+
     /// The fingers take the pages where they are: a settle under way stops
     /// where it is on screen.
     func grab(strip: PageStrip, position: CGFloat, reach: ClosedRange<Int>) {
         stopSettling()
+        hitBoundary = false
         update(Leg(strip: strip, position: position, reach: reach))
     }
 
     func move(to position: CGFloat) {
         guard var leg else { return }
+        let last = CGFloat(leg.strip.lastIndex)
+        let pastEnd = position < -Self.boundaryDetentThreshold || position > last + Self.boundaryDetentThreshold
+        if pastEnd && !hitBoundary {
+            hitBoundary = true
+            onBoundaryDetent()
+        } else if position >= 0 && position <= last {
+            hitBoundary = false
+        }
         leg.position = position
         update(leg)
     }

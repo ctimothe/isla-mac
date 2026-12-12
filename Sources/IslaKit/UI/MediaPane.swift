@@ -166,6 +166,19 @@ struct MediaPane: View {
             // top-left corner whatever they measure.
             Color.clear
 
+            if showsRest {
+                CoverAmbientWash(
+                    tint: coverTint,
+                    center: UnitPoint(x: 0.16, y: 0.36),
+                    startRadius: 8,
+                    endRadius: 210,
+                    peakOpacity: CoverAmbientWash.playerPeakOpacity,
+                    reduceTransparency: appearance.reduceTransparency,
+                    increaseContrast: appearance.increaseContrast,
+                    reduceMotion: reduceMotion
+                )
+            }
+
             coverButton(for: track)
                 .placedAt(layout.cover)
 

@@ -50,7 +50,7 @@ extension NotchController {
             return
         }
         switch live {
-        case .timer, .stopwatch:
+        case .timer, .stopwatch, .agent:
             break
         case .recording:
             // A camera alone names no app and has nothing to mute; its click
@@ -126,6 +126,48 @@ extension NotchController {
             let point = rootView.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
             IslandMenu.choices(rows).popUp(positioning: nil, at: point, in: rootView)
         }
+        scheduleTimerControlsFold()
+    }
+
+    func agentControl(_ control: AgentControl) {
+        switch control {
+        case .openApp(let bundleID):
+            let owner = LiveActivityHub.owningApp(of: bundleID)
+            if let running = NSRunningApplication.runningApplications(withBundleIdentifier: owner).first {
+                running.activate()
+            } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: owner) {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            }
+            foldTimerControls()
+        case .dismiss:
+            stores.live.agent.dismiss()
+            foldTimerControls()
+        }
+    }
+
+    /// Handles `isla://agent?...` URLs opened from shell hooks or scripts.
+    @discardableResult
+    func handleAgentURL(_ url: URL) -> Bool {
+        guard let command = AgentActivityCommand.parse(url) else { return false }
+        applyAgentCommand(command)
+        return true
+    }
+
+    func applyAgentCommand(_ command: AgentActivityCommand) {
+        stores.live.agent.apply(command)
+    }
+
+    /// When an agent enters `.needsInput` or `.failed`, gently expand its card
+    /// over the shut unlocked island and cue the user with an alignment haptic.
+    func agentNeedsAttention(_ state: AgentActivityState) {
+        guard let vm = viewModel, !vm.isOpen, !vm.isDropTargeted, !vm.isLockedPresentation else { return }
+        guard !momentsAreQuiet() else { return }
+        Haptics.alignment()
+        Announcer.shared.announce(LiveActivity.agent(state).accessibilityLabel(at: Date()))
+        withAnimation(Theme.island(reduceMotion: SystemAppearance.shared.reduceMotion)) {
+            vm.expandedLive = "agent"
+        }
+        refreshCollapsedRects()
         scheduleTimerControlsFold()
     }
 

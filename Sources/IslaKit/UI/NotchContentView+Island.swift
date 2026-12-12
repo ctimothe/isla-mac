@@ -376,6 +376,7 @@ extension NotchContentView {
                 live: vm.liveActivities.map(\.kind), liveControls: vm.showsLiveControls,
                 bubble: vm.bubble.map { IslandMotion.presentation(of: $0) }
             ),
+            isAlert: vm.activity.isAlert,
             reduceMotion: reduceMotion
         ))
         // The pop-up widens and folds on its own quick, critically damped

@@ -88,13 +88,26 @@ extension NotchContentView {
         )
     }
 
+    /// The outline's give on pointer-down while the island is shut: a subtle
+    /// swell hanging from the top bezel so a press feels physically spring-loaded
+    /// before release. Pure, so tests hold it; zero open or under Reduce Motion.
+    nonisolated static func pressSwell(isOpen: Bool, isPressed: Bool, reduceMotion: Bool) -> CGSize {
+        guard !isOpen, isPressed, !reduceMotion else { return .zero }
+        return CGSize(width: NotchMetrics.pressSwellWidth, height: NotchMetrics.pressSwellDepth)
+    }
+
     /// The outline as drawn: `shapeSize` with the pull's give on its height
-    /// (owner, 2026-10-25). Only the outline and what it cuts take it — the
-    /// shadow's threshold, the content's frame and the hit region are the
-    /// shape's own size, so a pull a few points long neither lights a shadow
-    /// on a compact pill nor moves anything the pointer aims at.
+    /// (owner, 2026-10-25) and the pointer-down press swell while shut. Only
+    /// the outline and what it cuts take it — the shadow's threshold, the
+    /// content's frame and the hit region are the shape's own size, so a pull
+    /// or press neither lights a shadow on a compact pill nor moves anything
+    /// the pointer aims at.
     var drawnShapeSize: CGSize {
-        CGSize(width: shapeSize.width, height: max(0, shapeSize.height + pull.points))
+        let swell = Self.pressSwell(isOpen: isOpen, isPressed: isPressed, reduceMotion: reduceMotion)
+        return CGSize(
+            width: shapeSize.width + swell.width,
+            height: max(0, shapeSize.height + pull.points + swell.height)
+        )
     }
 
     var shapeSize: CGSize {

@@ -671,7 +671,7 @@ struct SettingsPane: View {
                 drawnValueWidth: 52,
                 commit: commitBodyWidth
             )
-        case .charging, .headphones, .newTracks, .lowBattery, .fullBattery, .recording, .downloads:
+        case .quietInFullScreen, .charging, .headphones, .newTracks, .lowBattery, .fullBattery, .recording, .downloads:
             switchRow(row, isOn: flagBinding(row))
         case .lowPowerFromAlert:
             // Flipping it brings macOS's own administrator dialog (spec §13);

@@ -15,6 +15,22 @@ the update feed, and measurements on a quiet Mac last.
 
 ## The island and its activities
 
+- **SF-H1** Press and hold the shut island: it swells smoothly downward from the
+  bezel on mouse-down and settles on release (still under Reduce Motion). Pull
+  two fingers down past commit, drag a file onto the notch and sweep between
+  Keep and AirDrop, and swipe past the first/last page: each fires one crisp
+  Force Touch click on the matching frame.
+- **SF-H2** Open the Music player and Lyric Stage on a colourful album cover
+  versus a monochrome/coverless track: a restrained radial wash glows behind the
+  cover and stage top, and vanishes immediately under Reduce Transparency or
+  Increase Contrast.
+- **SF-H3** Highlight text in Safari or Notes and drag it straight onto the
+  notch: the single "Translate in Isla" well lights up, and releasing opens
+  Translate with that text (files still open Keep on Shelf / AirDrop).
+- **SF-H4** Run `open -g "isla://agent/start?title=Claude&status=Testing&step=2&total=5&app=com.apple.Terminal"`,
+  then `needs_input`, then `finish`: lagoon stroke & `2/5` badge while running
+  (music moves to the bubble), amber auto-expanded card with shimmer + Open App
+  on `needs_input`, green completion and auto-dismiss on `finish`.
 - **IC2-H1** Every surface on the owner's notch, over a light and a dark
   wallpaper: the island's activities, the player and its transport, the lyric
   stage, the Shelf, Clipboard, Translate, Settings' rows and sidebar, the lock

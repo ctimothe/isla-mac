@@ -12,6 +12,17 @@ enum LiveActivityLayout {
     /// for a camera, as macOS's menu-bar dots.
     static let microphoneOrange = timerOrange
     static let cameraGreen = Theme.chargingGreen
+    /// Calm lagoon teal for an active background agent (`#2DD4BF`).
+    static let agentLagoon = Color(red: 45.0 / 255, green: 212.0 / 255, blue: 191.0 / 255)
+
+    static func agentTint(for phase: AgentActivityState.Phase) -> Color {
+        switch phase {
+        case .running: return agentLagoon
+        case .needsInput: return timerOrange
+        case .done: return Theme.chargingGreen
+        case .failed: return Theme.lowBatteryRed
+        }
+    }
 
     /// Width beyond the notch, split between the two wings. A timer's time
     /// sits in the right wing and needs "12:34" (100) or "1:02:03" (140);
@@ -24,6 +35,8 @@ enum LiveActivityLayout {
         // A stopwatch has no end to size for, and passes an hour unannounced.
         case .stopwatch: return 140
         case .recording, .downloads: return NotchMetrics.compactShelfExtension
+        case .agent(let state):
+            return state.stepBadge != nil ? 96 : NotchMetrics.compactShelfExtension
         }
     }
 
@@ -90,6 +103,12 @@ struct LiveGlyph: View {
             if state.microphoneApps.isEmpty { return "video.fill" }
             return state.microphoneMuted ? "mic.slash.fill" : "mic.fill"
         case .downloads: return "arrow.down.circle.fill"
+        case .agent(let state):
+            switch state.phase {
+            case .running: return "bolt.fill"
+            case .needsInput, .failed: return "exclamationmark.circle"
+            case .done: return "checkmark.circle.fill"
+            }
         }
     }
 
@@ -99,6 +118,7 @@ struct LiveGlyph: View {
         case .recording(let state):
             return state.microphoneApps.isEmpty ? LiveActivityLayout.cameraGreen : LiveActivityLayout.microphoneOrange
         case .downloads: return LiveActivityLayout.downloadBlue
+        case .agent(let state): return LiveActivityLayout.agentTint(for: state.phase)
         }
     }
 }
@@ -130,6 +150,8 @@ struct LiveValue: View {
             IslandProgressRing(fraction: items.first?.fraction, tint: LiveActivityLayout.downloadBlue,
                                reduceMotion: reduceMotion)
                 .frame(width: 18, height: 18)
+        case .agent(let state):
+            AgentCompactValue(state: state, reduceMotion: reduceMotion)
         }
     }
 }
@@ -228,7 +250,7 @@ struct TimerControlsView: View {
     private var state: IslandTimerState? {
         switch live {
         case .timer(let state), .stopwatch(let state): return state
-        case .recording, .downloads: return nil
+        case .recording, .downloads, .agent: return nil
         }
     }
 

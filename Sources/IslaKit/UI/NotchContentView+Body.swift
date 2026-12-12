@@ -178,7 +178,9 @@ extension NotchContentView {
         case .tray:
             ShelfPane(shelf: vm.shelf, clear: vm.shelfClear, bodyWidth: bodyWidth)
         case .drop:
-            ShelfDropSurface(bodyWidth: bodyWidth, dropTarget: vm.shelfDropTarget)
+            ShelfDropSurface(
+                bodyWidth: bodyWidth, dropTarget: vm.shelfDropTarget, isTextDrop: vm.isTextDropTargeted
+            )
         case .clipboard:
             ClipboardPane(
                 clipboard: vm.clipboard, privacy: vm.privacy, browser: vm.clipboardBrowser,

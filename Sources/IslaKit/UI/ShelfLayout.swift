@@ -545,6 +545,20 @@ enum ShelfDropTarget: Equatable {
         return CGRect(x: x, y: SurfaceLayout.y(top, notchHeight: notchHeight), width: width, height: height)
     }
 
+    /// Single well spanning both file targets when selected text is dragged onto
+    /// the notch to translate.
+    static func textWell(
+        bodyWidth: CGFloat,
+        notchHeight: CGFloat = SurfaceLayout.referenceNotchHeight
+    ) -> CGRect {
+        CGRect(
+            x: leading,
+            y: SurfaceLayout.y(top, notchHeight: notchHeight),
+            width: bodyWidth - 2 * leading,
+            height: height
+        )
+    }
+
     /// The target a drop at `point` (body coordinates) takes.
     ///
     /// AirDrop is chosen only by being *over* its target — its frame, with

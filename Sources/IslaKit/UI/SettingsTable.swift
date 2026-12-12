@@ -106,7 +106,7 @@ enum SettingsDefault: Equatable {
 @MainActor
 enum SettingsRowID: String, CaseIterable, Hashable {
     // General
-    case launchAtLogin, openLoginItems, openOnHover, hoverDelay, swipeToOpen, panelWidth
+    case launchAtLogin, openLoginItems, openOnHover, hoverDelay, swipeToOpen, quietInFullScreen, panelWidth
     case charging, headphones, newTracks, volumeAndBrightness, accessibilityPermission
     // The island shows, added 2026-11-14 (plan `2026-11-14-islandcn-activities`)
     case lowBattery, lowPowerFromAlert, fullBattery, recording, downloads
@@ -155,7 +155,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
 
     var kind: Kind {
         switch self {
-        case .launchAtLogin, .openOnHover, .swipeToOpen, .charging, .headphones, .newTracks, .volumeAndBrightness,
+        case .launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .charging, .headphones, .newTracks, .volumeAndBrightness,
              .lowBattery, .lowPowerFromAlert, .fullBattery, .recording, .downloads,
              .clipboardHistory, .includeImages, .keepPinned, .coverClipboard, .coverTranslate, .hideFromRecording,
              .musicOnly, .volumeAndOutput, .lyricBand, .showLyrics, .wordKaraoke, .translateLyrics,
@@ -197,6 +197,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .openOnHover: return localized("Open on Hover")
         case .hoverDelay: return localized("Hover Delay")
         case .swipeToOpen: return localized("Swipe to Open and Close")
+        case .quietInFullScreen: return localized("Quiet in Full Screen")
         case .panelWidth: return localized("Panel Width")
         // Not "Charging": that is the island's word since spec §19.14
         // («Зарядка»), and the row's Russian was an accusative («Зарядку»)
@@ -312,6 +313,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .openOnHover: return NotchViewModel.opensOnHoverKey
         case .hoverDelay: return NotchViewModel.hoverDelayKey
         case .swipeToOpen: return NotchViewModel.swipeToOpenKey
+        case .quietInFullScreen: return NotchViewModel.quietInFullScreenKey
         case .panelWidth: return NotchViewModel.bodyWidthKey
         case .charging: return NotchViewModel.chargingKey
         case .headphones: return NotchViewModel.headphonesKey
@@ -362,6 +364,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         // On: the gesture is local, reaches nothing beyond the Mac, and is
         // heard only over the island's own hit region (owner, 2026-10-25).
         case .swipeToOpen: return .on
+        case .quietInFullScreen: return .on
         case .panelWidth: return .number(Double(NotchMetrics.defaultBodyWidth))
         case .charging, .headphones, .newTracks: return .on
         // The battery's own alerts read only IOKit, like the charger: on.
@@ -569,7 +572,7 @@ enum SettingsTable {
         // The hover delay is only worth a row while a hover is what opens the
         // panel; the default is nearly instant, which suits a real notch.
         if c.opensOnHover { first.append(.hoverDelay) }
-        first += [.swipeToOpen, .panelWidth]
+        first += [.swipeToOpen, .quietInFullScreen, .panelWidth]
         blocks.append(.group(first))
         if let note = c.launchNote { blocks.append(.footnote(note)) }
         if c.offersLoginItems { blocks.append(.buttons([.openLoginItems])) }
