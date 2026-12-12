@@ -142,8 +142,10 @@ enum IslandMotion {
     }
 
     /// The curve a change between two presentations rides.
-    static func animation(from: Presentation, to: Presentation, reduceMotion: Bool) -> Animation {
-        animation(for: transition(from: from, to: to), reduceMotion: reduceMotion)
+    static func animation(
+        from: Presentation, to: Presentation, wasAlert: Bool = true, reduceMotion: Bool
+    ) -> Animation {
+        animation(for: transition(from: from, to: to, wasAlert: wasAlert), reduceMotion: reduceMotion)
     }
 }
 
@@ -158,15 +160,25 @@ enum IslandMotion {
 struct IslandMorph<Key: Equatable>: ViewModifier {
     let presentation: IslandMotion.Presentation
     let keys: Key
+    var isAlert: Bool = true
     let reduceMotion: Bool
     @State private var previous: IslandMotion.Presentation?
+    @State private var previousWasAlert: Bool?
 
     func body(content: Content) -> some View {
         content
             .animation(
-                IslandMotion.animation(from: previous ?? presentation, to: presentation, reduceMotion: reduceMotion),
+                IslandMotion.animation(
+                    from: previous ?? presentation,
+                    to: presentation,
+                    wasAlert: previousWasAlert ?? isAlert,
+                    reduceMotion: reduceMotion
+                ),
                 value: keys
             )
-            .onChange(of: presentation, initial: true) { _, now in previous = now }
+            .onChange(of: presentation, initial: true) { _, now in
+                previous = now
+                previousWasAlert = isAlert
+            }
     }
 }

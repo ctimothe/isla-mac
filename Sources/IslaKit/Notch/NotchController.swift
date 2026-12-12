@@ -562,6 +562,7 @@ final class NotchController {
             // would take away the place it came from (and the drop is refused,
             // `acceptDrop`).
             guard !ShelfDragSource.isDraggingOut else { return }
+            Haptics.alignment()
             // The drop surface is presented over whatever is chosen — the
             // welcome too — and comes off it when the drag ends (spec §19.7).
             // A drag that found the island shut opened it, and shuts it again.
@@ -580,7 +581,10 @@ final class NotchController {
                 atBodyPoint: ShelfDropTarget.bodyPoint(windowPoint: point, contentRect: body),
                 bodyWidth: vm.openBodySize.width, notchHeight: vm.geometry.notchSize.height
             )
-            if vm.shelfDropTarget != target { vm.shelfDropTarget = target }
+            if vm.shelfDropTarget != target {
+                vm.shelfDropTarget = target
+                Haptics.levelChange()
+            }
         }
         root.onPromisedDrop = { [weak self] in
             guard let vm = self?.viewModel else { return false }
