@@ -44,10 +44,11 @@ extension NotchContentView {
                         vm.ambient == nil && vm.hud == nil && vm.confirmation == nil && vm.updateOffer == nil
                             && !holdsLive && vm.activity != .peek ? 1 : 0
                     )
-                    // Faded under the update alert, and out of VoiceOver's
-                    // way with it: the alert's container lets its own
-                    // children through, and a song nobody can see is not one.
-                    .accessibilityHidden(vm.updateOffer != nil)
+                    // Faded under the update alert or a live activity's
+                    // card, and out of VoiceOver's way with it: their
+                    // container lets its own children through, and a song
+                    // nobody can see is not one.
+                    .accessibilityHidden(vm.updateOffer != nil || vm.showsLiveControls)
                 // One activity at a time, the highest first (`IslandActivity`):
                 // an alert replaces what it outranks, and the replaced one is
                 // gone, not waiting underneath (spec §19.1).
@@ -129,7 +130,8 @@ extension NotchContentView {
             // The island to assistive tech, on the stack that holds both the
             // music and the moment, so that a peek or a charger changes this
             // element's value rather than swapping one element for another.
-            // Under the update alert it lets the alert's buttons through.
+            // Under the update alert or a live activity's card it lets their
+            // buttons through.
             .modifier(islandAccessibility(open: false))
             .transition(Theme.scaleIn(0.9, reduceMotion: reduceMotion))
         }
@@ -166,27 +168,72 @@ extension NotchContentView {
     /// tech is pinned open, and nothing in it used to close it again: the
     /// strip was a bare tap gesture with no trait and no action (G-015).
     ///
+    /// Two things on the shut island have buttons of their own: the update
+    /// alert, and a live activity's card. There the element is a container
+    /// named by what it shows, with the buttons inside. The card was missed
+    /// when the alert was let through, so nobody using VoiceOver could pause a
+    /// timer from it (accessibility review 2026-12-23, A1). A press on the
+    /// card beside its buttons opens the panel, as a click there does, and
+    /// the card folds by itself.
+    ///
     /// Accessibility modifiers do not change layout, so the matched-geometry
     /// ids and the fold are untouched, and the strip stays free of controls
     /// for the pointer: menu-bar monitors such as Ice see exactly what they
     /// saw before.
     func islandAccessibility(open: Bool) -> IslandAccessibility {
-        IslandAccessibility(
-            containsControls: !open && !vm.isLockedPresentation && vm.updateOffer != nil,
+        let holdsCard = !open && !vm.isLockedPresentation && vm.showsLiveControls
+        let holdsAlert = !open && !vm.isLockedPresentation && vm.updateOffer != nil
+        return IslandAccessibility(
+            containsControls: holdsCard || holdsAlert,
             value: open ? openIslandValue : closedIslandValue,
-            hint: open ? localized("Closes the panel") : localized("Opens the panel"),
-            action: {
-                // Locked, the same refusal a click gets — the shake and the
-                // spoken "Unlock your Mac to open Isla." It used to return
-                // silently, which to someone who cannot see the pill was a
-                // button that did nothing at all.
+            hint: islandHint(open: open, holdsCard: holdsCard, holdsAlert: holdsAlert),
+            action: { pressIsland() },
+            namedActions: islandActions(open: open, hasButtons: holdsCard || holdsAlert)
+        )
+    }
+
+    /// The island's one press, from assistive tech.
+    private func pressIsland() {
+        // Locked, the same refusal a click gets — the shake and the
+        // spoken "Unlock your Mac to open Isla." It used to return
+        // silently, which to someone who cannot see the pill was a
+        // button that did nothing at all.
+        guard !vm.isLockedPresentation else {
+            vm.nudgeLockedIsland()
+            return
+        }
+        vm.onIslandClick?()
+    }
+
+    /// What a press does, said as it is: a timer, the microphone or an agent
+    /// answers with its card first and with the panel once the card is out. The
+    /// update alert is answered by its buttons alone.
+    private func islandHint(open: Bool, holdsCard: Bool, holdsAlert: Bool) -> String {
+        if open { return localized("Closes the panel") }
+        if holdsCard { return localized("Opens the panel") }
+        if holdsAlert { return "" }
+        if !vm.isLockedPresentation, case .live(let live) = vm.activity, live.hasControls {
+            return localized("Shows the controls")
+        }
+        return localized("Opens the panel")
+    }
+
+    /// The island's Actions rotor: the menu's timer rows while it is shut and
+    /// one element. Nothing while it holds buttons of its own, nor over the
+    /// lock, where the menu does not open either.
+    private func islandActions(open: Bool, hasButtons: Bool) -> [IslandAccessibility.NamedAction] {
+        guard !open, !vm.isLockedPresentation, !hasButtons else { return [] }
+        return IslandMenu.accessibilityRows(live: vm.liveActivities).map { row in
+            IslandAccessibility.NamedAction(title: row.title) {
+                // The rotor can be left open across a lock: the menu's rule
+                // holds at the press, not only when the list was made.
                 guard !vm.isLockedPresentation else {
                     vm.nudgeLockedIsland()
                     return
                 }
-                vm.onIslandClick?()
+                vm.onIslandMenuAction?(row.kind)
             }
-        )
+        }
     }
 
     /// The shut island's value: the moment if one is up, else the track, else
