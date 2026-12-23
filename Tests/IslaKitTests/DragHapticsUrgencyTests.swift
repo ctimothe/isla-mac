@@ -141,11 +141,13 @@ final class DragHapticsUrgencyTests: XCTestCase {
         controller.presentAmbient(timerDone)
         XCTAssertEqual(vm.stripNotice, .ambient(timerDone))
         controller.activeSpaceChanged()
-        XCTAssertFalse(vm.isOpen)
         XCTAssertNil(vm.stripNotice)
+        // The panel closes one run-loop pass later (`setOpen`), and the shut
+        // island takes the notice only then.
         let deadline = Date().addingTimeInterval(3)
         while vm.ambient == nil, Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(vm.ambient, timerDone)
+        XCTAssertFalse(vm.isOpen)
     }
 
     func testHeadphonesInTheCapsuleEndWithTheirSpace() async throws {

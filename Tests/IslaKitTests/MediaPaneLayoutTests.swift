@@ -152,9 +152,9 @@ final class MediaPaneLayoutTests: XCTestCase {
     }
 
     /// Redesign 2026-10-15, spec §4.8: every empty state has its body line now —
-    /// it used to be only the reader-down one — and the reader-down state alone
-    /// carries the pointer to Settings › Music, which is where the reason and Try
-    /// Again live (one failure surface).
+    /// it used to be only the reader-down one. The reader-down state points to
+    /// Settings › Music, where the reason and Try Again live (one failure
+    /// surface); the plain one teaches the timers, which only a right-click has.
     func testEveryEmptyStateHasItsOwnBodyLine() {
         XCTAssertEqual(
             MediaPane.EmptyStateMessage.nothingPlaying.caption,
@@ -168,7 +168,9 @@ final class MediaPaneLayoutTests: XCTestCase {
             MediaPane.EmptyStateMessage.readerDown.footnote,
             localized("See why and try again in Settings › Music.")
         )
-        XCTAssertNil(MediaPane.EmptyStateMessage.nothingPlaying.footnote)
+        XCTAssertEqual(
+            MediaPane.EmptyStateMessage.nothingPlaying.footnote, localized("Right-click the notch for timers.")
+        )
         XCTAssertNil(MediaPane.EmptyStateMessage.hiddenByMusicOnly.footnote)
         // The remedy: a player to open, or — when the filter hides it — Settings.
         XCTAssertTrue(MediaPane.EmptyStateMessage.hiddenByMusicOnly.offersSettings)
