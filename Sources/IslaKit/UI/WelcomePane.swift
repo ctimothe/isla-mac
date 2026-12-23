@@ -10,9 +10,12 @@ import SwiftUI
 /// launch, and then never again.
 ///
 /// Two columns (design target, board `PanelWelcome`, 2026-12-10). On the left,
-/// the three gestures that are the whole of how the island is used, one line
-/// each at 13 pt, each led by its glyph on a small tile: a click opens it, a
-/// sideways swipe turns the page, files dragged to the notch are kept. On the
+/// the three gestures that are the whole of how the island is used, at 13 pt,
+/// each led by its glyph on a small tile: a click opens it, a sideways swipe
+/// goes to the other pages, files dragged to the notch are kept. The place is
+/// "the notch" in every line, because the message beside them says it too and
+/// one thing under two names reads as two things. The swipe names the pages:
+/// nothing else in the app says what lies behind the dots. On the
 /// right, what somebody who just launched an invisible app needs: that it is
 /// running, how to get back to it once this closes, and the one button, a full
 /// 32 pt Get Started in the accent. The way back is not a courtesy — an
@@ -57,9 +60,9 @@ struct WelcomePane: View {
         static let english = Copy(
             running: "Isla is running.",
             comeBack: "No Dock or menu-bar icon. Click the notch to come back.",
-            click: "Click the island to open it.",
-            swipe: "Swipe sideways to turn the page.",
-            drag: "Drag files to the notch to keep them.",
+            click: "Click the notch to open Isla.",
+            swipe: "Swipe sideways for the Shelf, Clipboard and Translate.",
+            drag: "Drag files to the notch to keep them on the Shelf.",
             action: "Get Started"
         )
 
@@ -121,6 +124,8 @@ struct WelcomePane: View {
     /// The three gestures, in the order the board draws them. The pages are the
     /// one thing on the open panel a person has to be told about: nothing on a
     /// page says another lies beside it until the dots are noticed (§19.16).
+    /// What is left, timers and dragged text, is taught on the page it belongs
+    /// to, so this stays at three.
     var gestures: [Gesture] {
         [
             Gesture(glyph: .pointerClick, text: copy.click),
@@ -230,6 +235,7 @@ private struct WelcomeActionStyle: ButtonStyle {
         configuration.label
             .background(Theme.switchOnFill, in: Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .panelFocusRing(Capsule())
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 }

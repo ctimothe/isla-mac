@@ -465,8 +465,10 @@ struct TranslatePane: View {
             .accessibilityHidden(true)
     }
 
-    /// The empty card: the invitation where the first character will go, any
-    /// notice about how text arrived under it, and Paste at the foot.
+    /// The empty card: the invitation where the first character will go; under
+    /// it any notice about how text arrived, or else the other way in, a drag
+    /// to the notch, which nothing in the app used to mention; and Paste at
+    /// the foot.
     @ViewBuilder
     private func emptyHints(card: CGRect, text: CGRect, fontSize: CGFloat, local: (CGRect) -> CGRect) -> some View {
         // An empty field was a dark rectangle that said nothing. The
@@ -485,6 +487,11 @@ struct TranslatePane: View {
                 // held no text.
                 if let notice = translator.notice {
                     noticeLine(notice)
+                } else {
+                    // Drawn, not read, like the invitation: it is a pointer's
+                    // way in, and VoiceOver has the field and Paste.
+                    noticeLine(localized("Or drag text to the notch."))
+                        .accessibilityHidden(true)
                 }
             }
             .frame(width: text.width, alignment: .leading)
@@ -673,9 +680,15 @@ struct TranslatePane: View {
 
     private var answerText: Text {
         let output = translator.output
-        guard speaker.isSpeaking, speaker.text == output else { return Text(output) }
+        // Marked only while it answers the field: the route is read from the
+        // text, so after an edit it may already name another target.
+        let language = translator.answersInput ? translator.route.target.code : nil
+        guard speaker.isSpeaking, speaker.text == output else {
+            return Text(SpokenLanguage.marked(output, as: language))
+        }
         let split = TranslationSpeaker.split(output, upTo: speaker.spokenEnd)
-        return Text(split.spoken).foregroundStyle(Color.white) + Text(split.rest).foregroundStyle(Theme.tertiary)
+        return Text(SpokenLanguage.marked(split.spoken, as: language)).foregroundStyle(Color.white)
+            + Text(SpokenLanguage.marked(split.rest, as: language)).foregroundStyle(Theme.tertiary)
     }
 
     private var translatingLine: some View {
@@ -850,14 +863,32 @@ struct TranslatePane: View {
     /// The last twenty translations, newest first, in place of both cards. A
     /// click puts the pair and both texts back (`Translator.restore`) and returns
     /// to the cards. Covered like the rest of the pane: one reveal uncovers it.
+    ///
+    /// With nothing kept it is the empty page the Shelf and Clipboard show
+    /// (`EmptyPage`), not a grey line of its own under a "Recent" that heads
+    /// nothing. The panel keeps Translate's one height.
+    @ViewBuilder
     private func historyList(_ size: CGSize) -> some View {
+        if history.entries.isEmpty {
+            EmptyPage(
+                glyph: .translateBubbleFilled,
+                title: localized("No translations yet"),
+                line: localized("What you translate will appear here.")
+            )
+            .frame(width: size.width, height: size.height)
+        } else {
+            historyRows(size)
+        }
+    }
+
+    private func historyRows(_ size: CGSize) -> some View {
         let viewport = TranslateLayout.historyViewport(bodyWidth: size.width)
         let label = CGRect(
             x: TranslateLayout.margin + TranslateLayout.historyRowInset,
             y: TranslateLayout.historyLabelTop,
             width: 200, height: 16
         )
-        let hidden = privacy.hides(.translate, Self.revealID) && !history.entries.isEmpty
+        let hidden = privacy.hides(.translate, Self.revealID)
         return ZStack(alignment: .topLeading) {
             Text(localized("Recent"))
                 .islandFont(.body, weight: .semibold)
@@ -868,11 +899,6 @@ struct TranslatePane: View {
                 if hidden {
                     dust(seed: 0xA24BAED4963EE407)
                         .padding(.horizontal, TranslateLayout.historyRowInset)
-                } else if history.entries.isEmpty {
-                    Text(localized("No translations yet"))
-                        .islandFont(.body, weight: .regular)
-                        .foregroundStyle(Theme.tertiary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 } else {
                     // Re-read twice a minute so "Now" does not linger on a list
                     // left open: one timeline for every age.
@@ -957,69 +983,6 @@ private struct Placement: ViewModifier {
         content
             .frame(width: frame.width, height: frame.height, alignment: alignment)
             .offset(x: frame.minX, y: frame.minY)
-    }
-}
-
-/// One row of the History list (spec §11): 40 tall, the source (12.5 medium) over
-/// the answer (11.5, secondary), and on the right the pair — "EN → RU", 10.5
-/// semibold tertiary, tracked 0.4 — over the age. One button: a click restores.
-struct TranslateHistoryRow: View {
-    let entry: TranslationHistory.Entry
-    let now: Date
-    let showsRule: Bool
-    let restore: () -> Void
-
-    @State private var hovering = false
-
-    var body: some View {
-        Button(action: restore) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.source)
-                        .islandFont(.reading, weight: .medium)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                    Text(entry.result)
-                        .islandFont(.body, weight: .regular)
-                        .foregroundStyle(Theme.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(entry.pairLabel)
-                        .islandFont(.caption, weight: .semibold)
-                        .tracking(0.4)
-                        .foregroundStyle(Theme.tertiary)
-                    Text(ClipboardAge.text(of: entry.date, now: now))
-                        .islandFont(.caption, weight: .regular)
-                        .foregroundStyle(Theme.tertiary)
-                }
-                .lineLimit(1)
-            }
-            .padding(.horizontal, TranslateLayout.historyRowInset)
-            .padding(.top, 4)
-            .frame(height: TranslateLayout.historyRowHeight, alignment: .top)
-            .background(
-                RoundedRectangle(cornerRadius: ClipboardLayout.rowRadius, style: .continuous)
-                    .fill(hovering ? Theme.clipboardWell : Color.clear)
-            )
-            .overlay(alignment: .top) {
-                if showsRule {
-                    Rectangle().fill(Theme.hairline).frame(height: 0.5)
-                        .padding(.horizontal, TranslateLayout.historyRowInset)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PanelButtonStyle())
-        .onHover { hovering = $0 }
-        // One element named for what it holds, and still a button: collapsing
-        // the children drops the trait the `Button` would have given it.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(entry.source), \(entry.result)")
-        .accessibilityValue("\(entry.pairLabel), \(ClipboardAge.text(of: entry.date, now: now))")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { restore() }
     }
 }
 
