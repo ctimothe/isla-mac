@@ -15,6 +15,10 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+# It only reads the repository; the uploads below need no permission of their own.
+permissions:
+  contents: read
+
 jobs:
   release-candidate:
     # macOS 26, not 15. The app is built against the macOS 26 SDK on purpose:
@@ -30,7 +34,8 @@ jobs:
     steps:
       # v5 runs on Node 24; v4 targets Node 20, which the runners now force
       # onto 24 with a deprecation warning on every run.
-      - uses: actions/checkout@v5
+      # Actions are pinned by commit: a tag can be moved under us.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: Toolchain
         run: |
           sw_vers
@@ -54,9 +59,61 @@ jobs:
       # until 2026-09-21 this uploaded nothing, on every run, with a warning.
       - name: Keep step logs
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: check-logs
+          path: .check-logs/
+          include-hidden-files: true
+          retention-days: 14
+      # For the job below. Zipped with ditto first: upload-artifact drops
+      # permissions, so the binary would arrive not executable, and ditto keeps
+      # what the signature covers. The folder it lands in is the one the gate
+      # scripts read.
+      - name: Zip the app
+        run: ditto -c -k --keepParent build/app.noindex/Isla.app "$RUNNER_TEMP/Isla.app.zip"
+      - name: Keep the app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Isla.app
+          path: ${{ runner.temp }}/Isla.app.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  macos-15:
+    # The oldest macOS Isla promises (Package.swift, LSMinimumSystemVersion).
+    # macos-15 cannot compile it, as said above, but it can run it: until
+    # 2026-12-23 nothing ever had. A symbol that only exists on 26 and is not
+    # behind `#available`, or is not weakly linked, ends the app here at launch.
+    needs: release-candidate
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Isla.app
+          path: ${{ runner.temp }}/app
+      - name: Unpack where the gate scripts look
+        run: |
+          sw_vers
+          mkdir -p build/app.noindex
+          ditto -x -k "$RUNNER_TEMP/app/Isla.app.zip" build/app.noindex
+      # The steps that read a finished app and build none of it. `helper` also
+      # compiles its own small C driver, which this image's Xcode can do;
+      # `lifecycle` is the launch.
+      - name: ./scripts/check on the finished app
+        run: ./scripts/check identity helper package lifecycle
+      - name: Crash reports
+        if: failure()
+        run: |
+          sleep 10
+          head -c 12000 "$HOME"/Library/Logs/DiagnosticReports/{Isla,perl}*.ips 2>/dev/null || true
+      - name: Keep step logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-logs-macos-15
           path: .check-logs/
           include-hidden-files: true
           retention-days: 14
