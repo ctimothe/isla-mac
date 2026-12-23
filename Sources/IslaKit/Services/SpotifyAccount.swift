@@ -89,14 +89,15 @@ final class SpotifyAccount: ObservableObject {
             return .other(SignInFailure.oneLine(original))
         }
 
-        /// One line under the Spotify row. Short on purpose (owner rule:
-        /// cut helper text); the full story is in `docs/` and in the log.
+        /// The note under the Spotify row: what it means for the listener.
+        /// It used to describe the developer's registration, which nobody
+        /// reading it can act on; that story is in the log.
         var explanation: String {
             switch self {
             case .notRegistered:
-                return localized("Spotify hasn’t admitted this account to Isla yet.")
+                return localized("Spotify limits Isla to invited accounts, and this one isn’t on the list. Playback still works.")
             case .premiumRequired:
-                return localized("Spotify asks for Premium on Isla’s registration.")
+                return localized("Spotify has turned off Liked Songs for Isla. Your account is fine.")
             case .other(let message?):
                 return localized("Spotify said: %@", message)
             case .other(nil):
@@ -247,7 +248,7 @@ final class SpotifyAccount: ObservableObject {
             // developer, and was drawn verbatim ("Spotify said: invalid_grant")
             // under the row. Only text Isla has no line for is Spotify's own.
             switch error {
-            case "invalid_client": return localized("Spotify doesn’t recognise Isla’s registration.")
+            case "invalid_client": return localized("Spotify doesn’t recognize this version of Isla. Update Isla, or report the problem in About.")
             case "unauthorized_client": return localized("Spotify doesn’t allow Isla to sign in this way.")
             case "invalid_grant": return localized("The sign-in expired before it finished. Try Connect again.")
             case "invalid_scope": return localized("Spotify refused the permissions Isla asked for.")

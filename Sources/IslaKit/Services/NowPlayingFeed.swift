@@ -27,21 +27,19 @@ enum NowPlayingRouteFailure: String, Equatable {
     /// slow to wake looks the same for a moment.
     case reportsNothing
 
-    /// One sentence for Settings, in the user's words. Each names what
-    /// happened and what still works, because "Nothing is playing" while a
-    /// browser plays is the failure this exists to end.
+    /// For Settings, in the user's words: what Isla cannot see and what still
+    /// works, because "Nothing is playing" while a browser plays is the failure
+    /// this exists to end. macOS refusing is named, since a person can act on
+    /// it; how the reader itself failed is not, since Try Again is the same
+    /// answer to all three. Diagnostics carry the exact reason.
     var explanation: String {
         switch self {
         case .readerRefused:
-            return localized("macOS blocked Isla's Now Playing reader. Only Music and Spotify can be seen until it loads.")
+            return localized("macOS blocked Isla from reading what other apps are playing. Only Music and Spotify can be seen.")
         case .routeClosed:
-            return localized("This version of macOS closed the Now Playing route. Only Music and Spotify can be seen.")
-        case .keptStopping:
-            return localized("Isla's Now Playing reader kept stopping. Only Music and Spotify can be seen.")
-        case .cannotStart:
-            return localized("Isla's Now Playing reader could not start. Only Music and Spotify can be seen.")
-        case .reportsNothing:
-            return localized("Isla's Now Playing reader answered with nothing while a player was playing. Only Music and Spotify can be seen.")
+            return localized("This version of macOS doesn’t let Isla read what other apps are playing. Only Music and Spotify can be seen.")
+        case .keptStopping, .cannotStart, .reportsNothing:
+            return localized("Isla can’t read what other apps are playing. Only Music and Spotify can be seen.")
         }
     }
 }

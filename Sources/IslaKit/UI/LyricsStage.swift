@@ -756,6 +756,8 @@ struct LyricsStage: View {
             // lines below it, raised where the contrast floor needs it.
             board: .init(offset: offset),
             translation: translation,
+            translationLanguage: LyricTranslation.rows(of: line.text).secondary == nil
+                ? self.translation.target.code : nil,
             // A bilingual line is drawn as its first row alone; the second is
             // the translation row under it, or hidden with the rest.
             displayText: LyricTranslation.rows(of: line.text).secondary == nil
@@ -862,7 +864,9 @@ struct LyricsStage: View {
             case .off:
                 statusGlyph("quote.bubble")
                 statusLine(localized("Lyrics are off."))
-                offerButton(localized("Show Lyrics"), action: turnOnLyrics)
+                // Not the switch's "Show Lyrics", whose Russian names a state
+                // and reads as nothing to press.
+                offerButton(localized("Turn On Lyrics"), action: turnOnLyrics)
             case .cannotLookUp(let sentence):
                 statusGlyph("quote.bubble")
                 statusLine(sentence)

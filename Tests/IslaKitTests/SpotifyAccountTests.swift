@@ -601,10 +601,10 @@ final class SpotifyAccountTests: XCTestCase {
         XCTAssertEqual(F(stage: .exchange, status: 0).explanation, localized("Isla couldn’t reach Spotify."))
         XCTAssertEqual(
             F(stage: .exchange, status: 400, error: "invalid_client", detail: "Invalid client").explanation,
-            localized("Spotify doesn’t recognise Isla’s registration.")
+            localized("Spotify doesn’t recognize this version of Isla. Update Isla, or report the problem in About.")
         )
         XCTAssertEqual(F(stage: .consent, error: "invalid_client").explanation,
-                       localized("Spotify doesn’t recognise Isla’s registration."))
+                       localized("Spotify doesn’t recognize this version of Isla. Update Isla, or report the problem in About."))
         XCTAssertEqual(F(stage: .exchange, status: 503).explanation,
                        localized("Spotify isn’t answering (HTTP %ld). Try again later.", 503))
         XCTAssertEqual(F(stage: .consent, error: "invalid_request").explanation, localized("Spotify said: %@", "invalid_request"))
@@ -626,7 +626,7 @@ final class SpotifyAccountTests: XCTestCase {
             "invalid_scope": "Spotify refused the permissions Isla asked for.",
             "server_error": "Spotify had a problem. Try again later.",
             "temporarily_unavailable": "Spotify is busy right now. Try again in a minute.",
-            "invalid_client": "Spotify doesn’t recognise Isla’s registration.",
+            "invalid_client": "Spotify doesn’t recognize this version of Isla. Update Isla, or report the problem in About.",
             "unauthorized_client": "Spotify doesn’t allow Isla to sign in this way.",
         ]
         for (code, line) in expected {

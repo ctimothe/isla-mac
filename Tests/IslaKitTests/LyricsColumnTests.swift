@@ -113,7 +113,7 @@ final class LyricsColumnTests: XCTestCase {
         )
         XCTAssertEqual(items[6].title, "Up Here.lrc", "the file's own name heads its group")
         XCTAssertEqual(items[7].title, "Edit Lyrics…")
-        XCTAssertEqual(items[8].title, "Remove Local Binding")
+        XCTAssertEqual(items[8].title, "Unlink Lyrics File")
         XCTAssertEqual(items[11].title, "Search Again")
     }
 
@@ -176,7 +176,7 @@ final class LyricsColumnTests: XCTestCase {
         XCTAssertEqual(
             titles,
             ["Lyric Timing", "Lyrics Earlier", "Lyrics Later", "+0.25s", "Reset Lyric Timing",
-             "Up Here.lrc", "Edit Lyrics…", "Remove Local Binding", "Import LRC File…", "Search Again",
+             "Up Here.lrc", "Edit Lyrics…", "Unlink Lyrics File", "Import LRC File…", "Search Again",
              "Lyrics Settings…"]
         )
         XCTAssertEqual(menu.items.filter(\.isSeparatorItem).count, 3)
@@ -376,7 +376,7 @@ final class LyricsColumnTests: XCTestCase {
             size: Self.size
         )
         XCTAssertNotNil(off.all { [$0.label, $0.title, $0.value].contains("Lyrics are off.") }.first, off.dump)
-        XCTAssertTrue(try XCTUnwrap(off.first(label: "Show Lyrics"), off.dump).press())
+        XCTAssertTrue(try XCTUnwrap(off.first(label: "Turn On Lyrics"), off.dump).press())
         XCTAssertEqual(log, ["turn on lyrics"])
     }
 

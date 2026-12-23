@@ -235,7 +235,7 @@ final class EmptyPageTests: XCTestCase {
             ),
             EmptyCase(
                 name: "the empty Clipboard", surface: .clipboard, height: 196,
-                words: ["Clipboard History", "Copied text and images will appear here."], action: nil,
+                words: ["Clipboard History", "What you copy will appear here."], action: nil,
                 prepare: { _ in }
             ),
             EmptyCase(
