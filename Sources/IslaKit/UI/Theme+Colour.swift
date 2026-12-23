@@ -266,6 +266,15 @@ extension Theme {
         .white.opacity(cardHairlineOpacity(increaseContrast: SystemAppearance.shared.increaseContrast))
     }
 
+    /// Install's solid capsule on the update alert. White on the system blue
+    /// (#0A84FF in the dark appearance) is 3.65:1, under the 4.5:1 its 14 pt
+    /// word needs. This is that blue with every channel at 0.89, the least
+    /// darkening that clears it: 4.50:1, the same hue. Fixed rather than
+    /// `systemBlue`, which macOS has changed between releases, and a lighter
+    /// one would take the ratio back (`AlertContrastTests`).
+    static let updateInstallRGB = BatteryPulse.RGB(0x0975E3)
+    static var updateInstallFill: Color { updateInstallRGB.color }
+
     /// Only for an action that destroys something, and only once it is armed.
     static let danger = Color(red: 1.0, green: 0.45, blue: 0.40)
     /// A copy that landed, a tick that means done. The system green, named so

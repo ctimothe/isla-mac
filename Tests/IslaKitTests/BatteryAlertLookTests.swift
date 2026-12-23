@@ -51,7 +51,7 @@ final class BatteryAlertLookTests: XCTestCase {
     /// above the box's bottom.
     func testThePillAndTheLongestLineFitTheBox() {
         let font = NSFont.systemFont(ofSize: BatteryAlertLayout.detailSize, weight: .medium)
-        let lines = ["Нажмите, чтобы открыть настройки аккумулятора.", "Режим энергосбережения включен.",
+        let lines = ["Нажмите, чтобы открыть настройки аккумулятора.", "Режим энергосбережения включён.",
                      "Зарядное устройство можно отключить.", "Click to open Battery settings."]
         for (layout, activity) in [(BatteryAlertLayout.low, low), (BatteryAlertLayout.full, full)] {
             for notch in [CGSize(width: 180, height: 32), CGSize(width: 200, height: 38), CGSize(width: 240, height: 38)] {

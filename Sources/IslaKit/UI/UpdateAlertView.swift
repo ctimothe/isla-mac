@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The update alert on the island (spec §19.5 f): the glyph, "Isla %@ is
 /// ready", the release's first sentence and what Install will do, and Later
-/// beside Install, which is solid in the system blue.
+/// beside Install, which is solid in a blue dark enough for its white word.
 ///
 /// Its own view, observing the installer, so a download's progress redraws
 /// these few lines and not the whole island. What it shows is
@@ -139,9 +139,16 @@ struct UpdateAlertView: View {
                 .placedAt(Layout.laterFrame(notchHeight: notchHeight))
             Button(primary.title) { onAction(primary) }
                 .buttonStyle(UpdateAlertButtonStyle(
-                    fill: Theme.updateBlue, fillOpacity: Layout.defaultFillOpacity, title: .white,
+                    fill: Theme.updateInstallFill, fillOpacity: Layout.defaultFillOpacity, title: .white,
                     increaseContrast: appearance.increaseContrast
                 ))
+                // Return, once the panel has the keyboard: a press meant for
+                // another app never reaches a panel that is not key, and an
+                // alert fading out under an opening panel has no offer left
+                // to answer (`NotchViewModel.isOpen` clears it). Later has no
+                // `.cancelAction`, because `NotchPanel.sendEvent` takes every
+                // Escape before SwiftUI could hear it.
+                .keyboardShortcut(.defaultAction)
                 .placedAt(Layout.installFrame(islandWidth: size.width, notchHeight: notchHeight))
         } else if let progress = stage.progress {
             let frame = Layout.progressFrame(islandWidth: size.width, notchHeight: notchHeight)
@@ -187,6 +194,7 @@ private struct UpdateAlertButtonStyle: ButtonStyle {
                 if increaseContrast { Capsule().strokeBorder(title.opacity(0.6), lineWidth: 1) }
             }
             .contentShape(Capsule())
+            .panelFocusRing(Capsule())
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 
