@@ -1,0 +1,7 @@
+# Releases taken back after people could have installed them, one per line:
+#
+#   <version> <build> <why, in a few words>
+#
+# Scripts/next-release.sh never gives these numbers out again and never releases
+# the same app under the next one. Add a line in the pull request that withdraws
+# a release, and never remove one (docs/runbook.md, "Withdraw a bad release").

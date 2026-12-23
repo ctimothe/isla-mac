@@ -1,0 +1,23 @@
+# What Scripts/dmg.sh installs to lay out the disk image, every file by hash.
+# Wheels only (--only-binary), all pure Python, so one hash covers every Mac and
+# nothing runs during the install. dmgbuild 1.6.6 needs Python 3.10, hence the
+# second set for the Command Line Tools' python3 (3.9).
+#
+# To refresh: pick the versions, then read each wheel's hash from PyPI,
+#   curl -s https://pypi.org/pypi/<name>/<version>/json | python3 -I -c \
+#     'import json,sys; [print(u["filename"], u["digests"]["sha256"]) for u in json.load(sys.stdin)["urls"]]'
+# or `pip download --no-deps --only-binary :all: <name>==<version>` and
+# `pip hash <file>`. A new dependency makes pip refuse until it is listed here.
+# Then run `bash Scripts/dmg.sh --install-dmgbuild` and look at an image.
+dmgbuild==1.6.7 ; python_version >= "3.10" \
+    --hash=sha256:37ee5771c377beb3203d9164aae8046ffed8531c06edf9227f5788b3c599b1bf
+ds_store==1.3.2 ; python_version >= "3.10" \
+    --hash=sha256:3b37332d9f8c18ff04c385d2933b66a1d84950071364f94bfc5f5a3ab1fb361e
+mac_alias==2.2.3 ; python_version >= "3.10" \
+    --hash=sha256:7362b521d2132ef92f606a37abfed5fcd849ceb2f28b6f9743e014b02af92f0d
+dmgbuild==1.6.5 ; python_version < "3.10" \
+    --hash=sha256:e19ab8c5e8238e6455d9ccb9175817be7fd62b9cdd1eef20f63dd88e0ec469ab
+ds_store==1.3.1 ; python_version < "3.10" \
+    --hash=sha256:fbacbb0bd5193ab3e66e5a47fff63619f15e374ffbec8ae29744251a6c8f05b5
+mac_alias==2.2.2 ; python_version < "3.10" \
+    --hash=sha256:504ab8ac546f35bbd75ad014d6ad977c426660aa721f2cd3acf3dc2f664141bd

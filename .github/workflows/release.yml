@@ -60,9 +60,16 @@ jobs:
       WANT_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '1' || '0' }}
     steps:
-      - uses: actions/checkout@v5
+      # By commit, not by tag: a tag can be moved, and this job holds the keys
+      # every installed copy trusts. To update: git ls-remote
+      # https://github.com/actions/checkout 'refs/tags/v*'.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: main
+          # Set once main is protected, so this job alone may push its release
+          # commit past the rule (docs/runbook.md, "Protect main"). Empty until
+          # then, and checkout uses the job's token as before.
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
           # Every tag and branch: next-release.sh reads every tag's build, and
           # release.sh asks which remote branches contain HEAD.
           fetch-depth: 0
@@ -91,21 +98,46 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$HAS_DEVELOPER_ID" = true ]; then echo "adhoc=0" >> "$GITHUB_OUTPUT"; else echo "adhoc=1" >> "$GITHUB_OUTPUT"; fi
-          # A tag left with no release behind it (a killed run, a rollback that
-          # could not delete it) would make every later run answer "nothing to
-          # release" and go green (re-review, 2026-10-20).
+          # A tag left with no release behind it (a killed run, a release taken
+          # down) would make every later run answer "nothing to release" and go
+          # green (re-review, 2026-10-20). next-release.sh decides what that
+          # means. This used to say "delete the tag", which after a withdrawn
+          # release gave its number to the fix, and nobody on the bad version
+          # was ever offered it (system review, 2026-12-23).
           LAST_TAG="$(git tag -l 'v[0-9]*' --sort=-v:refname | head -1)"
-          if [ -n "$LAST_TAG" ] && ! gh release view "$LAST_TAG" >/dev/null 2>&1; then
-            echo "::error::tag $LAST_TAG has no GitHub release; delete the tag (git push --delete origin $LAST_TAG) and run again"
+          if [ -n "$LAST_TAG" ] \
+             && ! answer="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$LAST_TAG" --silent 2>&1)"; then
+            case "$answer" in
+              *"HTTP 404"*)
+                echo "::warning::tag $LAST_TAG has no published GitHub release; its number stays spent"
+                export ISLA_TAG_WITHOUT_RELEASE="$LAST_TAG" ;;
+              *)
+                echo "::error::could not ask GitHub about the release for $LAST_TAG: $answer"
+                exit 1 ;;
+            esac
+          fi
+          if ! bash Scripts/next-release.sh 2>"$RUNNER_TEMP/next-release.err" | tee -a "$GITHUB_OUTPUT"; then
+            echo "::error::$(tail -1 "$RUNNER_TEMP/next-release.err")"
             exit 1
           fi
-          bash Scripts/next-release.sh | tee -a "$GITHUB_OUTPUT"
           # A dry run with nothing to release would skip the keychain and the
           # gates and still go green, proving nothing.
           if [ "$DRY_RUN" = 1 ] && ! grep -qx 'release=yes' "$GITHUB_OUTPUT"; then
             echo "::error::dry run: main's tip has nothing to release, so there is nothing to rehearse; run it on a tip with an app change"
             exit 1
           fi
+
+      - name: Image tools, before any key
+        # The only packages this job takes from PyPI, by hash. Here so that
+        # nothing is fetched or installed once the keychain below is open; the
+        # Release step refuses to install. A failure costs the image its laid
+        # out window, not the release.
+        if: steps.next.outputs.release == 'yes'
+        env:
+          GH_TOKEN: ""
+        run: |
+          bash Scripts/dmg.sh --install-dmgbuild \
+            || echo "::warning::dmgbuild was not installed; this release's image opens as a plain window"
 
       - name: Keychain
         # Before anything is pushed: a missing secret or an unreadable key
@@ -201,10 +233,15 @@ jobs:
           git config user.name ctimothe
           git config user.email 119429310+ctimothe@users.noreply.github.com
           git add Scripts/version docs/releases
-          if ! git diff --cached --quiet; then
-            git commit -q -m "chore: release $VERSION"
+          # Made even when a person already wrote the version and the notes, as
+          # for 0.6.0: this commit is how next-release.sh knows the number is
+          # spent if the tag is ever deleted.
+          if ! git diff --cached --quiet \
+             || [ "$(git log -1 --format=%s)" != "chore: release $VERSION" ]; then
+            git commit -q --allow-empty -m "chore: release $VERSION" -m "[skip ci]"
           fi
-          # A push from this token starts no workflow, so this cannot loop.
+          # A push from the job's token starts no workflow, but one from
+          # RELEASE_DEPLOY_KEY would; [skip ci] keeps this from looping.
           if ! git push origin HEAD:main; then
             # Skipped only when main really moved: the newer merge's run
             # releases it. Any other refusal (the network, a 5xx, a rule) is a
@@ -225,6 +262,7 @@ jobs:
         env:
           ISLA_ADHOC: ${{ steps.next.outputs.adhoc }}
           ISLA_RELEASE_DRY_RUN: ${{ env.DRY_RUN }}
+          ISLA_DMGBUILD_INSTALL: "0"
           DEVELOPER_ID_APPLICATION: ${{ secrets.DEVELOPER_ID_APPLICATION }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
