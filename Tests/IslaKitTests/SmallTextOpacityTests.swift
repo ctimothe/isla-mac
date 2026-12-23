@@ -10,7 +10,7 @@ final class SmallTextOpacityTests: XCTestCase {
     func testNoSmallLabelOnTheIslandOrThePlayerIsUnderHalf() {
         let labels: [(String, Double)] = [
             ("Headphones' Connected", HeadphonesAlertLayout.connectedOpacity),
-            ("the player's elapsed and remaining times", Theme.playerTimeOpacity),
+            ("the player's elapsed and remaining times", Theme.playerTimeOpacity(increaseContrast: false)),
             ("Timer Done's Done", LiveActivityLayout.doneLabelOpacity),
             ("the battery alerts' line", BatteryAlertLayout.detailOpacity),
             ("the update alert's line", UpdateAlertLayout.detailOpacity),

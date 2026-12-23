@@ -1,13 +1,18 @@
 import SwiftUI
 
 /// Where the dots under a page sit (spec §19.16), in the body's coordinates:
-/// from the open shape's top-left, down. Four 6 pt dots on a 14 pt pitch,
+/// from the open shape's top-left, down. Four 6 pt dots on a 24 pt pitch,
 /// centred on the shape, their centre 10 above its bottom, in the 16 pt band
 /// each page grew by to hold them.
+///
+/// The pitch was 14, so each dot answered a 14 × 20 sliver, under the 24 × 24
+/// a pointer target needs (WCAG 2.5.8) with a neighbour touching it on either
+/// side. Two targets cannot be 24 wide without overlapping unless their dots
+/// are 24 apart; the dots themselves and their line are what they were.
 enum PageDotsLayout {
     static let dotSide: CGFloat = 6
-    static let pitch: CGFloat = 14
-    static let hitTarget = CGSize(width: 14, height: 20)
+    static let pitch: CGFloat = 24
+    static let hitTarget = CGSize(width: 24, height: 24)
     static let centreAboveBottom: CGFloat = 10
     static var count: Int { NotchViewModel.Surface.pages.count }
 
@@ -17,12 +22,16 @@ enum PageDotsLayout {
         return (0..<count).map { CGPoint(x: first + CGFloat($0) * pitch, y: y) }
     }
 
-    /// Each dot's target: 14 × 20 centred on it, so the four meet with no gap
-    /// between them and a click a little off a dot still lands on one.
+    /// Each dot's target: 24 × 24, centred on it across, so the four meet with
+    /// no gap between them and a click a little off a dot still lands on one.
+    /// Down, it stands on the body's bottom edge, where centring it would put
+    /// its last 2 pt outside the island; its top reaches 8 into the page, which
+    /// Music, Clipboard and Translate leave empty; on a Shelf that scrolls it
+    /// lies over the foot of the row the fade is already cutting.
     static func hitFrames(bodySize: CGSize) -> [CGRect] {
         centres(bodySize: bodySize).map {
             CGRect(
-                x: $0.x - hitTarget.width / 2, y: $0.y - hitTarget.height / 2,
+                x: $0.x - hitTarget.width / 2, y: bodySize.height - hitTarget.height,
                 width: hitTarget.width, height: hitTarget.height
             )
         }
@@ -39,7 +48,8 @@ enum PageDotsLayout {
 ///
 /// Each dot is a button that dims on press as every panel button does; its
 /// tooltip is its page's name. The current dot is white 0.90 and the others
-/// 0.30, 0.45 while the pointer is over the row. For VoiceOver the row is one
+/// 0.40, 0.55 while the pointer is over the row; Increase Contrast raises all
+/// three (`Theme.pageDotOtherOpacity`). For VoiceOver the row is one
 /// adjustable element — "Pages", "Page 2 of 4, Shelf" — whose increment and
 /// decrement turn the page, read after the page's own content.
 struct PageDots: View {
@@ -61,6 +71,7 @@ struct PageDots: View {
     let adjust: (Int) -> Void
 
     @State private var hovering = false
+    @ObservedObject private var appearance = SystemAppearance.shared
 
     var body: some View {
         let row = PageDotsLayout.rowFrame(bodySize: bodySize)
@@ -68,9 +79,16 @@ struct PageDots: View {
             ForEach(Array(Surface.pages.enumerated()), id: \.element) { index, page in
                 Button { turn(page) } label: {
                     Circle()
-                        .fill(Color.white.opacity(Self.opacity(index: index, current: current, hovering: hovering)))
+                        .fill(Color.white.opacity(Self.opacity(
+                            index: index, current: current, hovering: hovering,
+                            increaseContrast: appearance.increaseContrast
+                        )))
                         .frame(width: PageDotsLayout.dotSide, height: PageDotsLayout.dotSide)
-                        .frame(width: PageDotsLayout.hitTarget.width, height: PageDotsLayout.hitTarget.height)
+                        .padding(.bottom, PageDotsLayout.centreAboveBottom - PageDotsLayout.dotSide / 2)
+                        .frame(
+                            width: PageDotsLayout.hitTarget.width, height: PageDotsLayout.hitTarget.height,
+                            alignment: .bottom
+                        )
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(PanelButtonStyle())
@@ -101,9 +119,9 @@ struct PageDots: View {
         }
     }
 
-    nonisolated static func opacity(index: Int, current: Int, hovering: Bool) -> Double {
-        if index == current { return Theme.pageDotCurrent }
-        return hovering ? Theme.pageDotOtherHovered : Theme.pageDotOther
+    nonisolated static func opacity(index: Int, current: Int, hovering: Bool, increaseContrast: Bool) -> Double {
+        if index == current { return Theme.pageDotCurrentOpacity(increaseContrast: increaseContrast) }
+        return Theme.pageDotOtherOpacity(hovering: hovering, increaseContrast: increaseContrast)
     }
 
     /// The page nearest where the pages are drawn — so the dot moves half way

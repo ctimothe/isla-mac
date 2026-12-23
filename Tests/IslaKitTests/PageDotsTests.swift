@@ -26,7 +26,7 @@ final class PageDotsTests: XCTestCase {
 
     // MARK: Where it sits
 
-    /// Four 6 pt dots on a 14 pt pitch, centred on the shape, their centre
+    /// Four 6 pt dots on a 24 pt pitch, centred on the shape, their centre
     /// 10 above its bottom, on every page at every width and notch.
     func testTheRowSitsUnderEveryPage() {
         for bodyWidth in [CGFloat(480), 560, 620] {
@@ -42,7 +42,7 @@ final class PageDotsTests: XCTestCase {
                             XCTAssertEqual(centre.y, body.height - 10, accuracy: 0.0001, at)
                         }
                         for (left, right) in zip(centres, centres.dropFirst()) {
-                            XCTAssertEqual(right.x - left.x, 14, accuracy: 0.0001, at)
+                            XCTAssertEqual(right.x - left.x, 24, accuracy: 0.0001, at)
                         }
                         XCTAssertEqual((centres[0].x + centres[3].x) / 2, body.width / 2, accuracy: 0.0001, at)
                         // The dots lie in their own band: nothing of a page's
@@ -64,16 +64,18 @@ final class PageDotsTests: XCTestCase {
         }
     }
 
-    /// Each dot answers a 14 × 20 target centred on it; side by side the
-    /// targets meet, and the row's stays inside the shape.
-    func testEachDotAnswersAFourteenByTwentyTarget() {
+    /// Each dot answers a 24 × 24 target, centred on it across and holding it
+    /// whole; side by side the targets meet, and the row's stays inside the
+    /// shape.
+    func testEachDotAnswersATwentyFourPointTarget() {
         let body = SurfaceLayout.bodySize(for: .clipboard, bodyWidth: 560, notch: CGSize(width: 185, height: 38))
         let targets = PageDotsLayout.hitFrames(bodySize: body)
         let centres = PageDotsLayout.centres(bodySize: body)
         for (target, centre) in zip(targets, centres) {
-            XCTAssertEqual(target.size, CGSize(width: 14, height: 20))
+            XCTAssertEqual(target.size, CGSize(width: 24, height: 24))
             XCTAssertEqual(target.midX, centre.x, accuracy: 0.0001)
-            XCTAssertEqual(target.midY, centre.y, accuracy: 0.0001)
+            XCTAssertGreaterThanOrEqual(centre.y - PageDotsLayout.dotSide / 2, target.minY)
+            XCTAssertLessThanOrEqual(centre.y + PageDotsLayout.dotSide / 2, target.maxY)
         }
         for (left, right) in zip(targets, targets.dropFirst()) {
             XCTAssertEqual(left.maxX, right.minX, accuracy: 0.0001, "no gap between two targets")
@@ -108,10 +110,13 @@ final class PageDotsTests: XCTestCase {
     // MARK: How it looks
 
     func testTheCurrentDotIsBrightestAndTheOthersBrightenUnderThePointer() {
-        XCTAssertEqual(PageDots.opacity(index: 1, current: 1, hovering: false), 0.90)
-        XCTAssertEqual(PageDots.opacity(index: 1, current: 1, hovering: true), 0.90)
-        XCTAssertEqual(PageDots.opacity(index: 0, current: 1, hovering: false), 0.30)
-        XCTAssertEqual(PageDots.opacity(index: 0, current: 1, hovering: true), 0.45)
+        func opacity(_ index: Int, hovering: Bool) -> Double {
+            PageDots.opacity(index: index, current: 1, hovering: hovering, increaseContrast: false)
+        }
+        XCTAssertEqual(opacity(1, hovering: false), 0.90)
+        XCTAssertEqual(opacity(1, hovering: true), 0.90)
+        XCTAssertEqual(opacity(0, hovering: false), 0.40)
+        XCTAssertEqual(opacity(0, hovering: true), 0.55)
     }
 
     /// The current dot is the page nearest where the pages are drawn: it

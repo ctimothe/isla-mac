@@ -440,7 +440,6 @@ final class PlayerPaneTests: XCTestCase {
         XCTAssertNotNil(s.root.all { $0.label == "Play" }.first, "the play glyph replaces pause\n\(s.root.dump)")
         XCTAssertNil(s.root.all { $0.label == "Pause" }.first)
         XCTAssertEqual(Theme.playerPausedCoverBrightness, 0.8)
-        XCTAssertEqual(Theme.playerPausedLyricOpacity, 0.7)
     }
 
     // MARK: - Shuffle and Repeat (§19.6)

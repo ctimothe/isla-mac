@@ -7,6 +7,7 @@ extension NotchContentView {
     var content: some View {
         let headerHeight = vm.geometry.notchSize.height
         return ZStack(alignment: .topLeading) {
+            coverLight
             panes
                 .frame(
                     width: size.width,
@@ -44,6 +45,38 @@ extension NotchContentView {
             // app, so without this the only way out was the global hot key —
             // which someone who opened Isla by its button may not know (G-015).
             .accessibilityAction(.escape) { vm.onIslandClick?() }
+    }
+
+    /// The cover's light under the player and the lyric stage, behind the
+    /// panes and the dots both, down to the outline's own edge
+    /// (`CoverAmbientWash`). It travels and trades places with the pane it
+    /// belongs to, on the same curves, and takes no scale: it has no edge for
+    /// one to show on.
+    private var coverLight: some View {
+        let leg = vm.travellingLeg
+        let headerHeight = vm.geometry.notchSize.height
+        return ZStack(alignment: .topLeading) {
+            ForEach(leg?.mounted ?? [vm.presented]) { surface in
+                if let cast = CoverAmbientWash.cast(for: surface) {
+                    let open = vm.openSize(of: surface)
+                    CoverAmbientWash(
+                        tint: vm.coverTint.nsColor,
+                        cast: cast,
+                        reduceTransparency: appearance.reduceTransparency,
+                        increaseContrast: appearance.increaseContrast,
+                        reduceMotion: reduceMotion,
+                        holdsBack: surface == .player && !bodyStaged
+                    )
+                    .frame(width: open.width, height: max(0, open.height - headerHeight))
+                    .offset(x: paneX(surface, leg: leg))
+                    .transition(leg != nil ? .identity : .asymmetric(
+                        insertion: .opacity.animation(Theme.swapIn),
+                        removal: .opacity.animation(Theme.swapOut)
+                    ))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     private var panes: some View {
@@ -219,7 +252,7 @@ extension NotchContentView {
                 clearBindingsAndTimingCorrections: vm.clearLyricsBindingsAndTimingCorrections,
                 dismissUnassignedLyricsOffset: vm.dismissUnassignedLyricsOffset,
                 privacy: vm.privacy,
-                wantsKeyboard: $vm.wantsKeyboard,
+                wantsKeyboard: Binding(get: { vm.wantsKeyboard }, set: { vm.claimKeyboardForRecording($0) }),
                 setClipboardHistory: vm.setClipboardHistory,
                 setClipboardIncludeImages: vm.setClipboardIncludeImages,
                 setClipboardKeepPinned: vm.setClipboardKeepPinned,

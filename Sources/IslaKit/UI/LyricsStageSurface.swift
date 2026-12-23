@@ -171,20 +171,8 @@ struct LyricsStageSurface: View {
 
     var body: some View {
         let layout = layout
-        let appearance = SystemAppearance.shared
         ZStack(alignment: .topLeading) {
             Color.clear
-
-            CoverAmbientWash(
-                tint: coverTint,
-                center: UnitPoint(x: 0.5, y: 0.10),
-                startRadius: 12,
-                endRadius: 280,
-                peakOpacity: CoverAmbientWash.stagePeakOpacity,
-                reduceTransparency: appearance.reduceTransparency,
-                increaseContrast: appearance.increaseContrast,
-                reduceMotion: reduceMotion
-            )
 
             LyricsStage(
                 media: media,
@@ -339,7 +327,9 @@ struct LyricsStageSurface: View {
             Text(track.artist)
                 .font(.system(size: 12, weight: .regular))
                 .tracking(Theme.tracking(forSize: 12))
-                .foregroundStyle(.white.opacity(Theme.stageArtistOpacity))
+                .foregroundStyle(.white.opacity(Theme.stageArtistOpacity(
+                    increaseContrast: SystemAppearance.shared.increaseContrast
+                )))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .help(track.artist)

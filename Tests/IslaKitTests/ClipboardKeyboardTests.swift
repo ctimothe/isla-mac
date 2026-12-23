@@ -373,7 +373,7 @@ final class ClipboardKeyboardTests: XCTestCase {
         XCTAssertTrue(vm.pressClaimsKeyboard(atBodyPoint: atRest), "at rest")
     }
 
-    /// A dot's target is 20 pt tall, taller than the band under the pages:
+    /// A dot's target is 24 pt tall, taller than the band under the pages:
     /// on the way onto Translate from a shorter page its source card slides
     /// under the top of the row, and a press there, on the row, asked for the
     /// keyboard — which stayed when the dot was Translate's own (R8b re-review
