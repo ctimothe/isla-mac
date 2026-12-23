@@ -35,7 +35,7 @@ final class AgentRequestTests: XCTestCase {
         )
     }
 
-    private struct Rig {
+    @MainActor private struct Rig {
         let controller: NotchController
         let vm: NotchViewModel
         let stores: ProbeStores

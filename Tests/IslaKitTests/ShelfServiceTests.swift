@@ -142,9 +142,10 @@ final class ShelfServiceTests: XCTestCase {
         let key = "Remove all %d items? Files stay where they are; copies Isla saved from Mail, Photos or a browser go to the Trash later."
         let russian = try XCTUnwrap(ShelfLayoutTests.russianTable()[key])
         let font = NSFont.systemFont(ofSize: Theme.TypeRole.body.size, weight: .regular)
+        let width: CGFloat = 480 - 48
         for sentence in [key, russian] {
             let box = (String(format: sentence, ShelfStore.limit) as NSString).boundingRect(
-                with: CGSize(width: 480 - 48, height: .greatestFiniteMagnitude),
+                with: CGSize(width: width, height: .greatestFiniteMagnitude),
                 options: [.usesLineFragmentOrigin], attributes: [.font: font]
             )
             XCTAssertLessThanOrEqual(box.height, 3 * ceil(font.ascender - font.descender + font.leading) + 1, sentence)

@@ -359,7 +359,7 @@ enum AgentPhaseOption: String, CaseIterable, AppEnum {
     case failed
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Phase"
-    static var caseDisplayRepresentations: [AgentPhaseOption: DisplayRepresentation] = [
+    static let caseDisplayRepresentations: [AgentPhaseOption: DisplayRepresentation] = [
         .running: "Running",
         .needsInput: "Needs input",
         .done: "Done",

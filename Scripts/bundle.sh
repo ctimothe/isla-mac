@@ -287,7 +287,10 @@ if [ -x "$INTENTS_TOOL" ]; then
         # .lproj's AppShortcuts.strings, copied into the bundle with the other
         # tables, and Xcode hands the assembled bundle to this second tool to
         # turn them into what Siri matches against (its AppIntentsSSUTraining
-        # phase, whose flags these are). Without it the titles are still right
+        # phase, whose flags these are). The product path is Resources, not the
+        # bundle: the tool knows only the iPhone's flat layout, so given the
+        # bundle it found no ru.lproj and wrote its archive beside Contents,
+        # which codesign refuses. Without it the titles are still right
         # and the English phrases still work, so a failure only warns.
         PHRASES_TOOL="$TOOLCHAIN_DIR/usr/bin/appintentsnltrainingprocessor"
         if [ -x "$PHRASES_TOOL" ] && [ -d "$APP/Contents/Resources/Metadata.appintents" ] \
@@ -298,10 +301,14 @@ if [ -x "$INTENTS_TOOL" ]; then
                 --infoplist-path "$APP/Contents/Info.plist" \
                 --temp-dir-path "$INTENTS_WORK/ssu" \
                 --bundle-id com.ctimothe.isla \
-                --product-path "$APP" \
+                --product-path "$APP/Contents/Resources" \
                 --extracted-metadata-path "$APP/Contents/Resources/Metadata.appintents" \
                 --archive-ssu-assets \
                 || echo "!!! App Shortcuts phrase training failed — Siri may know only the English phrases" >&2
+            if [ -e "$APP/Metadata.appintents" ]; then
+                echo "!!! the phrase tool wrote outside Contents, which cannot be signed; removed" >&2
+                rm -rf "$APP/Metadata.appintents"
+            fi
         fi
     else
         echo "!!! could not extract App Intents const values — Shortcuts will not see Isla" >&2
