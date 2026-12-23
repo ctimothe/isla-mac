@@ -42,7 +42,7 @@ final class NotchStores {
     /// system's own pop-up for the gap. Built inert: nothing is tapped until
     /// the setting and the permission are both true and `refresh()` has run.
     let hud: MediaKeyHUD
-    /// Low Power Mode from the Alert: the sudoers rule Settings installs and
+    /// Click Alert for Low Power Mode: the sudoers rule Settings installs and
     /// the click on Battery Low uses. A test process gets a shell that runs
     /// nothing, so no test can reach `sudo` on the owner's Mac.
     let lowPower: LowPowerApproval

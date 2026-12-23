@@ -71,7 +71,7 @@ final class SettingsReviewFixTests: XCTestCase {
         let unsaved = SettingsPane.spotifyConnection(
             connected: true, needsReconnect: false, signIn: nil, apiBlocked: false, storage: .unavailable
         )
-        XCTAssertEqual(unsaved.problem, localized("Cannot be stored on this Mac."))
+        XCTAssertEqual(unsaved.problem, localized("Isla can’t save your Spotify sign-in on this Mac."))
     }
 
     // MARK: - Renamed keys are written back
@@ -170,7 +170,7 @@ final class SettingsReviewFixTests: XCTestCase {
         let isolated = ProbeFixtures.isolatedStores()
         defer { isolated.release() }
         let root = await SettingsFixture.tree(isolated, section: .general)
-        let instruction = localized("Records a new shortcut. Press Delete to clear it, Escape to cancel.")
+        let instruction = localized("Click a shortcut, then press the new keys. Delete clears it, Escape cancels.")
         XCTAssertNotNil(root.first { $0.value == instruction || $0.label == instruction }, "the footnote stays\n\(root.dump)")
         XCTAssertTrue(root.all { $0.help == instruction }.isEmpty, "no control repeats it\n\(root.dump)")
         for action in [HotKeyAction.openPanel, .showLyrics, .translateClipboard] {

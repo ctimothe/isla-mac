@@ -60,7 +60,7 @@ extension NotchController {
     /// (`PlayBatteryLow`: about 2.6 s from the click).
     nonisolated static let lowPowerFoldDelay: TimeInterval = 2.6
 
-    /// Battery Low was clicked with Low Power Mode from the Alert on (spec
+    /// Battery Low was clicked with Click Alert for Low Power Mode on (spec
     /// §5.6): the alert stays while `sudo -n pmset` runs off the main actor,
     /// turns yellow on the system's own notification and folds a moment
     /// later. If `pmset` fails it folds at once and opens Battery settings, as

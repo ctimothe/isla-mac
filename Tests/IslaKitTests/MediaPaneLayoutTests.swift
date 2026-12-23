@@ -166,7 +166,7 @@ final class MediaPaneLayoutTests: XCTestCase {
         )
         XCTAssertEqual(
             MediaPane.EmptyStateMessage.readerDown.footnote,
-            localized("Settings › Music says why, with Try Again.")
+            localized("See why and try again in Settings › Music.")
         )
         XCTAssertNil(MediaPane.EmptyStateMessage.nothingPlaying.footnote)
         XCTAssertNil(MediaPane.EmptyStateMessage.hiddenByMusicOnly.footnote)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ./scripts/source-fresh.sh — is this checkout the Isla that shipped?
+# Scripts/source-fresh.sh — is this checkout the Isla that shipped?
 #
 # Run it before reading this code to describe, design, document or measure the
 # app. It answers one question: does HEAD contain everything on origin/main?
@@ -19,8 +19,8 @@
 #      or lacks a commit it has, is not the shipped app — whatever its branch
 #      is called.
 #
-#   ./scripts/source-fresh.sh            fetch, compare, explain
-#   ./scripts/source-fresh.sh --quiet    one line; silent exit code for hooks
+#   Scripts/source-fresh.sh            fetch, compare, explain
+#   Scripts/source-fresh.sh --quiet    one line; silent exit code for hooks
 #   exit 0 fresh · 1 stale or unrelated · 2 origin is not GitHub
 #
 # No network is not an error: a fetch that fails falls back to the origin/main

@@ -76,7 +76,6 @@
 "Translate Online" = "Translate Online";
 "Languages this Mac cannot translate itself, such as Uzbek, are sent to MyMemory over the internet." = "Languages this Mac cannot translate itself, such as Uzbek, are sent to MyMemory over the internet.";
 "Translations stay on this Mac." = "Translations stay on this Mac.";
-"Delete These Files" = "Delete These Files";
 "Quit Isla" = "Quit Isla";
 "Asks for confirmation before acting." = "Asks for confirmation before acting.";
 "Previous Track" = "Previous Track";
@@ -91,7 +90,6 @@
 "Lyrics" = "Lyrics";
 "Show on Lock Screen" = "Show on Lock Screen";
 "Word Karaoke" = "Word Karaoke";
-"Lyrics stay on this Mac." = "Lyrics stay on this Mac.";
 "Local Lyrics Library" = "Local Lyrics Library";
 "Import LRC…" = "Import LRC…";
 "Add Lyrics Folder…" = "Add Lyrics Folder…";
@@ -99,8 +97,6 @@
 "Rescan Local Lyrics" = "Rescan Local Lyrics";
 "Open Lyrics Folder" = "Open Lyrics Folder";
 "Clear Imported Lyrics" = "Clear Imported Lyrics";
-"Clear Bindings and Timing Corrections" = "Clear Bindings and Timing Corrections";
-"Unassigned timing corrections" = "Unassigned timing corrections";
 "Dismiss %@" = "Dismiss %@";
 "Add to Liked Songs" = "Add to Liked Songs";
 "Remove from Liked Songs" = "Remove from Liked Songs";
@@ -109,13 +105,11 @@
 
 /* Spotify credential storage */
 "Import Account from Keychain…" = "Import Account from Keychain…";
-"Cannot be stored on this Mac." = "Cannot be stored on this Mac.";
 
 /* Lyrics stage */
 "Lyrics Earlier" = "Lyrics Earlier";
 "Lyrics Later" = "Lyrics Later";
 "Lyric Timing" = "Lyric Timing";
-"Remove Local Binding" = "Remove Local Binding";
 "Edit Lyrics" = "Edit Lyrics";
 "Save Copy" = "Save Copy";
 "Cancel" = "Cancel";
@@ -197,15 +191,10 @@
 "Keyboard Shortcuts" = "Keyboard Shortcuts";
 "Type Shortcut" = "Type Shortcut";
 "None" = "None";
-"Records a new shortcut. Press Delete to clear it, Escape to cancel." = "Records a new shortcut. Press Delete to clear it, Escape to cancel.";
 "macOS would not register %@. Choose another shortcut." = "macOS would not register %@. Choose another shortcut.";
 "Restore Default Shortcuts" = "Restore Default Shortcuts";
 
 /* Now Playing fallback */
-"macOS blocked Isla's Now Playing reader. Only Music and Spotify can be seen until it loads." = "macOS blocked Isla's Now Playing reader. Only Music and Spotify can be seen until it loads.";
-"This version of macOS closed the Now Playing route. Only Music and Spotify can be seen." = "This version of macOS closed the Now Playing route. Only Music and Spotify can be seen.";
-"Isla's Now Playing reader kept stopping. Only Music and Spotify can be seen." = "Isla's Now Playing reader kept stopping. Only Music and Spotify can be seen.";
-"Isla's Now Playing reader could not start. Only Music and Spotify can be seen." = "Isla's Now Playing reader could not start. Only Music and Spotify can be seen.";
 "Try Again" = "Try Again";
 "Only Music and Spotify can be seen right now." = "Only Music and Spotify can be seen right now.";
 
@@ -346,7 +335,6 @@
 "Turn On" = "Turn On";
 "Something is playing that Music Only keeps off the island." = "Something is playing that Music Only keeps off the island.";
 "Open Settings" = "Open Settings";
-"Isla's Now Playing reader answered with nothing while a player was playing. Only Music and Spotify can be seen." = "Isla's Now Playing reader answered with nothing while a player was playing. Only Music and Spotify can be seen.";
 "Couldn't read this file as text." = "Couldn't read this file as text.";
 "Line %d of this file has a time Isla can't read." = "Line %d of this file has a time Isla can't read.";
 "This file has no timed lyrics." = "This file has no timed lyrics.";
@@ -391,7 +379,6 @@
 "This text is too long to translate at once. Shorten it and try again." = "This text is too long to translate at once. Shorten it and try again.";
 "Isla %@" = "Isla %@";
 "No Dock or menu-bar icon. Click the notch to come back." = "No Dock or menu-bar icon. Click the notch to come back.";
-"Nothing but update checks leaves your Mac unasked." = "Nothing but update checks leaves your Mac unasked.";
 "Needs your approval in Login Items." = "Needs your approval in Login Items.";
 "Open Login Items…" = "Open Login Items…";
 "Launch at Login failed: %@" = "Launch at Login failed: %@";
@@ -411,7 +398,6 @@
 "Spotify sign-in was cancelled." = "Spotify sign-in was cancelled.";
 "Spotify sign-in did not finish. Try connecting again." = "Spotify sign-in did not finish. Try connecting again.";
 "Disconnect" = "Disconnect";
-"Show next line early" = "Show next line early";
 "Auto" = "Auto";
 "0.5 s" = "0.5 s";
 "0.3 s" = "0.3 s";
@@ -425,8 +411,6 @@
 "Sound Settings…" = "Sound Settings…";
 "Start a song in Music or Spotify, or open one here." = "Start a song in Music or Spotify, or open one here.";
 "Videos and films stay off the island." = "Videos and films stay off the island.";
-"Settings › Music says why, with Try Again." = "Settings › Music says why, with Try Again.";
-"In the player" = "In the player";
 "Output Button" = "Output Button";
 "Lyric Band" = "Lyric Band";
 "Output Button puts the sound output menu in the player. Lyric Band is the sung line and the next one, under the title." = "Output Button puts the sound output menu in the player. Lyric Band is the sung line and the next one, under the title.";
@@ -491,7 +475,6 @@
 "Pin" = "Pin";
 "Unpin" = "Unpin";
 "Copy as Plain Text" = "Copy as Plain Text";
-"Clear Everything…" = "Clear Everything…";
 "Clear %d entries? Pinned items stay." = "Clear %d entries? Pinned items stay.";
 "Clear 1 entry? Pinned items stay." = "Clear 1 entry? Pinned items stay.";
 "Clear History" = "Clear History";
@@ -504,11 +487,8 @@
 "No Images" = "No Images";
 "No Files" = "No Files";
 "Copies of this kind appear here." = "Copies of this kind appear here.";
-"Copied text and images will appear here." = "Copied text and images will appear here.";
-"Images are kept in memory, like the rest of the history." = "Images are kept in memory, like the rest of the history.";
 "Include Images" = "Include Images";
 "Keep Pinned Items" = "Keep Pinned Items";
-"History is kept in memory and empties when Isla quits. Keep Pinned Items saves only your pins, on this Mac." = "History is kept in memory and empties when Isla quits. Keep Pinned Items saves only your pins, on this Mac.";
 
 /* Settings: the sidebar and the grouped form (R4) */
 "About" = "About";
@@ -528,7 +508,6 @@
 "Permission" = "Permission";
 "Settings sections" = "Settings sections";
 "Speak Button" = "Speak Button";
-"The island shows" = "The island shows";
 "Version %@" = "Version %@";
 "Volume and Brightness" = "Volume and Brightness";
 "Volume and Brightness replaces the Mac’s own pop-up and needs Accessibility permission." = "Volume and Brightness replaces the Mac’s own pop-up and needs Accessibility permission.";
@@ -561,11 +540,8 @@
 "Remove from Favorites" = "Remove from Favorites";
 "Nothing on the Shelf" = "Nothing on the Shelf";
 "Drop files here to keep them handy." = "Drop files here to keep them handy.";
-"Click the island to open it." = "Click the island to open it.";
-"Swipe sideways to turn the page." = "Swipe sideways to turn the page.";
 "Pages" = "Pages";
 "Page %d of %d, %@" = "Page %d of %d, %@";
-"Drag files to the notch to keep them." = "Drag files to the notch to keep them.";
 "Pinned" = "Pinned";
 "↩ Copy" = "↩ Copy";
 
@@ -590,7 +566,6 @@
 "Sign in for Liked Songs" = "Sign in for Liked Songs";
 "Controls and lyrics, no favorites" = "Controls and lyrics, no favorites";
 "Isla couldn’t reach Spotify." = "Isla couldn’t reach Spotify.";
-"Spotify doesn’t recognise Isla’s registration." = "Spotify doesn’t recognise Isla’s registration.";
 "The sign-in expired before it finished. Try Connect again." = "The sign-in expired before it finished. Try Connect again.";
 "Spotify refused the permissions Isla asked for." = "Spotify refused the permissions Isla asked for.";
 "Spotify had a problem. Try again later." = "Spotify had a problem. Try again later.";
@@ -599,26 +574,19 @@
 "Spotify isn’t answering (HTTP %ld). Try again later." = "Spotify isn’t answering (HTTP %ld). Try again later.";
 "Spotify said: %@" = "Spotify said: %@";
 "Spotify said: %@ (HTTP %ld)" = "Spotify said: %@ (HTTP %ld)";
-"Spotify hasn’t admitted this account to Isla yet." = "Spotify hasn’t admitted this account to Isla yet.";
-"Spotify asks for Premium on Isla’s registration." = "Spotify asks for Premium on Isla’s registration.";
 "Spotify refused this account." = "Spotify refused this account.";
 "Spotify ended Isla’s access. Connect again." = "Spotify ended Isla’s access. Connect again.";
 
 /* Battery alerts and new island rows, 2026-11-14 */
-"Battery Low, %d percent" = "Battery Low, %d percent";
 "Full Battery. You can unplug the charger." = "Full Battery. You can unplug the charger.";
 "You can unplug the charger." = "You can unplug the charger.";
 "%d%% Battery" = "%d%% Battery";
 "Click to open Battery settings." = "Click to open Battery settings.";
 "Low Power Mode is on." = "Low Power Mode is on.";
-"Low Battery Warning" = "Low Battery Warning";
-"Low Power Mode from the Alert" = "Low Power Mode from the Alert";
 "Click to turn on Low Power Mode." = "Click to turn on Low Power Mode.";
 "Approved. A click on the Low Battery alert now turns Low Power Mode on." = "Approved. A click on the Low Battery alert now turns Low Power Mode on.";
 "Not approved, so the alert opens Battery settings instead. Switch it on to ask again." = "Not approved, so the alert opens Battery settings instead. Switch it on to ask again.";
 "Still approved: the permission was not removed. Switch it off to try again." = "Still approved: the permission was not removed. Switch it off to try again.";
-"Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings." = "Turning on Low Power Mode from the alert asks for an administrator’s approval once. Until then the alert opens Battery settings.";
-"Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger." = "Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to turn it off on the charger.";
 "Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger." = "Approved for turning it on only. Switch this off and on again to update the permission, so Isla can turn Low Power Mode off on the charger.";
 "Isla: stop the Low Battery alert from turning on Low Power Mode." = "Isla: stop the Low Battery alert from turning on Low Power Mode.";
 "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission." = "Approved, but macOS still asks for a password, so the alert opens Battery settings. Switch it off to remove the permission.";
@@ -679,3 +647,98 @@
 "Status" = "Status";
 "Update Agent Activity" = "Update Agent Activity";
 "Updates the status, progress, or attention state of Isla's Agent activity." = "Updates the status, progress, or attention state of Isla's Agent activity.";
+
+/* VoiceOver on the island */
+"Start %d min Timer" = "Start %d min Timer";
+"Start Stopwatch" = "Start Stopwatch";
+"Shows the controls" = "Shows the controls";
+
+/* Agents */
+"Agent" = "Agent";
+"No update for %ld min" = "No update for %ld min";
+"No update for %ld h" = "No update for %ld h";
+
+/* Agents and live activities, spoken */
+"%@, failed" = "%@, failed";
+"%@, failed: %@" = "%@, failed: %@";
+"%@, done" = "%@, done";
+"%@, done: %@" = "%@, done: %@";
+"%@, working" = "%@, working";
+"step %d of %d" = "step %d of %d";
+"%d percent" = "%d percent";
+
+/* Settings */
+"Agents and Scripts" = "Agents and Scripts";
+"Shows what an agent, script or shortcut tells Isla, and when it needs you. Isla sends none of it off this Mac." = "Shows what an agent, script or shortcut tells Isla, and when it needs you. Isla sends none of it off this Mac.";
+"New tracks, headphones, updates and agent requests stay quiet while an app is full screen. Battery and timer alerts still show." = "New tracks, headphones, updates and agent requests stay quiet while an app is full screen. Battery and timer alerts still show.";
+"Isla does not look up lyrics online." = "Isla does not look up lyrics online.";
+"On its own, Isla only checks GitHub for updates and sometimes loads a cover from Spotify." = "On its own, Isla only checks GitHub for updates and sometimes loads a cover from Spotify.";
+"Move to Trash" = "Move to Trash";
+"Delete Permanently" = "Delete Permanently";
+"Reset Matches and Timing" = "Reset Matches and Timing";
+"Reset Matches and Timing…" = "Reset Matches and Timing…";
+"Timing Without a Song" = "Timing Without a Song";
+"History empties when Isla quits. Text is kept in memory, images in temporary files. Keep Pinned Items saves only your pins, on this Mac." = "History empties when Isla quits. Text is kept in memory, images in temporary files. Keep Pinned Items saves only your pins, on this Mac.";
+"Low Battery Alert" = "Low Battery Alert";
+"Click Alert for Low Power Mode" = "Click Alert for Low Power Mode";
+"Show Next Line Early" = "Show Next Line Early";
+"In the Player" = "In the Player";
+"The Island Shows" = "The Island Shows";
+
+/* Low Power Mode */
+"Asks for an administrator’s approval, then lets your account switch Low Power Mode without a password. The permission stays, even if you delete Isla, until you switch this off. Until you approve, the alert opens Battery settings." = "Asks for an administrator’s approval, then lets your account switch Low Power Mode without a password. The permission stays, even if you delete Isla, until you switch this off. Until you approve, the alert opens Battery settings.";
+"Isla: allow your account to switch Low Power Mode without a password." = "Isla: allow your account to switch Low Power Mode without a password.";
+"Isla couldn’t turn Low Power Mode off, so it stays on for battery. Turn it off in Battery settings." = "Isla couldn’t turn Low Power Mode off, so it stays on for battery. Turn it off in Battery settings.";
+"Isla can’t set this up for your account name, so the alert opens Battery settings instead." = "Isla can’t set this up for your account name, so the alert opens Battery settings instead.";
+
+/* Battery */
+"Low Battery, %d percent" = "Low Battery, %d percent";
+
+/* Player */
+"Album Cover" = "Album Cover";
+
+/* Shortcuts actions */
+"Start Timer" = "Start Timer";
+"Starts a countdown on Isla's island. It replaces a timer already there." = "Starts a countdown on Isla's island. It replaces a timer already there.";
+"Minutes" = "Minutes";
+"How many minutes?" = "How many minutes?";
+"Cancels the timer on Isla's island." = "Cancels the timer on Isla's island.";
+"Starts the stopwatch on Isla's island, or resumes a paused one." = "Starts the stopwatch on Isla's island, or resumes a paused one.";
+"Removes the stopwatch from Isla's island." = "Removes the stopwatch from Isla's island.";
+"There is no timer to cancel." = "There is no timer to cancel.";
+"There is no stopwatch to reset." = "There is no stopwatch to reset.";
+"Running" = "Running";
+"Activity ID" = "Activity ID";
+"Give each workflow its own ID so they do not replace each other." = "Give each workflow its own ID so they do not replace each other.";
+
+/* Shelf */
+"Remove all %d items? Files stay where they are; copies Isla saved from Mail, Photos or a browser go to the Trash later." = "Remove all %d items? Files stay where they are; copies Isla saved from Mail, Photos or a browser go to the Trash later.";
+"Remove 1 item? It is a copy Isla saved, and goes to the Trash later." = "Remove 1 item? It is a copy Isla saved, and goes to the Trash later.";
+"The Shelf holds %d; a copy Isla saved left it and goes to the Trash later." = "The Shelf holds %d; a copy Isla saved left it and goes to the Trash later.";
+"The Shelf holds %d; %d left it, and copies Isla saved go to the Trash later." = "The Shelf holds %d; %d left it, and copies Isla saved go to the Trash later.";
+
+/* Welcome and hints */
+"Click the notch to open Isla." = "Click the notch to open Isla.";
+"Swipe sideways for the Shelf, Clipboard and Translate." = "Swipe sideways for the Shelf, Clipboard and Translate.";
+"Drag files to the notch to keep them on the Shelf." = "Drag files to the notch to keep them on the Shelf.";
+"Or drag text to the notch." = "Or drag text to the notch.";
+"What you translate will appear here." = "What you translate will appear here.";
+"Right-click the notch for timers." = "Right-click the notch for timers.";
+
+/* Clipboard, lyrics and Spotify */
+"What you copy will appear here." = "What you copy will appear here.";
+"Images are saved in temporary files on this Mac and deleted when Isla quits." = "Images are saved in temporary files on this Mac and deleted when Isla quits.";
+"Translate Text" = "Translate Text";
+"Clear History…" = "Clear History…";
+"Turn On Lyrics" = "Turn On Lyrics";
+"Spotify limits Isla to invited accounts, and this one isn’t on the list. Playback still works." = "Spotify limits Isla to invited accounts, and this one isn’t on the list. Playback still works.";
+"Spotify has turned off Liked Songs for Isla. Your account is fine." = "Spotify has turned off Liked Songs for Isla. Your account is fine.";
+"Spotify doesn’t recognize this version of Isla. Update Isla, or report the problem in About." = "Spotify doesn’t recognize this version of Isla. Update Isla, or report the problem in About.";
+"macOS blocked Isla from reading what other apps are playing. Only Music and Spotify can be seen." = "macOS blocked Isla from reading what other apps are playing. Only Music and Spotify can be seen.";
+"This version of macOS doesn’t let Isla read what other apps are playing. Only Music and Spotify can be seen." = "This version of macOS doesn’t let Isla read what other apps are playing. Only Music and Spotify can be seen.";
+"Isla can’t read what other apps are playing. Only Music and Spotify can be seen." = "Isla can’t read what other apps are playing. Only Music and Spotify can be seen.";
+"Space" = "Space";
+"Unlink Lyrics File" = "Unlink Lyrics File";
+"Isla can’t save your Spotify sign-in on this Mac." = "Isla can’t save your Spotify sign-in on this Mac.";
+"Click a shortcut, then press the new keys. Delete clears it, Escape cancels." = "Click a shortcut, then press the new keys. Delete clears it, Escape cancels.";
+"See why and try again in Settings › Music." = "See why and try again in Settings › Music.";

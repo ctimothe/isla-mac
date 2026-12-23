@@ -230,7 +230,7 @@ final class PlayerLayoutTests: XCTestCase {
     /// and the reader-down pointer 8 under it.
     func testTheEmptyPlayersTable() {
         let l = layout()
-        for message in [MediaPane.EmptyStateMessage.nothingPlaying, .hiddenByMusicOnly] {
+        for message in [MediaPane.EmptyStateMessage.hiddenByMusicOnly] {
             let frames = PlayerLayout.emptyFrames(for: message)
             XCTAssertEqual(frames.text, CGRect(x: l.textLeading, y: l.cover.minY, width: l.subtitleWidth, height: 92), "\(message)")
             XCTAssertEqual(frames.headlineSize, 14)
@@ -386,9 +386,8 @@ final class PlayerLayoutTests: XCTestCase {
         XCTAssertEqual(MediaPane.openOffers(from: apps, bodyWidth: width, message: .nothingPlaying).apps.count, 3)
     }
 
-    /// Only the reader-down state has a footnote, and it is the only one with a
-    /// footer position: they travel together.
-    func testOnlyTheReaderDownStateHasAFooter() {
+    /// The states with a footnote are the ones with a place for it.
+    func testAFootnoteAndItsFooterTravelTogether() {
         for message in [MediaPane.EmptyStateMessage.nothingPlaying, .readerDown, .hiddenByMusicOnly] {
             XCTAssertEqual(
                 message.footnote != nil, PlayerLayout.emptyFrames(for: message).footer != nil,

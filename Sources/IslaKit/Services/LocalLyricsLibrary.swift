@@ -812,7 +812,7 @@ final class LocalLyricsLibrary: ObservableObject {
     }
 
     /// Whether this track is bound to a document the library still holds,
-    /// readable or not. It is what offers Remove Local Binding, so a binding
+    /// readable or not. It is what offers Unlink Lyrics File, so a binding
     /// to a broken file can still be removed from the page that shows it.
     func hasBinding(for identity: LocalTrackIdentity) -> Bool {
         guard let id = state.bindings[identityKey(identity)] else { return false }

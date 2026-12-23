@@ -599,7 +599,7 @@ final class LyricsCoordinatorTests: XCTestCase {
         XCTAssertEqual(media.lyricBoundariesForTests, [10, 15, 26.3, 30.8, 40])
     }
 
-    /// Remove Local Binding is drawn from `hasLocalOverride`, which used to be
+    /// Unlink Lyrics File is drawn from `hasLocalOverride`, which used to be
     /// set only by an import or a choice made in this session and was reset by
     /// every track change. After a skip back or a relaunch, a song still bound
     /// to its file had no way to unbind it from the page. The flag is read

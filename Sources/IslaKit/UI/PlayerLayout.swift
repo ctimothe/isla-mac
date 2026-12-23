@@ -273,9 +273,9 @@ struct PlayerLayout: Equatable {
             width: width, height: EmptyFrames.buttonHeight
         )
         switch message {
-        case .nothingPlaying, .hiddenByMusicOnly:
+        case .hiddenByMusicOnly:
             return EmptyFrames(text: text, headlineSize: 14, buttons: buttons, footer: nil)
-        case .readerDown:
+        case .nothingPlaying, .readerDown:
             return EmptyFrames(
                 text: text, headlineSize: 14, buttons: buttons,
                 footer: CGRect(x: leading, y: buttons.maxY + 8, width: width, height: 14)

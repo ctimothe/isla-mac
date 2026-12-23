@@ -223,7 +223,7 @@ private final class ConfirmationArming: ObservableObject {
 /// Actions in Settings are push buttons on trailing rows and never red text
 /// rows — a red row is an iOS cell, and on a Mac the one button that destroys
 /// something is still a button. It looks like every other push button until it
-/// is pressed once; then its plate says the question ("Delete These Files",
+/// is pressed once; then its plate says the question ("Move to Trash",
 /// "Disconnect") in the destructive style, and a second press — before the
 /// arming lapses, Escape takes it back — does the thing. VoiceOver hears the
 /// arming rather than seeing it (`ConfirmationArming`).
