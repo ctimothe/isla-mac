@@ -6,14 +6,16 @@ import AppKit
 /// third is the one that decides what is in here:
 ///
 /// - **Causality** — it must be obvious what caused the feedback, so it fires on
-///   the causal event itself, not near it.
+///   the causal event itself, not near it. The cause is always the hand on the
+///   trackpad: an alert that arrives by itself never ticks.
 /// - **Harmony** — it lands on the same frame as the visual change, never after.
 /// - **Utility** — only where it earns its place. Feedback on everything trains
 ///   people to feel nothing, so transport taps and hovers get none: they already
 ///   answer visibly and instantly, and a click that ticks every time is noise.
 ///
 /// Reserved here for the moments the system itself would mark: a discrete value
-/// committing, and something snapping into place.
+/// committing, and something snapping into place. The whole list is in spec §7;
+/// a new caller belongs on it.
 ///
 /// Silent on Macs with no Force Touch trackpad, and on an external mouse. That
 /// is the platform's own behaviour, not a failure — the feedback is a bonus for

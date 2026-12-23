@@ -284,7 +284,7 @@ final class NotchRootView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let kind = dragKind(of: sender), aimedAtPanel(sender) else { return [] }
+        guard let kind = offeredDragKind(of: sender), aimedAtPanel(sender) else { return [] }
         isReceivingDrag = true
         switch kind {
         case .files:
@@ -297,7 +297,7 @@ final class NotchRootView: NSView {
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        guard let kind = dragKind(of: sender) else { return [] }
+        guard let kind = isReceivingDrag ? dragKind(of: sender) : offeredDragKind(of: sender) else { return [] }
         // Once the panel is open the whole window is a valid target — that is
         // what it opened for. Until then the drag has to be over the island
         // itself, so passing across the top of the screen on the way somewhere
@@ -334,16 +334,61 @@ final class NotchRootView: NSView {
         if let known = dragKindAnswer, known.sequence == sender.draggingSequenceNumber {
             return known.kind
         }
-        let kind: DragPayloadKind?
-        if !urls(from: sender).isEmpty || !promiseReceivers(from: sender).isEmpty {
-            kind = .files
-        } else if draggedText(from: sender) != nil {
-            kind = .text
-        } else {
-            kind = nil
-        }
+        let kind = Self.dragPayload(
+            carriesFiles: !urls(from: sender).isEmpty || !promiseReceivers(from: sender).isEmpty,
+            carriesLink: sender.draggingPasteboard.availableType(from: [.URL]) != nil,
+            string: sender.draggingPasteboard.string(forType: .string)
+        )
         dragKindAnswer = (sender.draggingSequenceNumber, kind)
         return kind
+    }
+
+    /// The kind of a drag the panel is not receiving yet, or nil when it is not
+    /// to be taken. Text is refused while the panel has the keyboard: the
+    /// controller shows no Translate well then, yet the drop was still taken,
+    /// and letting go of a dragged translation anywhere on the panel replaced
+    /// the sentence being typed. A text field takes its own drags before this
+    /// view is asked.
+    private func offeredDragKind(of sender: NSDraggingInfo) -> DragPayloadKind? {
+        Self.offered(dragKind(of: sender), panelIsTyping: window?.canBecomeKey ?? false)
+    }
+
+    nonisolated static func offered(_ kind: DragPayloadKind?, panelIsTyping: Bool) -> DragPayloadKind? {
+        kind == .text && panelIsTyping ? nil : kind
+    }
+
+    /// What a drag brings, from what its pasteboard holds. Files first: a
+    /// browser's picture carries its address as well.
+    ///
+    /// A link is neither. It carries its address, or its title, as a string,
+    /// so it was offered for translation: the one thing a dragged link could
+    /// do was put a web address in Translate over what was typed there.
+    nonisolated static func dragPayload(carriesFiles: Bool, carriesLink: Bool, string: String?) -> DragPayloadKind? {
+        if carriesFiles { return .files }
+        guard !carriesLink, let text = normalizedDraggedText(string), !isOnlyLinks(text) else { return nil }
+        return .text
+    }
+
+    /// Whether every word of `text` is an address. An address inside a
+    /// sentence is still a sentence to translate.
+    nonisolated static func isOnlyLinks(_ text: String) -> Bool {
+        let words = text.split(whereSeparator: \.isWhitespace)
+        return !words.isEmpty && words.allSatisfy(isLink)
+    }
+
+    /// A scheme with something after it, `mailto:` and `tel:`, or a bare
+    /// `www.`. By hand rather than through `URL`, which reads "Note:this" as an
+    /// address, and rather than a data detector, which reads a file name or a
+    /// bare domain in a word list as one.
+    private nonisolated static func isLink(_ word: Substring) -> Bool {
+        let lowered = word.lowercased()
+        for prefix in ["www.", "mailto:", "tel:"] where lowered.hasPrefix(prefix) {
+            return lowered.count > prefix.count
+        }
+        guard let separator = lowered.range(of: "://"), separator.upperBound < lowered.endIndex else { return false }
+        let scheme = lowered[..<separator.lowerBound]
+        guard let first = scheme.first, first.isASCII, first.isLetter else { return false }
+        return scheme.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "+-.".contains($0)) }
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
@@ -417,7 +462,7 @@ final class NotchRootView: NSView {
             return true
         }
 
-        if let text = draggedText(from: sender) {
+        if dragKind(of: sender) == .text, let text = draggedText(from: sender) {
             return onTextDrop?(text) ?? false
         }
         return false
