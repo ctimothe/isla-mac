@@ -47,7 +47,7 @@ extension NotchViewModel {
     /// left the question standing with its count changed under it.
     func askToRemoveAll() {
         shelf.clearSelection()
-        shelfClear.ask(count: shelf.items.count)
+        shelfClear.ask(count: shelf.items.count, holdsCopies: shelf.holdsOwnCopies)
     }
 
     /// A screenshot that arrived on its own — copied elsewhere, or synced

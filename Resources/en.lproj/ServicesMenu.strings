@@ -2,3 +2,4 @@
    NSMenuItem default in Info.plist (Scripts/bundle.sh); Scripts/test-localizations.sh
    keeps the two in step. */
 "Translate in Isla" = "Translate in Isla";
+"Add to Isla Shelf" = "Add to Isla Shelf";

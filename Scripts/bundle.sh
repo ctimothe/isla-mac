@@ -103,6 +103,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
         <key>NSMessage</key><string>translateSelection</string>
         <key>NSPortName</key><string>Isla</string>
         <key>NSSendTypes</key><array><string>NSStringPboardType</string></array>
+    </dict>
+    <dict>
+        <key>NSMenuItem</key>
+        <dict><key>default</key><string>Add to Isla Shelf</string></dict>
+        <key>NSMessage</key><string>addToShelf</string>
+        <key>NSPortName</key><string>Isla</string>
+        <key>NSRequiredContext</key><dict/>
+        <key>NSSendFileTypes</key><array><string>public.item</string></array>
     </dict></array>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
@@ -113,17 +121,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>NSSupportsAutomaticTermination</key><false/>
     <key>NSSupportsSuddenTermination</key><false/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Isla asks Music and Spotify for shuffle, repeat and the exact position of the song, sets their volume from the lyrics stage, and controls them when Now Playing is unavailable.</string>
+    <string>Isla reads shuffle, repeat, favorites and the song’s exact position from Music and Spotify. It changes them, or the volume, when you ask, and controls playback when Now Playing is unavailable.</string>
     <key>NSDesktopFolderUsageDescription</key>
-    <string>Isla shows new screenshots and recordings saved to the Desktop and files you put on the Shelf from there, and reads lyrics folders you add there.</string>
+    <string>Isla shows new screenshots and recordings saved to the Desktop and files you put on the Shelf from there, and reads lyrics folders you choose there.</string>
     <key>NSDocumentsFolderUsageDescription</key>
-    <string>Isla shows files you put on the Shelf from Documents, and reads lyrics folders you add there.</string>
+    <string>Isla shows files you put on the Shelf from Documents, and reads lyrics folders you choose there.</string>
     <key>NSDownloadsFolderUsageDescription</key>
-    <string>Isla shows files you put on the Shelf from Downloads, and reads lyrics folders you add there.</string>
+    <string>Isla shows files you put on the Shelf from Downloads, and reads lyrics folders you choose there.</string>
     <key>NSRemovableVolumesUsageDescription</key>
-    <string>Isla shows files you put on the Shelf from an external disk, and reads lyrics folders you add there.</string>
+    <string>Isla shows files you put on the Shelf from an external disk, and reads lyrics folders you choose there.</string>
     <key>NSNetworkVolumesUsageDescription</key>
-    <string>Isla shows files you put on the Shelf from a network volume, and reads lyrics folders you add there.</string>
+    <string>Isla shows files you put on the Shelf from a network volume, and reads lyrics folders you choose there.</string>
     <key>NSHumanReadableCopyright</key><string>MIT License</string>
 </dict>
 </plist>
@@ -274,6 +282,27 @@ if [ -x "$INTENTS_TOOL" ]; then
             --source-file-list "$INTENTS_WORK/sources.txt" \
             --swift-const-vals-list "$INTENTS_WORK/constvalues.txt" \
             || echo "!!! App Intents metadata failed — Shortcuts will not see Isla" >&2
+        # The spoken phrases in every language. The step above records only the
+        # English ones written in the code; the translations are in each
+        # .lproj's AppShortcuts.strings, copied into the bundle with the other
+        # tables, and Xcode hands the assembled bundle to this second tool to
+        # turn them into what Siri matches against (its AppIntentsSSUTraining
+        # phase, whose flags these are). Without it the titles are still right
+        # and the English phrases still work, so a failure only warns.
+        PHRASES_TOOL="$TOOLCHAIN_DIR/usr/bin/appintentsnltrainingprocessor"
+        if [ -x "$PHRASES_TOOL" ] && [ -d "$APP/Contents/Resources/Metadata.appintents" ] \
+            && [ -f "$APP/Contents/Resources/en.lproj/AppShortcuts.strings" ]; then
+            echo "==> training App Shortcuts phrases"
+            mkdir -p "$INTENTS_WORK/ssu"
+            "$PHRASES_TOOL" \
+                --infoplist-path "$APP/Contents/Info.plist" \
+                --temp-dir-path "$INTENTS_WORK/ssu" \
+                --bundle-id com.ctimothe.isla \
+                --product-path "$APP" \
+                --extracted-metadata-path "$APP/Contents/Resources/Metadata.appintents" \
+                --archive-ssu-assets \
+                || echo "!!! App Shortcuts phrase training failed — Siri may know only the English phrases" >&2
+        fi
     else
         echo "!!! could not extract App Intents const values — Shortcuts will not see Isla" >&2
     fi
