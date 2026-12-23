@@ -1,0 +1,26 @@
+name: I could not install or open Isla
+description: Two minutes. No diagnostics needed.
+labels: [install]
+body:
+  - type: dropdown
+    id: step
+    attributes:
+      label: Where did it stop?
+      options:
+        - Before downloading
+        - macOS warning on first open
+        - The Terminal step
+        - It opened but I could not find it
+        - It opened but music does not show
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: mac
+    attributes:
+      label: Mac model and macOS version
+      placeholder: MacBook Pro 14-inch (M3), macOS 26.1
+  - type: textarea
+    id: words
+    attributes:
+      label: What did you see, and what did you do next?

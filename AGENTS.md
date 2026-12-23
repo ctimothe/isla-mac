@@ -22,7 +22,7 @@ runtime) around the SwiftPM binary.
 ## Is this checkout the shipped app? Run this first
 
 ```bash
-./scripts/source-fresh.sh      # 0 fresh · 1 stale or unrelated · 2 origin is not GitHub
+Scripts/source-fresh.sh        # 0 fresh · 1 stale or unrelated · 2 origin is not GitHub
 ```
 
 Run it before reading `Sources/` to design, document, measure or rebuild the
@@ -32,9 +32,8 @@ front of you is not what ships. `origin` must be GitHub (`ctimothe/isla-mac`).
 
 ## Repository layout
 
-- One working line: `main`, plus the active feature branch (today
-  `feat/islandcn-identical`). Feature branches are `feat/…` or `fix/…`, cut
-  from `origin/main`, and merge back with an explicit merge commit
+- One working line: `main`, plus feature branches, `feat/…` or `fix/…`, cut
+  from `origin/main`. They merge back with an explicit merge commit
   (`Merge feat/x: what the user gets`). Never commit directly to `main`.
 - Worktrees live under `.claude/worktrees/<name>`. Run `git worktree list`
   first; a worktree may sit on a branch that has already been merged, so
@@ -61,7 +60,7 @@ it in the commit that records it.
 | Under | Read first |
 |---|---|
 | `Sources/IslaKit/**` (any behaviour) | `docs/development/spec.md`, the section for that feature |
-| `Sources/IslaKit/Notch/`, `UI/IslandMotion.swift`, `UI/Hugeicons.swift`, `UI/GlyphRecipe.swift` | `docs/development/plans/2026-11-15-islandcn-identical.md` and its audits (current work) |
+| `Sources/IslaKit/Notch/`, `UI/IslandMotion.swift`, `UI/Hugeicons.swift`, `UI/GlyphRecipe.swift` | `docs/development/plans/2026-11-15-islandcn-identical.md` and its audits (partly shipped; the spec says what the app does today) |
 | `Sources/IslaKit/UI/SettingsTable.swift` | spec §13 and §17 (a new setting's default) |
 | `Sources/IslaMediaHelper/` | spec §8.1–8.2 |
 | `Tests/IslaKitTests/SurfaceContractTests.swift` | spec §6 and §22 |
