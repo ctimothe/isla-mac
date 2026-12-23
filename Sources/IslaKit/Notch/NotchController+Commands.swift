@@ -44,7 +44,7 @@ extension NotchController {
         // key is the whole round trip, and the panel is left open on the music
         // it was opened for.
         if vm.isOpen, vm.surface == .stage {
-            vm.hideLyrics()
+            vm.summon { vm.hideLyrics() }
             return
         }
         openOnLyrics(vm)
@@ -74,7 +74,7 @@ extension NotchController {
         // it and the stage shows now. Through `open` it went up behind the
         // welcome and appeared only after Get Started, a lyrics page nobody
         // remembered asking for (J-018).
-        vm.openStage()
+        vm.summon { vm.openStage() }
         // Pinned, like ⌃⌥⌘I and for the same reason: the hand that pressed it is
         // on the keyboard, not on the notch, and an unpinned panel nobody is
         // hovering folds a third of a second after it appears. Lyrics are read
@@ -149,7 +149,7 @@ extension NotchController {
         let pin = !(fromOpenPanel || viewModel?.isOpen == true)
         switch kind {
         case .clipboard: openCommanded(.clipboard, pin: pin)
-        case .translateClipboard: translateClipboardCommanded()
+        case .translateClipboard: translateClipboardCommanded(pin: pin)
         case .shelf: openCommanded(.tray, pin: pin)
         case .lyrics: showLyrics(pin: pin)
         case .settings: openCommanded(.settings, pin: pin)
@@ -180,7 +180,7 @@ extension NotchController {
         guard let vm = viewModel, admitsCommandedOpen(vm) else { return }
         peekWork?.cancel()
         vm.isPeeking = false
-        vm.choose(surface)
+        vm.summon { vm.choose(surface) }
         if pin { vm.isPinnedOpen = true }
         setOpen(true)
         pointer.setInside(true, grace: pin ? 0 : NotchMetrics.menuReturnGrace)
@@ -202,8 +202,13 @@ extension NotchController {
     /// image on the clipboard), on Translate saying so. It used to
     /// return without a trace on no text, which looked exactly like a shortcut
     /// that was not registered (F-040).
+    ///
+    /// The "Translate in Isla" service and text dropped on the notch. The
+    /// service is pinned, its pointer still on the words in the other app; a
+    /// drop is not, its pointer standing on the panel, where leaving closes.
     func translateCommanded(_ text: String?) {
-        translateCommanded { _ in Translator.prepareCommandInput(text) }
+        let pointerIsOnIt = viewModel?.isOpen == true && pointerIsOnOpenPanel
+        translateCommanded(pin: !pointerIsOnIt) { _ in Translator.prepareCommandInput(text) }
     }
 
     /// ⌃⌥⌘T and the menu's Translate Clipboard: the clipboard's text, read
@@ -216,11 +221,11 @@ extension NotchController {
     /// and under Ask could raise macOS's paste alert there. And a read macOS
     /// refused arrived as `nil`, which the pane reported as "The clipboard
     /// has no text." to somebody whose clipboard was full of it.
-    func translateClipboardCommanded() {
-        translateCommanded { vm in vm.translator.textFromPasteboard() }
+    func translateClipboardCommanded(pin: Bool = true) {
+        translateCommanded(pin: pin) { vm in vm.translator.textFromPasteboard() }
     }
 
-    private func translateCommanded(_ input: (NotchViewModel) -> Translator.CommandInput) {
+    private func translateCommanded(pin: Bool, _ input: (NotchViewModel) -> Translator.CommandInput) {
         guard let vm = viewModel else { return }
         // Refused over the shield, before the translator, the surface or
         // `setOpen` is touched: this route would open the panel over the
@@ -240,15 +245,27 @@ extension NotchController {
         // `wantsKeyboard`, and the panel showed a text field whose keystrokes
         // went to the app underneath.
         vm.receiveCommandedTranslation(input(vm))
+        // Pinned, as every command's open is. This one alone used to fold 6 s
+        // later unless the pointer was on it, whoever was typing in it or
+        // still reading (accessibility review 2026-12-23, A6). A translation
+        // walked away from still folds: another app clicked or switched to
+        // ends the pin, and so does the pointer coming onto the panel, whose
+        // leaving then closes it.
+        if pin { vm.isPinnedOpen = true }
         setOpen(true)
-        // The pointer is wherever the user left it, which is not on the notch,
-        // so both halves of the close rule are held off for the same span: the
-        // sampler's own tick and the deferred collapse check below. Granting
-        // the grace and then scheduling a 0.6 s collapse meant the translation
-        // still vanished before it could be read — just slightly later.
+        guard !pin else {
+            // A check left over from an earlier unpinned open would only find
+            // the pin, but it has nothing to ask.
+            collapseCheckWork?.cancel()
+            collapseCheckWork = nil
+            pointer.setInside(true)
+            updatePinnedClickMonitor()
+            return
+        }
+        // A menu row or a drop on a panel already open: the pointer's, with
+        // time to read before both halves of the close rule — the sampler's
+        // own tick and the deferred check — ask where it is.
         pointer.setInside(true, grace: NotchMetrics.translateReadDelay)
-        // Held open by the pointer rule like any other surface, so it folds when
-        // the user moves away — a translation they walked away from is done.
         scheduleCollapseIfPointerAway(after: NotchMetrics.translateReadDelay)
     }
 
@@ -432,14 +449,17 @@ extension NotchController {
     /// The ⌃⌥⌘I hotkey, `presentWelcome()` on a fresh account, the
     /// `DI_OPEN_PANEL` verification hook, and the open half of `show()`. (The
     /// Translate service opens through `translateCommanded(_:)`, which sets its
-    /// own tab and its own grace, not here.)
+    /// own tab and its own pin, not here.)
     ///
     /// Opens until something closes it — the same command again, Escape, a
     /// click outside, or another app coming to the front (⌘-Tab) — rather than
     /// until the next pointer sample, which is what folded it a third of a
     /// second after it appeared and made the keyboard route to the panel
     /// unusable.
-    func toggle() {
+    ///
+    /// `summoned` is false for the welcome alone: it opens by itself a moment
+    /// after launch, over whatever is being typed, and nobody asked for it.
+    func toggle(summoned: Bool = true) {
         guard let viewModel else { return }
         // Refused over the shield, before the pin or `setOpen` is touched: an
         // open there would grow the clickable region from the deliberate
@@ -457,6 +477,7 @@ extension NotchController {
         setOpen(opening)
         if opening {
             pointer.setInside(true)
+            if summoned { viewModel.summon() }
         } else {
             // The same hazard as the second click on the island: ⌃⌥⌘I can be
             // pressed with the pointer standing on the panel, and the rect an
@@ -518,6 +539,6 @@ extension NotchController {
         // `hasCompletedFirstRun` is still false, so it is still owed.
         guard !viewModel.isOpen else { return }
         viewModel.isShowingWelcome = true
-        toggle()
+        toggle(summoned: false)
     }
 }
