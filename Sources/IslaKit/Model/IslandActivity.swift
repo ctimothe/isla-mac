@@ -31,15 +31,14 @@ enum IslandActivity: Equatable {
     case update(UpdateOffer)
     /// A new track showing itself (§3.5, kept), rank 10.
     case peek
-    /// Something playing (§19.4), rank 13: live while `CompactMediaActivity`
+    /// Something playing (§19.4), rank 14: live while `CompactMediaActivity`
     /// is not hidden.
     case music
-    /// The Shelf holding files (§19.4, §19.7), rank 16 (12 before
-    /// 2026-11-14): live while it has any.
+    /// The Shelf holding files (§19.4, §19.7), rank 18: live while it has any.
     case shelf(count: Int)
-    /// A timer, a stopwatch, a recording or a download (amended 2026-11-14,
-    /// ranks 11, 12, 14 and 15; a muted microphone keeps its 14): live
-    /// while it stands (`LiveActivity`).
+    /// An agent, a timer, a stopwatch, a recording or a download (amended
+    /// 2026-11-14 and 2026-12-23; the ranks are `LiveActivity.rank`'s): live
+    /// while it stands.
     case live(LiveActivity)
     /// The bare notch.
     case none
@@ -57,10 +56,10 @@ enum IslandActivity: Equatable {
         case .peek: return 10
         // Amended 2026-11-14: the song and the Shelf moved down to make room
         // for the new live activities (`LiveActivity.rank`) — the timer and
-        // the stopwatch over the song; the microphone, muted or not, and
-        // downloads under it.
-        case .music: return 13
-        case .shelf: return 16
+        // the stopwatch over the song; the microphone, muted or not, an
+        // agent that waits for nobody, and downloads under it.
+        case .music: return 14
+        case .shelf: return 18
         case .live(let live): return live.rank
         case .none: return nil
         }

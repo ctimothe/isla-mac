@@ -65,6 +65,8 @@ final class LiveActivityHub: ObservableObject {
     var onDownloadEvent: ((DownloadEvent) -> Void)?
     /// An agent entered `.needsInput` or `.failed` and wants the island card.
     var onAgentNeedsAttention: ((AgentActivityState) -> Void)?
+    /// An agent finished, for VoiceOver.
+    var onAgentFinished: ((AgentActivityState) -> Void)?
 
     let timers: IslandTimerCenter
     let agent: AgentActivityCenter
@@ -104,6 +106,9 @@ final class LiveActivityHub: ObservableObject {
         agent.onNeedsAttention = { [weak self] state in
             self?.onAgentNeedsAttention?(state)
         }
+        agent.onFinished = { [weak self] state in
+            self?.onAgentFinished?(state)
+        }
         timers.$countdown.combineLatest(timers.$stopwatch, agent.$current)
             .sink { [weak self] countdown, stopwatch, agentState in
                 guard let self else { return }
@@ -124,7 +129,7 @@ final class LiveActivityHub: ObservableObject {
         if let defaultsObserver { environment.notificationCenter.removeObserver(defaultsObserver) }
         defaultsObserver = nil
         cancellables.removeAll()
-        agent.dismiss()
+        agent.dismissAll()
         // Isla is quitting: the mute goes with it, before the process does.
         if microphoneMuted {
             microphoneMuted = false
@@ -135,6 +140,16 @@ final class LiveActivityHub: ObservableObject {
         capture = nil
         downloads?.stop()
         downloads = nil
+    }
+
+    /// A command from an `isla://agent` link or a Shortcut. With Agents and
+    /// Scripts off it is not taken, and the answer says so: the link is open
+    /// to every app on the Mac, and the switch is the only way to shut it.
+    @discardableResult
+    func applyAgent(_ command: AgentActivityCommand) -> Bool {
+        guard SettingsRowID.agents.isOn(in: environment.defaults) else { return false }
+        agent.apply(command)
+        return true
     }
 
     /// The island's Mute and Unmute. A mute lasts as long as the recording
@@ -166,6 +181,9 @@ final class LiveActivityHub: ObservableObject {
     /// Starts or stops each watch to match its switch. Called on every
     /// defaults change, so it does nothing unless a switch moved.
     func followSwitches() {
+        // Off, whatever an agent left standing goes too, not only what the
+        // next command would have shown.
+        if !agent.sessions.isEmpty, !SettingsRowID.agents.isOn(in: environment.defaults) { agent.dismissAll() }
         let wantsCapture = SettingsRowID.recording.isOn(in: environment.defaults)
         if wantsCapture, capture == nil {
             let watch = environment.makeCapture()

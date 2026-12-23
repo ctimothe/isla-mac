@@ -18,6 +18,8 @@ extension NotchController {
         if before != (vm.activity, vm.bubble, vm.bodySize) { refreshCollapsedRects() }
         // Controls whose timer has gone (cancelled, finished, reset) go too.
         if let kind = vm.expandedLive, !live.contains(where: { $0.kind == kind }) { foldTimerControls() }
+        // One agent answered may leave another waiting that never had its card.
+        considerAgentRequest()
     }
 
     /// The bubble does what a click on its activity would: the Shelf's opens
@@ -39,6 +41,12 @@ extension NotchController {
             // bubble it takes the island until it folds (`IslandActivity.current`).
             guard let vm = viewModel else { return }
             if vm.expandedLive == live.kind {
+                // The card is open: a click beside its buttons goes on into
+                // the panel. It only folded the card until 2026-12-23, so for
+                // the length of a timer no click opened Isla at all, and the
+                // click is the one door the app teaches. The panel first,
+                // while the island is still the size that was clicked.
+                islandClicked(opening: vm.openTarget)
                 foldTimerControls()
             } else {
                 withAnimation(Theme.island(reduceMotion: SystemAppearance.shared.reduceMotion)) {
@@ -57,6 +65,9 @@ extension NotchController {
             // opens the panel, as the island's does (`NotchViewModel.click`).
             islandClicked(opening: viewModel?.openTarget)
         case .downloads:
+            // Finder, on purpose: the folder is what the ring is about, a
+            // click on the finished download goes there too, and the panel
+            // has nothing to say about a download.
             if let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
                 NSWorkspace.shared.open(folder)
             }
@@ -64,15 +75,45 @@ extension NotchController {
     }
 
     /// The controls fold on their own 6 s after they opened or were last
-    /// pressed, as an alert's hold does; a press restarts the wait.
-    private func scheduleTimerControlsFold() {
+    /// pressed, as an alert's hold does; a press restarts the wait. Longer
+    /// under VoiceOver (`cardHold`), and never under the pointer.
+    private func scheduleTimerControlsFold(after delay: TimeInterval? = nil) {
         timerControlsFold?.cancel()
-        let work = DispatchWorkItem { [weak self] in self?.foldTimerControls() }
+        let work = DispatchWorkItem { [weak self] in self?.liveCardHoldEnded() }
         timerControlsFold = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.timerControlsHold, execute: work)
+        // Read at each hold, not once at launch: VoiceOver is toggled with
+        // ⌘F5 mid-session as often as not.
+        let hold = delay ?? Self.cardHold(voiceOver: voiceOverIsRunning())
+        DispatchQueue.main.asyncAfter(deadline: .now() + hold, execute: work)
     }
 
-    static let timerControlsHold: TimeInterval = 6
+    /// 6 s is enough to move a pointer onto a button. Under VoiceOver the card
+    /// is heard first and the cursor then walked to it, so it gets the same
+    /// stretch an armed confirmation does (3 s to 8 s,
+    /// `ArmedConfirmations.armedDuration`).
+    nonisolated static func cardHold(voiceOver: Bool) -> TimeInterval {
+        voiceOver ? 16 : 6
+    }
+
+    /// The hold is over. A pointer resting on the card is somebody reading it
+    /// or reaching for a button, so it waits a second at a time until they
+    /// have gone, as every alert does (`ambientRecheck`). A card an alert
+    /// covers has not been seen: its hold starts again.
+    func liveCardHoldEnded() {
+        timerControlsFold = nil
+        guard let vm = viewModel, vm.expandedLive != nil else { return }
+        if !vm.isOpen {
+            if vm.activity.isAlert {
+                scheduleTimerControlsFold()
+                return
+            }
+            if let wait = Self.ambientRecheck(pointerInside: pointer.isInside) {
+                scheduleTimerControlsFold(after: wait)
+                return
+            }
+        }
+        foldTimerControls()
+    }
 
     private func foldTimerControls() {
         timerControlsFold?.cancel()
@@ -80,6 +121,8 @@ extension NotchController {
         guard let vm = viewModel, vm.expandedLive != nil else { return }
         withAnimation(Theme.island(reduceMotion: SystemAppearance.shared.reduceMotion)) { vm.expandedLive = nil }
         refreshCollapsedRects()
+        // A request may have been waiting for this card to go.
+        considerAgentRequest()
     }
 
     func timerControl(_ control: TimerControl) {
@@ -138,6 +181,11 @@ extension NotchController {
             } else if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: owner) {
                 NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
             }
+            // A failure stands until somebody has seen to it, and going to the
+            // app it failed in is that.
+            if let shown = stores.live.agent.current, shown.phase == .failed {
+                stores.live.agent.dismiss(id: shown.id)
+            }
             foldTimerControls()
         case .dismiss:
             stores.live.agent.dismiss()
@@ -153,22 +201,127 @@ extension NotchController {
         return true
     }
 
-    func applyAgentCommand(_ command: AgentActivityCommand) {
-        stores.live.agent.apply(command)
+    /// False when Agents and Scripts is off and the command was not taken.
+    @discardableResult
+    func applyAgentCommand(_ command: AgentActivityCommand) -> Bool {
+        stores.live.applyAgent(command)
     }
 
-    /// When an agent enters `.needsInput` or `.failed`, gently expand its card
-    /// over the shut unlocked island and cue the user with an alignment haptic.
+    // MARK: An agent's request
+
+    /// An agent entered `.needsInput` or `.failed`, or asks something new
+    /// while it waits: its card opens on the shut island, and VoiceOver hears
+    /// it.
+    ///
+    /// Everything that keeps the card off the island used to drop the request
+    /// for good, words and all, and a full-screen terminal or the open player
+    /// is where the person usually is. Now the two are apart. The words need
+    /// only an unlocked Mac. The card is owed until the island is free, as
+    /// Battery Low's alert is. No haptic: the trackpad answers what a hand
+    /// did, and no hand did this.
     func agentNeedsAttention(_ state: AgentActivityState) {
-        guard let vm = viewModel, !vm.isOpen, !vm.isDropTargeted, !vm.isLockedPresentation else { return }
-        guard !momentsAreQuiet() else { return }
-        Haptics.alignment()
+        owedAgentCards.insert(state.id)
+        if agentWordsCanBeHeard {
+            owedAgentWords.remove(state.id)
+            Announcer.shared.announce(LiveActivity.agent(state).accessibilityLabel(at: Date()))
+        } else {
+            owedAgentWords.insert(state.id)
+        }
+        raiseOwedAgentRequest()
+    }
+
+    /// An agent finished. Heard, because its green mark is gone in seconds;
+    /// not owed afterwards, because nothing waits on it.
+    func agentFinished(_ state: AgentActivityState) {
+        guard agentWordsCanBeHeard else { return }
         Announcer.shared.announce(LiveActivity.agent(state).accessibilityLabel(at: Date()))
+    }
+
+    private var agentScreenIsLocked: Bool {
+        lockPresence.isLocked || viewModel?.isLockedPresentation == true
+    }
+
+    /// Unlocked, with this user at the Mac. Not the open panel, a full-screen
+    /// app or a drag: those hide a card, and a voice is heard over them.
+    private var agentWordsCanBeHeard: Bool { !agentScreenIsLocked && sessionActive }
+
+    /// Something that held a request back may have ended. A pass later:
+    /// `@Published` announces before it stores, and the rule reads the stored
+    /// values.
+    func considerAgentRequest() {
+        guard !owedAgentCards.isEmpty || !owedAgentWords.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in self?.raiseOwedAgentRequest() }
+    }
+
+    /// Speaks and shows what is owed, as far as the moment allows. The one
+    /// place the rule lives, so every path back to a free island comes here.
+    func raiseOwedAgentRequest() {
+        agentRequestRetry?.cancel()
+        agentRequestRetry = nil
+        // Answered, dismissed or expired while it waited: nothing is owed.
+        let waiting = stores.live.agent.sessions.filter(\.needsAttention)
+        let ids = Set(waiting.map(\.id))
+        owedAgentCards.formIntersection(ids)
+        owedAgentWords.formIntersection(ids)
+
+        if !owedAgentWords.isEmpty, agentWordsCanBeHeard {
+            // One sentence for all of them: each announcement interrupts the
+            // one before it.
+            let words = waiting.filter { owedAgentWords.contains($0.id) }
+                .map { LiveActivity.agent($0).accessibilityLabel(at: Date()) }
+            owedAgentWords.removeAll()
+            Announcer.shared.announce(words.joined(separator: ". "))
+        }
+
+        // The card draws the highest agent alone. One owed behind it waits
+        // for it to be answered (`liveActivitiesChanged`).
+        guard let vm = viewModel, let current = stores.live.agent.current, owedAgentCards.contains(current.id),
+              vm.liveActivities.contains(where: { $0.kind == "agent" }) else { return }
+        // Nobody would see it, or an alert holds the island: each of these
+        // asks again as it ends.
+        guard !Self.alertsBlocked(isOpen: vm.isOpen, isDropTargeted: vm.isDropTargeted, isLocked: agentScreenIsLocked),
+              !screensAreAsleep, !screenSaverRunning, sessionActive, !vm.activity.isAlert else { return }
+        // Another activity's card is open, perhaps with a hand on its way to
+        // Pause; it folds in seconds.
+        guard vm.expandedLive == nil || vm.expandedLive == "agent" else { return }
+        guard !momentsAreQuiet() else {
+            let work = DispatchWorkItem { [weak self] in self?.raiseOwedAgentRequest() }
+            agentRequestRetry = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.agentRequestRetryDelay, execute: work)
+            return
+        }
+        owedAgentCards.remove(current.id)
         withAnimation(Theme.island(reduceMotion: SystemAppearance.shared.reduceMotion)) {
             vm.expandedLive = "agent"
         }
         refreshCollapsedRects()
         scheduleTimerControlsFold()
+    }
+
+    /// How soon a request held back by full screen alone is tried again. The
+    /// Space change usually asks sooner; this is for a quiet that ends without
+    /// one (a mirror unplugged, a player giving the menu bar back), and runs
+    /// only while a request is owed.
+    static let agentRequestRetryDelay: TimeInterval = 15
+
+    /// Everything on the island that can hold a request back, heard as it
+    /// goes: the panel, a drag, the lock, and each alert.
+    func wireAgentRequests(_ vm: NotchViewModel) {
+        let changes: [AnyPublisher<Void, Never>] = [
+            vm.$isOpen.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$isDropTargeted.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$isLockedPresentation.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$isPeeking.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$hudShown.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$confirmation.map { $0 == nil }.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$ambient.map { $0 == nil }.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+            vm.$updateOffer.map { $0 == nil }.removeDuplicates().map { _ in () }.eraseToAnyPublisher(),
+        ]
+        Publishers.MergeMany(changes)
+            .sink { [weak self] in
+                MainActor.assumeIsolated { self?.considerAgentRequest() }
+            }
+            .store(in: &cancellables)
     }
 
     func timerFinished(_ duration: TimeInterval) {

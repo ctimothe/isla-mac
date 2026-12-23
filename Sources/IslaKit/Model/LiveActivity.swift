@@ -24,24 +24,31 @@ enum LiveActivity: Equatable {
     /// live: it is the one that says something is listening. A timer is a
     /// deadline the person set and outranks the song; a stopwatch counts
     /// up and has no deadline, but is still the person's own; a download is
-    /// the Mac's, under the song and over the Shelf. Music is 13, the Shelf 16.
-    /// An agent waiting for user approval takes priority over timers; a running
-    /// agent stands over music so the song waits as the bubble beside it.
+    /// the Mac's, under the song and over the Shelf. Music is 14, the Shelf 18.
+    ///
+    /// An agent has two places (2026-12-23). Waiting for the person, it is
+    /// over even the timer: nothing goes on until they answer. Otherwise it is
+    /// an app working on its own and waits under the song and under the
+    /// microphone, its result too: a failure opens its card when it comes and
+    /// then stands until it is dismissed, which must not cost the song the
+    /// island. It stood over both at first, so for the length of a build the
+    /// song was a bubble, new tracks announced nothing, and a live or muted
+    /// microphone was nowhere on the island at all.
     var rank: Int {
         switch self {
         // What the person started and is watching stands over the song
-        // (13); what an app does on its own waits under it. A microphone in
+        // (14); what an app does on its own waits under it. A microphone in
         // use is the second: on 2026-11-14 a song was playing while cmux held
         // the microphone, and the island showed the microphone. Muted, it
         // keeps its place (owner, 2026-11-15): the mute is the person's and
         // lasts while the app records, so it waits beside the song as the
         // bubble, where its Unmute is one click away. It ranked last, under
         // the Shelf, until then, and a muted call went out of sight.
-        case .agent(let state): return state.phase == .needsInput ? 10 : 12
-        case .timer: return 11
-        case .stopwatch: return 12
-        case .recording: return 14
-        case .downloads: return 15
+        case .agent(let state): return state.phase == .needsInput ? 11 : 16
+        case .timer: return 12
+        case .stopwatch: return 13
+        case .recording: return 15
+        case .downloads: return 17
         }
     }
 
@@ -116,13 +123,33 @@ enum LiveActivity: Equatable {
             }
             return localized("Downloading %@", first.name)
         case .agent(let state):
-            if state.phase == .needsInput {
-                return state.status.isEmpty
-                    ? localized("%@, needs input", state.title)
-                    : localized("%@, needs input: %@", state.title, state.status)
-            }
-            if state.status.isEmpty { return state.title }
-            return "\(state.title), \(state.status)"
+            return Self.agentLabel(state)
         }
+    }
+
+    /// The agent's state in words, then how far it is. Only "needs input" was
+    /// ever named: a failure was read as "Claude Code, Exit 1", or as plain
+    /// "Claude Code", and the steps the badge shows were not read at all.
+    private static func agentLabel(_ state: AgentActivityState) -> String {
+        let label: String
+        switch (state.phase, state.status.isEmpty) {
+        case (.needsInput, true): label = localized("%@, needs input", state.title)
+        case (.needsInput, false): label = localized("%@, needs input: %@", state.title, state.status)
+        case (.failed, true): label = localized("%@, failed", state.title)
+        case (.failed, false): label = localized("%@, failed: %@", state.title, state.status)
+        case (.done, true): label = localized("%@, done", state.title)
+        case (.done, false): label = localized("%@, done: %@", state.title, state.status)
+        case (.running, true): label = localized("%@, working", state.title)
+        case (.running, false): label = "\(state.title), \(state.status)"
+        }
+        // Done is all of it; a step or a percentage after it says nothing.
+        guard state.phase != .done else { return label }
+        if let step = state.step, let total = state.total, step > 0, total > 0 {
+            return "\(label), \(localized("step %d of %d", min(step, total), total))"
+        }
+        if state.phase == .running, let fraction = state.effectiveProgress {
+            return "\(label), \(localized("%d percent", Int((fraction * 100).rounded())))"
+        }
+        return label
     }
 }

@@ -23,14 +23,14 @@ final class IslandActivityTests: XCTestCase {
         // to stands highest — a timer, a stopwatch, the song — and what an
         // app is doing on its own waits under it: the microphone, a download,
         // the Shelf. A muted microphone keeps its place (owner, 2026-11-15).
-        XCTAssertEqual(IslandActivity.live(.timer(IslandTimerState(kind: .countdown(duration: 60), runningSince: Date(), banked: 0))).rank, 11)
-        XCTAssertEqual(IslandActivity.live(.stopwatch(IslandTimerState(kind: .stopwatch, runningSince: Date(), banked: 0))).rank, 12)
-        XCTAssertEqual(IslandActivity.music.rank, 13)
-        XCTAssertEqual(IslandActivity.live(.recording(CaptureState(microphone: ["a"], camera: false))).rank, 14)
-        XCTAssertEqual(IslandActivity.live(.downloads([DownloadProgress(name: "a.zip", bytesSoFar: 1, totalBytes: 2)])).rank, 15)
-        XCTAssertEqual(IslandActivity.shelf(count: 3).rank, 16)
+        XCTAssertEqual(IslandActivity.live(.timer(IslandTimerState(kind: .countdown(duration: 60), runningSince: Date(), banked: 0))).rank, 12)
+        XCTAssertEqual(IslandActivity.live(.stopwatch(IslandTimerState(kind: .stopwatch, runningSince: Date(), banked: 0))).rank, 13)
+        XCTAssertEqual(IslandActivity.music.rank, 14)
+        XCTAssertEqual(IslandActivity.live(.recording(CaptureState(microphone: ["a"], camera: false))).rank, 15)
+        XCTAssertEqual(IslandActivity.live(.downloads([DownloadProgress(name: "a.zip", bytesSoFar: 1, totalBytes: 2)])).rank, 17)
+        XCTAssertEqual(IslandActivity.shelf(count: 3).rank, 18)
         XCTAssertEqual(
-            IslandActivity.live(.recording(CaptureState(microphone: ["a"], camera: false, muted: true))).rank, 14
+            IslandActivity.live(.recording(CaptureState(microphone: ["a"], camera: false, muted: true))).rank, 15
         )
         XCTAssertNil(IslandActivity.none.rank, "the bare notch is not an activity")
 
