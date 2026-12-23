@@ -28,7 +28,7 @@ struct SettingsPane: View {
     /// and Try Again only call into it.
     let media: MediaController
     @ObservedObject var localLyrics: LocalLyricsLibrary
-    /// Low Power Mode from the Alert: its switch shows what macOS answered,
+    /// Click Alert for Low Power Mode: its switch shows what macOS answered,
     /// never what was pressed.
     @ObservedObject var lowPower: LowPowerApproval
     var onLyricsVisibilityChanged: () -> Void = {}
@@ -159,8 +159,6 @@ struct SettingsPane: View {
     /// `volumeKeysRefused`, received the same way.
     @State private var keysRefused = false
 
-    static let localLyricsPrivacyCopyKey = "Lyrics stay on this Mac."
-
     // The Privacy card's notes are static so a test can read exactly what the
     // pane draws, and each literal sits inside `localized(...)` so
     // test-localizations.sh sees it used.
@@ -182,9 +180,11 @@ struct SettingsPane: View {
     }
 
     /// Under Include Images and Keep Pinned Items: where the history lives and
-    /// what the one switch that saves anything saves (spec §9.4).
+    /// what the one switch that saves anything saves (spec §9.4). Pictures are
+    /// named apart because their bytes are written to disk while Isla runs
+    /// (`ClipImageSpool`); "kept in memory" was only true of the text.
     static var clipboardMemoryNote: String {
-        localized("History is kept in memory and empties when Isla quits. Keep Pinned Items saves only your pins, on this Mac.")
+        localized("History empties when Isla quits. Text is kept in memory, images in temporary files. Keep Pinned Items saves only your pins, on this Mac.")
     }
 
     /// The note under Clipboard History while it is off. "Copies are not
@@ -264,7 +264,7 @@ struct SettingsPane: View {
                     // Spotify said: a control that disappears owes a sentence.
                     line = refusal.explanation
                 } else if connected, storage == .unavailable {
-                    line = localized("Cannot be stored on this Mac.")
+                    line = localized("Isla can’t save your Spotify sign-in on this Mac.")
                 }
             }
         }
@@ -671,7 +671,8 @@ struct SettingsPane: View {
                 drawnValueWidth: 52,
                 commit: commitBodyWidth
             )
-        case .quietInFullScreen, .charging, .headphones, .newTracks, .lowBattery, .fullBattery, .recording, .downloads:
+        case .quietInFullScreen, .charging, .headphones, .newTracks, .lowBattery, .fullBattery, .recording, .downloads,
+             .agents:
             switchRow(row, isOn: flagBinding(row))
         case .lowPowerFromAlert:
             // Flipping it brings macOS's own administrator dialog (spec §13);
@@ -938,8 +939,13 @@ struct SettingsPane: View {
             // Quit is the only way out of an app that Force Quit does not list,
             // so it is a button in the last section of the pane the welcome page
             // points at, not a footer to scroll to (H-003).
-            HStack(alignment: .center, spacing: 8) {
-                Text(localized("Nothing but update checks leaves your Mac unasked."))
+            //
+            // The line names both requests no press and no opt-in stands
+            // behind: the update check and `PlayerBridge.artwork`'s Spotify
+            // cover. It runs to two lines, so the button keeps to the first
+            // one's baseline; centred, it would drop towards the fold.
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(localized("On its own, Isla only checks GitHub for updates and sometimes loads a cover from Spotify."))
                     .islandFont(SettingsLayout.footnoteRole, weight: .regular)
                     .foregroundStyle(Theme.settingsSecondaryLabel)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1062,12 +1068,15 @@ struct SettingsPane: View {
             push(row.title) { importLocalLyrics() }
         case .rescanLocalLyrics:
             push(row.title) { rescanLocalLyrics() }
+        // Each question names what its own press does. "Delete These Files"
+        // stood on all three, over one that deletes no file, one that can be
+        // undone from the Trash, and this one, which cannot be undone.
         case .clearImportedLyrics:
-            ConfirmPushButton(title: row.title, armedTitle: localized("Delete These Files"), native: true) {
+            ConfirmPushButton(title: row.title, armedTitle: localized("Delete Permanently"), native: true) {
                 clearImportedLyrics()
             }
         case .clearBindings:
-            ConfirmPushButton(title: row.title, armedTitle: localized("Delete These Files"), native: true) {
+            ConfirmPushButton(title: row.title, armedTitle: localized("Reset Matches and Timing"), native: true) {
                 clearBindingsAndTimingCorrections()
             }
         case .translationLanguages:
@@ -1090,7 +1099,7 @@ struct SettingsPane: View {
             push(row.title) { screenshotVault.reveal() }
         case .clearScreenshotsFolder:
             ConfirmPushButton(
-                title: clearTitle, armedTitle: localized("Delete These Files"),
+                title: clearTitle, armedTitle: localized("Move to Trash"),
                 disabled: screenshotUsage.files == 0 || clearingScreenshots, native: true
             ) {
                 clearScreenshots()

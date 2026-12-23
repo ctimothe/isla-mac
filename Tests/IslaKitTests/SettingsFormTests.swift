@@ -179,7 +179,7 @@ final class SettingsFormTests: XCTestCase {
         let headings = root.all(role: "AXHeading").map(\.label)
         XCTAssertFalse(headings.contains(localized("Now Playing")) || headings.contains(localized("Automation")), root.dump)
         XCTAssertEqual(
-            headings.prefix(2), ["Music", "In the player"].map { localized($0) }[...], "Music opens on its own group\n\(root.dump)"
+            headings.prefix(2), ["Music", "In the Player"].map { localized($0) }[...], "Music opens on its own group\n\(root.dump)"
         )
     }
 
@@ -379,7 +379,9 @@ final class SettingsFormTests: XCTestCase {
         for section in [SettingsSection.music, .tools, .about] {
             let root = await SettingsFixture.tree(isolated, section: section, height: 2600)
             XCTAssertTrue(
-                root.all(role: "AXButton").filter { [localized("Delete These Files"), localized("Disconnect")].contains($0.label) }.isEmpty,
+                root.all(role: "AXButton").filter {
+                    ["Delete Permanently", "Move to Trash", "Reset Matches and Timing", "Disconnect"].map { localized($0) }.contains($0.label)
+                }.isEmpty,
                 "\(section) rests unarmed\n\(root.dump)"
             )
         }

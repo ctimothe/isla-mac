@@ -106,10 +106,11 @@ enum SettingsDefault: Equatable {
 @MainActor
 enum SettingsRowID: String, CaseIterable, Hashable {
     // General
-    case launchAtLogin, openLoginItems, openOnHover, hoverDelay, swipeToOpen, quietInFullScreen, panelWidth
+    case launchAtLogin, openLoginItems, openOnHover, hoverDelay, swipeToOpen, panelWidth
     case charging, headphones, newTracks, volumeAndBrightness, accessibilityPermission
-    // The island shows, added 2026-11-14 (plan `2026-11-14-islandcn-activities`)
+    // The Island Shows, added 2026-11-14 (plan `2026-11-14-islandcn-activities`)
     case lowBattery, lowPowerFromAlert, fullBattery, recording, downloads
+    case agents, quietInFullScreen
     // Tools: Clipboard
     case clipboardHistory, includeImages, keepPinned
     // Privacy
@@ -156,7 +157,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     var kind: Kind {
         switch self {
         case .launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .charging, .headphones, .newTracks, .volumeAndBrightness,
-             .lowBattery, .lowPowerFromAlert, .fullBattery, .recording, .downloads,
+             .lowBattery, .lowPowerFromAlert, .fullBattery, .recording, .downloads, .agents,
              .clipboardHistory, .includeImages, .keepPinned, .coverClipboard, .coverTranslate, .hideFromRecording,
              .musicOnly, .volumeAndOutput, .lyricBand, .showLyrics, .wordKaraoke, .translateLyrics,
              .lookUpLyricsOnline, .showOnLockScreen, .restAsBanner, .translateOnline, .keepHistory, .speakButton,
@@ -205,11 +206,12 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .charging: return localized("Charger Connected")
         case .headphones: return localized("Headphones Connecting")
         case .newTracks: return localized("New Tracks")
-        case .lowBattery: return localized("Low Battery Warning")
-        case .lowPowerFromAlert: return localized("Low Power Mode from the Alert")
+        case .lowBattery: return localized("Low Battery Alert")
+        case .lowPowerFromAlert: return localized("Click Alert for Low Power Mode")
         case .fullBattery: return localized("Fully Charged")
         case .recording: return localized("Microphone and Camera")
         case .downloads: return localized("Downloads")
+        case .agents: return localized("Agents and Scripts")
         case .volumeAndBrightness: return localized("Volume and Brightness")
         case .accessibilityPermission: return localized("Accessibility")
         case .clipboardHistory: return localized("Clipboard History")
@@ -233,7 +235,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .lyricBand: return localized("Lyric Band")
         case .showLyrics: return localized("Show Lyrics")
         case .wordKaraoke: return localized("Word Karaoke")
-        case .showNextLineEarly: return localized("Show next line early")
+        case .showNextLineEarly: return localized("Show Next Line Early")
         case .lyricDelay: return localized("Lyric Delay")
         case .resetLyricDelay: return localized("Reset Lyric Delay")
         case .translateLyrics: return localized("Translate Lyrics")
@@ -244,9 +246,12 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .importLRC: return localized("Import LRC…")
         case .rescanLocalLyrics: return localized("Rescan Local Lyrics")
         case .clearImportedLyrics: return localized("Clear Imported Lyrics")
-        case .clearBindings: return localized("Clear Bindings and Timing Corrections")
+        // The ellipsis is the difference between the button and its own question
+        // ("Reset Matches and Timing", armed): with the same words in both, the
+        // first press would look and sound as if it had done nothing.
+        case .clearBindings: return localized("Reset Matches and Timing…")
         case .libraryFolders: return localized("Local Lyrics Library")
-        case .unassignedCorrections: return localized("Unassigned timing corrections")
+        case .unassignedCorrections: return localized("Timing Without a Song")
         case .showOnLockScreen: return localized("Show on Lock Screen")
         case .cardStyle: return localized("Card Style")
         case .restAsBanner: return localized("Rest as Banner")
@@ -285,7 +290,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     }
 
     /// The glyph at the head of the few rows that carry one (spec §10's
-    /// boards): the island's three moments, and the About section's plain rows.
+    /// boards): what the island shows, and the About section's plain rows.
     /// Every other row is its label alone — the single list wore a glyph on
     /// each row and read as a menu, which the grouped form is not.
     var icon: String? {
@@ -297,6 +302,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .fullBattery: return "battery.100percent.bolt"
         case .recording: return "mic.fill"
         case .downloads: return "arrow.down.circle"
+        case .agents: return "curlybraces"
         case .volumeAndBrightness: return "speaker.wave.2"
         case .copyDiagnostics: return SettingsIcon.copyDiagnostics
         case .reportProblem: return SettingsIcon.reportProblem
@@ -324,6 +330,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         case .fullBattery: return NotchViewModel.fullBatteryKey
         case .recording: return NotchViewModel.recordingKey
         case .downloads: return NotchViewModel.downloadsKey
+        case .agents: return NotchViewModel.agentsKey
         case .volumeAndBrightness: return SettingsTable.volumeAndBrightnessKey
         case .clipboardHistory: return NotchViewModel.clipboardHistoryKey
         case .includeImages: return NotchViewModel.clipboardIncludeImagesKey
@@ -376,6 +383,9 @@ enum SettingsRowID: String, CaseIterable, Hashable {
         // Downloads — and Downloads asks macOS for the folder: off until
         // chosen (CLAUDE.md, hard constraints; checklist, Scope divergence).
         case .recording, .downloads: return .off
+        // On: Isla watches nothing for it. It draws only what a link or a
+        // shortcut hands it, and sends none of that anywhere.
+        case .agents: return .on
         case .volumeAndBrightness: return .off
         case .clipboardHistory, .includeImages: return .on
         case .keepPinned: return .off
@@ -478,7 +488,7 @@ struct SettingsContext: Equatable {
     var volumeKeysRefused = false
     var opensOnHover = false
     var launchNote: String? = nil
-    /// The line under Low Power Mode from the Alert: what switching it on
+    /// The line under Click Alert for Low Power Mode: what switching it on
     /// asks, or what the last answer was (`LowPowerApproval.footnote`).
     var lowPowerNote = LowPowerApproval.footnote(isOn: false, note: nil)
     var offersLoginItems = false
@@ -572,22 +582,22 @@ enum SettingsTable {
         // The hover delay is only worth a row while a hover is what opens the
         // panel; the default is nearly instant, which suits a real notch.
         if c.opensOnHover { first.append(.hoverDelay) }
-        first += [.swipeToOpen, .quietInFullScreen, .panelWidth]
+        first += [.swipeToOpen, .panelWidth]
         blocks.append(.group(first))
         if let note = c.launchNote { blocks.append(.footnote(note)) }
         if c.offersLoginItems { blocks.append(.buttons([.openLoginItems])) }
         blocks.append(.footnote(localized("Click the notch to open the panel. Open on Hover also opens it when the pointer rests there.")))
 
-        blocks.append(.header(localized("The island shows")))
+        blocks.append(.header(localized("The Island Shows")))
         var shows: [SettingsRowID] = []
-        // Only on a Mac with a battery to report on. Low Power Mode from the
-        // Alert sits under the alert it acts for, with its own footnote
+        // Only on a Mac with a battery to report on. Click Alert for Low Power
+        // Mode sits under the alert it acts for, last, with its own footnote
         // (board `SettingsLowPowerApproval`), so the battery rows are a group
-        // of their own.
+        // of their own. All of them: Fully Charged was left behind beside the
+        // headphones when the group was split off.
         if c.hasBattery {
-            blocks.append(.group([.charging, .lowBattery, .lowPowerFromAlert]))
+            blocks.append(.group([.charging, .fullBattery, .lowBattery, .lowPowerFromAlert]))
             blocks.append(.footnote(c.lowPowerNote))
-            shows.append(.fullBattery)
         }
         shows += [.headphones, .newTracks, .recording, .downloads]
         if c.offersVolumeAndBrightness { shows.append(.volumeAndBrightness) }
@@ -624,6 +634,22 @@ enum SettingsTable {
                 "Isla has the permission but macOS isn’t passing it the volume and brightness keys yet. Switch Volume and Brightness off and on again; if that doesn’t help, restart the Mac."
             )))
         }
+        // The one activity other software starts: any script, app or link can
+        // open `isla://agent/…`, so the row says who it is that speaks here,
+        // and that what they say goes no further. Without a row the only
+        // answer to a tool that misbehaved was Dismiss, each time.
+        blocks += [
+            .group([.agents]),
+            .footnote(localized("Shows what an agent, script or shortcut tells Isla, and when it needs you. Isla sends none of it off this Mac.")),
+        ]
+        // Last, under everything it can hold back. It sat among the ways to
+        // open the panel with no footnote, and which alerts it quiets was not
+        // to be guessed: the battery's and a timer's are not among them
+        // (`NotchController.momentsAreQuiet(presentingOnly:)`).
+        blocks += [
+            .group([.quietInFullScreen]),
+            .footnote(localized("New tracks, headphones, updates and agent requests stay quiet while an app is full screen. Battery and timer alerts still show.")),
+        ]
         // Why the island moves or looks the way it does when the Mac asks for
         // less motion, less transparency or more contrast (M-34).
         if let following = c.followingYourMac { blocks.append(.footnote(following)) }
@@ -661,7 +687,7 @@ enum SettingsTable {
             .group([.shortcutOpenPanel, .shortcutClipboard, .shortcutLyrics, .shortcutTranslate]),
         ]
         for note in c.shortcutNotes { blocks.append(.footnote(note)) }
-        blocks.append(.footnote(localized("Records a new shortcut. Press Delete to clear it, Escape to cancel.")))
+        blocks.append(.footnote(localized("Click a shortcut, then press the new keys. Delete clears it, Escape cancels.")))
         if c.canRestoreShortcuts { blocks.append(.buttons([.restoreShortcuts])) }
         return blocks
     }
@@ -699,7 +725,7 @@ enum SettingsTable {
         ]
         blocks += playersOnThisMac(c)
         blocks += [
-            .header(localized("In the player")),
+            .header(localized("In the Player")),
             .group([.volumeAndOutput, .lyricBand]),
             .footnote(localized("Output Button puts the sound output menu in the player. Lyric Band is the sung line and the next one, under the title.")),
         ]
@@ -755,9 +781,13 @@ enum SettingsTable {
             .footnote(LyricTranslation.settingsNote(onlineEnabled: c.onlineTranslation)),
             .header(localized("Online")),
             .group([.lookUpLyricsOnline]),
+            // Off, it speaks for this switch alone. "Lyrics stay on this Mac."
+            // was false with Translate Lyrics and Translate Online on: lines
+            // the Mac cannot translate go to MyMemory (`LyricTranslation`),
+            // as the Translation footnote just above says.
             .footnote(c.onlineLyrics
                 ? localized("Asks LRCLIB for tracks no local file matches. It sends the title, artist, album and length — nothing about you.")
-                : localized("Lyrics stay on this Mac.")),
+                : localized("Isla does not look up lyrics online.")),
             .header(localized("Local Lyrics Library")),
             .buttons([.openLyricsFolder, .addLyricsFolder, .importLRC]),
         ]
@@ -771,7 +801,7 @@ enum SettingsTable {
             .buttons([.clearBindings]),
         ]
         if c.hasUnassignedCorrections {
-            blocks += [.header(localized("Unassigned timing corrections")), .group([.unassignedCorrections])]
+            blocks += [.header(localized("Timing Without a Song")), .group([.unassignedCorrections])]
         }
         return blocks
     }

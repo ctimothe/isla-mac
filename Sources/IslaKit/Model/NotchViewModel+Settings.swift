@@ -116,9 +116,10 @@ extension NotchViewModel {
     static let clipboardIncludeImagesKey = "clipboard.includeImages"
 
     /// Defaults to **on** (spec §14): a picture copied while history is on is
-    /// kept in memory, 12 at most, and gone when Isla quits. Nothing is written
-    /// anywhere and nothing leaves the Mac, which is why this one is allowed to
-    /// start on; Save Clipboard Screenshots, which does write, stays off.
+    /// kept in a private temporary file (`ClipImageSpool`), 12 at most, and
+    /// gone when Isla quits (after a crash, at the next launch). Nothing leaves
+    /// the Mac, which is why this one is allowed to start on; Save Clipboard
+    /// Screenshots, which files copies in Pictures, stays off.
     static var clipboardIncludeImagesEnabled: Bool { SettingsRowID.includeImages.isOn(in: .standard) }
 
     func setClipboardIncludeImages(_ enabled: Bool) {
@@ -267,7 +268,7 @@ extension NotchViewModel {
     /// Mac can do itself still stays on it, switch or no switch.
     static var onlineTranslationEnabled: Bool { SettingsRowID.translateOnline.isOn(in: .standard) }
 
-    // MARK: The island's three moments (spec §10: "The island shows")
+    // MARK: The island's three moments (spec §10: "The Island Shows")
 
     /// Charging, Headphones Connecting and New Tracks (redesign 2026-10-15,
     /// spec §10). The rows were called Show Charging, Show Headphones Connecting
@@ -295,13 +296,16 @@ extension NotchViewModel {
         SettingsRowID.charging.isOn(in: defaults)
     }
 
-    /// Low Battery Warning and Fully Charged (spec §19.5 a, b), both on:
+    /// Low Battery Alert and Fully Charged (spec §19.5 a, b), both on:
     /// IOKit's battery readings, no permission, nothing leaves the Mac.
     static let lowBatteryKey = "island.lowBattery"
     static let fullBatteryKey = "island.fullBattery"
     /// Microphone and Camera, and Downloads (plan 2026-11-14 S4, S5): off.
     static let recordingKey = "island.recording"
     static let downloadsKey = "island.downloads"
+    /// Agents and Scripts: on. Off, `isla://agent` links and the Shortcuts
+    /// actions are ignored, and what was showing is taken down.
+    static let agentsKey = "island.agents"
     static var lowBatteryEnabled: Bool { SettingsRowID.lowBattery.isOn(in: .standard) }
     static var fullBatteryEnabled: Bool { SettingsRowID.fullBattery.isOn(in: .standard) }
 

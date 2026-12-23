@@ -40,10 +40,6 @@ final class SettingsPaneTests: XCTestCase {
         XCTAssertTrue(vm.wantsKeyboard)
     }
 
-    func testSettingsCopyPromisesLocalOnlyLyrics() {
-        XCTAssertEqual(SettingsPane.localLyricsPrivacyCopyKey, "Lyrics stay on this Mac.")
-    }
-
     /// The cover switches say what they do. Titled only with the tab's name
     /// ("Clipboard", in Russian just "Буфер") and sitting under Clipboard
     /// History, they read as a second way to turn the tab off, and four
@@ -131,10 +127,10 @@ final class SettingsPaneTests: XCTestCase {
         // the row is not there to count, which is correct and not a missing switch.
         let expected: [SettingsSection: [String]] = [
             .general: ["Launch at Login", "Open on Hover", "Swipe to Open and Close", "Quiet in Full Screen"]
-                + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Warning", "Low Power Mode from the Alert", "Fully Charged"] : [])
+                + (AmbientWatch.hasBattery ? ["Charger Connected", "Low Battery Alert", "Click Alert for Low Power Mode", "Fully Charged"] : [])
                 // Volume and Brightness joined in R5 (spec §12), off by default;
                 // Microphone and Camera and Downloads on 2026-11-14, off by default.
-                + ["Headphones Connecting", "New Tracks", "Microphone and Camera", "Downloads", "Volume and Brightness"],
+                + ["Headphones Connecting", "New Tracks", "Microphone and Camera", "Downloads", "Volume and Brightness", "Agents and Scripts"],
             .privacy: [PrivacyMode.Section.clipboard.settingsTitle, PrivacyMode.Section.translate.settingsTitle,
                        "Hide from Screen Recording"],
             .music: ["Music Only", "Output Button", "Lyric Band",
@@ -298,7 +294,7 @@ final class SettingsPaneTests: XCTestCase {
         XCTAssertTrue(root.all(role: "AXHeading").contains { $0.label == localized("Automation") }, root.dump)
     }
 
-    /// ly/READ-02: "Show next line early" is one radio group of four options
+    /// ly/READ-02: "Show Next Line Early" is one radio group of four options
     /// — Off, Auto, 0.3 s, 0.5 s — with Auto on until the listener chooses,
     /// and the old 0.25 s and 0.75 s gone. The row sits on a LyricsStore over a
     /// private suite: the pane's own store reads the owner's real defaults,
@@ -311,7 +307,7 @@ final class SettingsPaneTests: XCTestCase {
         )
         let root = await SettingsFixture.tree(isolated, section: .music, height: 2600, lyrics: lyrics)
         let group = try XCTUnwrap(
-            root.all(role: "AXRadioGroup").first { $0.label == localized("Show next line early") },
+            root.all(role: "AXRadioGroup").first { $0.label == localized("Show Next Line Early") },
             root.dump
         )
         let buttons = group.all(role: "AXRadioButton")
