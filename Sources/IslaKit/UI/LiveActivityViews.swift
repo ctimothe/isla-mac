@@ -15,10 +15,15 @@ enum LiveActivityLayout {
     /// Calm lagoon teal for an active background agent (`#2DD4BF`).
     static let agentLagoon = Color(red: 45.0 / 255, green: 212.0 / 255, blue: 191.0 / 255)
 
+    /// An agent waiting for the person: the system yellow (`#FFD60A`). It was
+    /// the timer's orange, which is the microphone's too, so one colour meant
+    /// three things on the shut island.
+    static let agentAttention = Color(red: 1, green: 214.0 / 255, blue: 10.0 / 255)
+
     static func agentTint(for phase: AgentActivityState.Phase) -> Color {
         switch phase {
         case .running: return agentLagoon
-        case .needsInput: return timerOrange
+        case .needsInput: return agentAttention
         case .done: return Theme.chargingGreen
         case .failed: return Theme.lowBatteryRed
         }
@@ -36,13 +41,15 @@ enum LiveActivityLayout {
         case .stopwatch: return 140
         case .recording, .downloads: return NotchMetrics.compactShelfExtension
         case .agent(let state):
-            return state.stepBadge != nil ? 96 : NotchMetrics.compactShelfExtension
+            // The steps are read out while it runs; every other phase is a glyph.
+            return state.phase == .running && state.stepBadge != nil ? 96 : NotchMetrics.compactShelfExtension
         }
     }
 
     /// The timer's, stopwatch's and microphone's controls (the iPhone's
-    /// expanded timer): the Medium step of the three-step scale, 336 × 120 at
-    /// 24 / 36, Battery Low's shape. It was 335.4 × 120.
+    /// expanded timer), and an agent's card with no button to hold: the Medium
+    /// step of the three-step scale, 336 × 120 at 24 / 36, Battery Low's
+    /// shape. It was 335.4 × 120.
     static let controlsShape = ExpandedAlertShape.batteryLow
     /// Timer Done, the Full Battery card's size.
     static let doneShape = ExpandedAlertShape.batteryFull
@@ -50,8 +57,15 @@ enum LiveActivityLayout {
     /// goes under 0.50), the weight the battery alerts' line has.
     static let doneLabelOpacity: Double = 0.55
 
+    /// The card a click opens: the controls' Medium, or the Agent's own step
+    /// (`AgentCardLayout.shape`).
+    static func cardShape(for live: LiveActivity) -> ExpandedAlertShape {
+        if case .agent(let state) = live { return AgentCardLayout.shape(for: state) }
+        return controlsShape
+    }
+
     static func bodySize(_ live: LiveActivity, expanded: Bool, notchSize: CGSize, bodyWidth: CGFloat) -> CGSize {
-        if expanded, live.hasControls { return controlsShape.bodySize(notchSize: notchSize, bodyWidth: bodyWidth) }
+        if expanded, live.hasControls { return cardShape(for: live).bodySize(notchSize: notchSize, bodyWidth: bodyWidth) }
         return CGSize(width: min(notchSize.width + extensionWidth(live), bodyWidth), height: notchSize.height)
     }
 
@@ -74,13 +88,24 @@ struct LiveCompactHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            LiveGlyph(live: live)
+            mark
                 .padding(.leading, LiveActivityLayout.wingInset)
             Spacer(minLength: 0)
             LiveValue(live: live, compact: true, reduceMotion: reduceMotion)
                 .padding(.trailing, LiveActivityLayout.wingInset)
         }
         .frame(width: size.width, height: size.height)
+    }
+
+    /// An agent's left wing says whose it is and its right one how it goes;
+    /// every other activity is known by its symbol.
+    @ViewBuilder
+    private var mark: some View {
+        if case .agent(let state) = live {
+            AgentMark(state: state)
+        } else {
+            LiveGlyph(live: live)
+        }
     }
 }
 
@@ -105,8 +130,11 @@ struct LiveGlyph: View {
         case .downloads: return "arrow.down.circle.fill"
         case .agent(let state):
             switch state.phase {
-            case .running: return "bolt.fill"
-            case .needsInput, .failed: return "exclamationmark.circle"
+            // A script's braces: the bolt it had is the charger's.
+            case .running: return "curlybraces"
+            // Two shapes, not one in two colours.
+            case .needsInput: return "exclamationmark.circle"
+            case .failed: return "xmark.circle.fill"
             case .done: return "checkmark.circle.fill"
             }
         }
@@ -411,20 +439,23 @@ enum TimerControl: Equatable {
 }
 
 /// A 44 pt circle in its colour at 0.25, its symbol in the colour; pressed,
-/// the circle deepens, as the update alert's capsules do.
-private struct RoundControlStyle: ButtonStyle {
+/// the circle deepens, as the update alert's capsules do. The Agent card's
+/// Dismiss is the same circle, smaller.
+struct RoundControlStyle: ButtonStyle {
     let fill: Color
     let increaseContrast: Bool
+    var side: CGFloat = 44
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .foregroundStyle(fill)
-            .frame(width: 44, height: 44)
+            .frame(width: side, height: side)
             .background(fill.opacity(0.25 * (configuration.isPressed ? 1.6 : 1)), in: Circle())
             .overlay {
                 if increaseContrast { Circle().strokeBorder(fill.opacity(0.6), lineWidth: 1) }
             }
             .contentShape(Circle())
+            .panelFocusRing(Circle())
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 }
