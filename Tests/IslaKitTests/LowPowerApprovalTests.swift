@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 @testable import IslaKit
 
-/// Low Power Mode from the Alert (spec §5.6, §13, §17). Every test stands a
+/// Click Alert for Low Power Mode (spec §5.6, §13, §17). Every test stands a
 /// recording shell in for the real one: nothing here runs `sudo`,
 /// `osascript`, `visudo` or `pmset`, and nothing touches `/etc`.
 @MainActor
@@ -16,9 +16,8 @@ final class LowPowerApprovalTests: XCTestCase {
         /// What the rule file's existence reads as; `done` on the install
         /// script creates it, on the remove script deletes it.
         var ruleInstalled = false
-        /// `sudo -n -l` for turning the mode on, and for turning it off.
-        var sudoListStatus: Int32? = 0
-        var sudoListOffStatus: Int32? = 0
+        /// What `sudo -n -ll` prints; nil when it fails or is stuck.
+        var listing: String? = SudoListingTests.bothRules
         var pmsetStatus: Int32? = 0
         var pmsetOffStatus: Int32? = 0
         /// The battery's `lowpowermode` as `pmset -g custom` prints it; nil
@@ -41,20 +40,23 @@ final class LowPowerApprovalTests: XCTestCase {
             lock.withLock {
                 _runs.append([path] + arguments)
                 let off = arguments.last == "0"
-                if arguments.contains("-l") { return off ? sudoListOffStatus : sudoListStatus }
                 return off ? pmsetOffStatus : pmsetStatus
             }
         }
 
         func output(_ path: String, _ arguments: [String], timeout: TimeInterval) -> String? {
             lock.withLock {
+                if path == "/usr/bin/sudo", arguments == ["-n", "-ll"] {
+                    _runs.append([path] + arguments)
+                    return listing
+                }
                 guard path == "/usr/bin/pmset", arguments == ["-g", "custom"], let batteryLowPowerMode else { return nil }
                 return "Battery Power:\n lowpowermode         \(batteryLowPowerMode)\n sleep                1\nAC Power:\n lowpowermode         0\n"
             }
         }
 
         /// Every `pmset` the shell ran through `sudo -n`, the checks left out.
-        var pmsetRuns: [[String]] { runs.filter { !$0.contains("-l") } }
+        var pmsetRuns: [[String]] { runs.filter { !$0.contains("-ll") } }
 
         func fileExists(_ path: String) -> Bool {
             lock.withLock { path == LowPowerApproval.rulePath && ruleInstalled }
@@ -115,14 +117,30 @@ final class LowPowerApprovalTests: XCTestCase {
 
     /// A name that is not a plain account name never reaches a root-owned file.
     func testANameThatIsNotAPlainAccountNameIsRefused() async {
-        for bad in ["", "Elshod", "a b", "x'; rm -rf /", "root\nALL", "-n", "a\"b", "ünï"] {
+        for bad in ["", "a b", "x'; rm -rf /", "root\nALL", "-n", "a\"b", "ünï", "ALL", "elshod\n", "Els\\hod", "%admin",
+                    "El,ALL", "El=(ALL)", "#501", "+Net", "!Elshod", "El:shod", "$(id)", "Ünï"] {
             XCTAssertNil(LowPowerApproval.rule(for: bad), bad)
         }
         let approval = approval(user: "x' ALL=(ALL) ALL #")
         await approval.set(true)
         XCTAssertFalse(approval.isOn)
-        XCTAssertEqual(approval.note, .refused)
+        XCTAssertEqual(approval.note, .unsupportedName, "not 'switch it on to ask again', which could never succeed")
         XCTAssertTrue(shell.administrator.isEmpty, "nothing was asked, nothing ran")
+    }
+
+    /// Bare, sudoers reads capitals as an alias or a keyword; in quotes they
+    /// are only a name. The rest of the rule is the same two commands.
+    func testANameWithCapitalsIsQuotedAndNothingElseChanges() async throws {
+        let commands = " ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1, /usr/bin/pmset -b lowpowermode 0"
+        for name in ["Elshod", "ADMIN", "Defaults", "El.Sh-od_1"] {
+            XCTAssertEqual(LowPowerApproval.rule(for: name), "\"\(name)\"" + commands)
+        }
+        let approval = approval(user: "Elshod")
+        await approval.set(true)
+        XCTAssertEqual(approval.note, .approved)
+        let script = try XCTUnwrap(shell.administrator.first?.script)
+        XCTAssertTrue(script.contains("'\"Elshod\"" + commands + "'"), "inside the shell's single quotes")
+        XCTAssertTrue(script.contains("/usr/sbin/visudo -cf"))
     }
 
     func testApprovedTheRowStaysOnAndTheRuleIsChecked() async {
@@ -133,9 +151,8 @@ final class LowPowerApprovalTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: LowPowerApproval.key))
         XCTAssertEqual(shell.administrator.map(\.script),
                        [LowPowerApproval.installScript(rule: "elshod ALL=(root) NOPASSWD: /usr/bin/pmset -b lowpowermode 1, /usr/bin/pmset -b lowpowermode 0")])
-        XCTAssertEqual(shell.runs, [["/usr/bin/sudo", "-n", "-l", "/usr/bin/pmset", "-b", "lowpowermode", "1"],
-                                    ["/usr/bin/sudo", "-n", "-l", "/usr/bin/pmset", "-b", "lowpowermode", "0"]],
-                       "both commands confirmed with sudo -n -l, which cannot prompt")
+        XCTAssertEqual(shell.runs, [["/usr/bin/sudo", "-n", "-ll"]],
+                       "both commands confirmed with one sudo -n -ll, which cannot prompt")
     }
 
     func testCancellingTheDialogPutsTheRowBackOff() async {
@@ -152,7 +169,7 @@ final class LowPowerApprovalTests: XCTestCase {
     /// row stays on so it can remove the file, and the click opens Battery
     /// settings.
     func testARuleSudoDoesNotTakeKeepsTheRowOnSoItCanBeRemoved() async {
-        shell.sudoListStatus = 1
+        shell.listing = SudoListingTests.overridden
         let approval = approval()
         await approval.set(true)
         XCTAssertTrue(approval.isOn)
@@ -160,7 +177,7 @@ final class LowPowerApprovalTests: XCTestCase {
         XCTAssertFalse(approval.clickTurnsItOn)
         let turnedOn = await approval.turnOnLowPowerMode()
         XCTAssertFalse(turnedOn)
-        XCTAssertFalse(shell.runs.contains { $0.contains("/usr/bin/pmset") && !$0.contains("-l") }, "no pmset tried")
+        XCTAssertFalse(shell.runs.contains { $0.contains("/usr/bin/pmset") && !$0.contains("-ll") }, "no pmset tried")
         shell.answer = .done
         await approval.set(false)
         XCTAssertFalse(shell.ruleInstalled, "switching it off removed the file")
@@ -170,7 +187,7 @@ final class LowPowerApprovalTests: XCTestCase {
         let approval = approval()
         await approval.set(true)
         shell.pmsetStatus = 1
-        shell.sudoListStatus = 1
+        shell.listing = SudoListingTests.overridden
         let turnedOn = await approval.turnOnLowPowerMode()
         XCTAssertFalse(turnedOn)
         XCTAssertEqual(approval.note, .notWorking)
@@ -183,7 +200,7 @@ final class LowPowerApprovalTests: XCTestCase {
         // `sudo rm /etc/sudoers.d/isla-lowpowermode` while Isla runs.
         shell.ruleInstalled = false
         shell.pmsetStatus = 1
-        shell.sudoListStatus = 1
+        shell.listing = SudoListingTests.overridden
         let turnedOn = await approval.turnOnLowPowerMode()
         XCTAssertFalse(turnedOn)
         XCTAssertFalse(approval.isOn, "no rule, so the row is off, as at launch")
@@ -194,7 +211,7 @@ final class LowPowerApprovalTests: XCTestCase {
     func testAtLaunchAnInstalledRuleSudoRefusesStaysOnAndSaysSo() async {
         defaults.set(true, forKey: LowPowerApproval.key)
         shell.ruleInstalled = true
-        shell.sudoListStatus = nil
+        shell.listing = nil
         let approval = approval()
         await approval.reconcile()
         XCTAssertTrue(approval.isOn, "a slow or refusing sudo is not a missing file")
@@ -289,13 +306,63 @@ final class LowPowerApprovalTests: XCTestCase {
         let approval = approval()
         await approval.set(true)
         _ = await approval.turnOnLowPowerMode()
+        shell.batteryLowPowerMode = 1
         shell.pmsetOffStatus = nil
         await approval.chargerConnected()
         XCTAssertTrue(approval.turnedOnByIsla)
+        XCTAssertEqual(approval.note, .turnOffFailed, "the mode is still on, and the row says so")
+        XCTAssertTrue(approval.isOn)
+        XCTAssertTrue(approval.clickTurnsItOn, "the rule still stands")
         XCTAssertTrue(shell.administrator.count == 1, "nothing prompts")
         shell.pmsetOffStatus = 0
         await approval.chargerConnected()
         XCTAssertFalse(approval.turnedOnByIsla)
+        XCTAssertNil(approval.note, "off at last, so there is nothing to say")
+    }
+
+    /// The case the old check missed: a rule another one overrides.
+    func testARuleOverriddenSinceSaysSoOnTheChargerAndStopsTheClick() async {
+        let approval = approval()
+        await approval.set(true)
+        _ = await approval.turnOnLowPowerMode()
+        shell.batteryLowPowerMode = 1
+        shell.listing = SudoListingTests.overridden
+        shell.pmsetOffStatus = 1
+        await approval.chargerConnected()
+        XCTAssertEqual(approval.note, .turnOffFailed)
+        XCTAssertFalse(approval.clickTurnsItOn, "sudo asks for a password, so the click opens Battery settings")
+        XCTAssertEqual(shell.administrator.count, 1, "nothing prompts")
+        // The owner turns the mode off himself: nothing is left to do.
+        shell.batteryLowPowerMode = 0
+        await approval.chargerConnected()
+        XCTAssertFalse(approval.turnedOnByIsla)
+        XCTAssertEqual(approval.note, .notWorking)
+    }
+
+    func testARuleGoneAtThePlugInPutsTheRowOffAndSaysTheModeStaysOn() async {
+        let approval = approval()
+        await approval.set(true)
+        _ = await approval.turnOnLowPowerMode()
+        shell.batteryLowPowerMode = 1
+        shell.ruleInstalled = false
+        shell.pmsetOffStatus = 1
+        await approval.chargerConnected()
+        XCTAssertFalse(approval.isOn)
+        XCTAssertEqual(approval.note, .turnOffFailed)
+        XCTAssertFalse(approval.turnedOnByIsla, "a later approval never turns off a mode set since")
+    }
+
+    func testSwitchingTheRowOffSaysSoWhenTheModeWouldNotGoOff() async {
+        let approval = approval()
+        await approval.set(true)
+        _ = await approval.turnOnLowPowerMode()
+        shell.batteryLowPowerMode = 1
+        shell.pmsetOffStatus = 1
+        await approval.set(false)
+        XCTAssertFalse(approval.isOn)
+        XCTAssertFalse(shell.ruleInstalled)
+        XCTAssertEqual(approval.note, .turnOffFailed)
+        XCTAssertTrue(LowPowerApproval.footnote(isOn: false, note: .turnOffFailed).contains("Battery settings"))
     }
 
     func testLaunchingOnTheChargerWithTheFlagTurnsItOff() async {
@@ -343,7 +410,7 @@ final class LowPowerApprovalTests: XCTestCase {
     func testARuleThatCannotTurnItOffKeepsTheClickAndAsksForAnUpdate() async {
         defaults.set(true, forKey: LowPowerApproval.key)
         shell.ruleInstalled = true
-        shell.sudoListOffStatus = 1
+        shell.listing = SudoListingTests.onOnly
         let approval = approval()
         await approval.reconcile()
         XCTAssertTrue(approval.isOn)
