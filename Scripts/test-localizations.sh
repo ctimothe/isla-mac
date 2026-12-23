@@ -88,6 +88,65 @@ if failures:
 print(f"  ✓ {len(titles)} Services menu title localized in {', '.join(locales)}")
 SERVICES
 
+# Siri's phrases. The system looks an App Shortcut's phrases up in
+# AppShortcuts.strings, keyed by the English phrase with ${applicationName} for
+# the app's name, and nowhere else: with no such file every phrase was English
+# only and nothing said so. A row that lost ${applicationName} is one the system
+# refuses. The ten is Apple's limit on App Shortcuts per app.
+python3 - "$ROOT" <<'PHRASES'
+import os, pathlib, re, subprocess, sys
+root = pathlib.Path(sys.argv[1])
+locales = os.environ["LOCALES"].split()
+source = (root / "Sources" / "IslaKit" / "App" / "IslaIntents.swift").read_text()
+name = "${applicationName}"
+literal = r'"((?:[^"\\]|\\.)*)"'
+phrases = [
+    phrase.replace(r"\(.applicationName)", name)
+    for block in re.findall(r"phrases:\s*\[(.*?)\]", source, re.S)
+    for phrase in re.findall(literal, block)
+]
+failures = []
+if not phrases:
+    failures.append("IslaIntents.swift: no App Shortcut phrases found, the scrape is stale")
+if len(set(phrases)) != len(phrases):
+    failures.append("IslaIntents.swift: the same phrase is given twice")
+for phrase in phrases:
+    if name not in phrase:
+        failures.append(f"IslaIntents.swift: phrase {phrase!r} does not name the app")
+shortcuts = len(re.findall(r"\bAppShortcut\(", source))
+if shortcuts > 10:
+    failures.append(f"IslaIntents.swift: {shortcuts} App Shortcuts; the system takes at most 10")
+for locale in locales:
+    path = root / "Resources" / f"{locale}.lproj" / "AppShortcuts.strings"
+    if not path.is_file() or path.stat().st_size == 0:
+        failures.append(f"{locale}.lproj/AppShortcuts.strings is missing")
+        continue
+    lint = subprocess.run(["plutil", "-lint", str(path)], capture_output=True, text=True)
+    if lint.returncode != 0:
+        failures.append(f"{locale} AppShortcuts.strings is not clean: {lint.stdout.strip()}{lint.stderr.strip()}")
+    rows = re.findall(rf"^{literal}\s*=\s*{literal};", path.read_text(), re.M)
+    table = dict(rows)
+    if len(table) != len(rows):
+        failures.append(f"{locale} AppShortcuts.strings has a duplicate key")
+    if set(table) != set(phrases):
+        failures.append(f"{locale} AppShortcuts.strings drifted from the phrases: {sorted(set(table) ^ set(phrases))}")
+    if len(set(table.values())) != len(table):
+        failures.append(f"{locale} AppShortcuts.strings gives two phrases the same words")
+    for key, value in table.items():
+        if value.count(name) != 1:
+            failures.append(f"{locale} AppShortcuts.strings {key!r} must carry {name} once")
+        if locale == "en" and value != key:
+            failures.append(f"en AppShortcuts.strings {key!r} is not its own value")
+        if locale != "en" and value == key:
+            failures.append(f"{locale} AppShortcuts.strings leaves {key!r} in English")
+        if locale == "ru" and not re.search(r"[А-Яа-яЁё]", value):
+            failures.append(f"ru AppShortcuts.strings {key!r} has no Russian in it")
+if failures:
+    print("\n".join(failures), file=sys.stderr)
+    sys.exit(1)
+print(f"  ✓ {len(phrases)} Siri phrases localized in {', '.join(locales)}")
+PHRASES
+
 python3 - "$ROOT" <<'PY'
 import os
 import pathlib
@@ -166,6 +225,11 @@ intent_keys = set(re.findall(r'LocalizedStringResource = "((?:[^"\\]|\\.)*)"', i
 intent_keys |= set(re.findall(r'IntentDescription\(\s*"((?:[^"\\]|\\.)*)"', intents))
 intent_keys |= set(re.findall(r'(?:shortTitle|title): "((?:[^"\\]|\\.)*)"', intents))
 intent_keys |= set(re.findall(r'case \.\w+: return "((?:[^"\\]|\\.)*)"', intents))
+# A parameter's help and the question Siri asks for it, then a picker's name
+# and the names of its cases.
+intent_keys |= set(re.findall(r'(?:description|requestValueDialog): "((?:[^"\\]|\\.)*)"', intents))
+intent_keys |= set(re.findall(r'TypeDisplayRepresentation = "((?:[^"\\]|\\.)*)"', intents))
+intent_keys |= set(re.findall(r'^\s*\.\w+: "((?:[^"\\]|\\.)*)"', intents, re.M))
 if not intent_keys:
     fail("IslaIntents.swift: no intent strings found, the scrape is stale")
 used |= intent_keys
@@ -185,7 +249,7 @@ for locale in others:
 # 3. Format specifiers must match between the locales, in order and in count:
 # a reordered or dropped %@ crashes or mislabels at format time. A literal
 # "%%" is removed first: "%d%% Battery" read "% B" (a space flag and a B) as
-# a specifier, and the Russian "%d%% заряда" none.
+# a specifier, and the Russian "Заряд: %d %%" none.
 specifier = re.compile(r"%(?:\d+\$)?[#0\- +I]*(?:\d+)?(?:\.\d+)?[hljztL]*[@a-zA-Z]")
 for locale in others:
     _, other_values = tables[locale]

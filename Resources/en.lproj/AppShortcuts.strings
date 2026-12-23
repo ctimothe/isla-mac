@@ -1,0 +1,16 @@
+/* What Siri and Spotlight accept for Isla's App Shortcuts. The system reads
+   phrases from this table alone, never from Localizable.strings. The key is the
+   phrase in IslaShortcuts (IslaIntents.swift) with ${applicationName} for the
+   app's name; Scripts/test-localizations.sh keeps the two in step. */
+"Show lyrics in ${applicationName}" = "Show lyrics in ${applicationName}";
+"Open ${applicationName} lyrics" = "Open ${applicationName} lyrics";
+"What line is this in ${applicationName}" = "What line is this in ${applicationName}";
+"Current lyric in ${applicationName}" = "Current lyric in ${applicationName}";
+"What is playing in ${applicationName}" = "What is playing in ${applicationName}";
+"Current track in ${applicationName}" = "Current track in ${applicationName}";
+"Open ${applicationName}" = "Open ${applicationName}";
+"Start a timer in ${applicationName}" = "Start a timer in ${applicationName}";
+"Set a timer in ${applicationName}" = "Set a timer in ${applicationName}";
+"Cancel the timer in ${applicationName}" = "Cancel the timer in ${applicationName}";
+"Start the stopwatch in ${applicationName}" = "Start the stopwatch in ${applicationName}";
+"Reset the stopwatch in ${applicationName}" = "Reset the stopwatch in ${applicationName}";

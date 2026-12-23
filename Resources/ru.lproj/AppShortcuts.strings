@@ -1,0 +1,16 @@
+/* Фразы, на которые отвечают Siri и Spotlight. Система берёт их только отсюда,
+   не из Localizable.strings. Ключ — фраза из IslaShortcuts (IslaIntents.swift),
+   где ${applicationName} стоит вместо имени приложения; за таблицей следит
+   Scripts/test-localizations.sh. */
+"Show lyrics in ${applicationName}" = "Покажи текст песни в ${applicationName}";
+"Open ${applicationName} lyrics" = "Открой текст песни в ${applicationName}";
+"What line is this in ${applicationName}" = "Какая сейчас строка в ${applicationName}";
+"Current lyric in ${applicationName}" = "Текущая строка в ${applicationName}";
+"What is playing in ${applicationName}" = "Что играет в ${applicationName}";
+"Current track in ${applicationName}" = "Текущий трек в ${applicationName}";
+"Open ${applicationName}" = "Открой ${applicationName}";
+"Start a timer in ${applicationName}" = "Запусти таймер в ${applicationName}";
+"Set a timer in ${applicationName}" = "Поставь таймер в ${applicationName}";
+"Cancel the timer in ${applicationName}" = "Отмени таймер в ${applicationName}";
+"Start the stopwatch in ${applicationName}" = "Запусти секундомер в ${applicationName}";
+"Reset the stopwatch in ${applicationName}" = "Сбрось секундомер в ${applicationName}";
