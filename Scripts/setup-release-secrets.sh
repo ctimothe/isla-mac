@@ -27,6 +27,11 @@
 #
 # These keys are what makes every installed Isla trust an update. Keep the
 # password-manager copies regardless: GitHub cannot give a secret back.
+#
+# The backup update key ("Isla Backup Update Signing", make-update-key.sh
+# --backup) is never stored here: it is what replaces these if GitHub leaks
+# them. Once it has taken the release key's place it is "Isla Update Signing"
+# like any other, and running this again is how CI gets it (docs/runbook.md §8).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,9 +43,18 @@ command -v gh >/dev/null || fail "GitHub CLI is required: brew install gh"
 [ "$(gh api user --jq .login)" = ctimothe ] || fail "gh is not signed in as ctimothe (gh auth switch --user ctimothe)"
 
 echo "==> environment \"$ENVIRONMENT\", main only"
-gh api -X PUT "repos/$REPO/environments/$ENVIRONMENT" --input - >/dev/null <<'JSON'
-{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
-JSON
+POLICY='"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}'
+# A PUT that leaves out the reviewers and the wait timer may clear them (GitHub's
+# docs do not say), so what the owner set in "Protect main" is sent back.
+if gh api "repos/$REPO/environments/$ENVIRONMENT" >/dev/null 2>&1; then
+    BODY="$(gh api "repos/$REPO/environments/$ENVIRONMENT" --jq "{$POLICY,
+        wait_timer: ([.protection_rules[]? | select(.type == \"wait_timer\") | .wait_timer] | first // 0),
+        prevent_self_review: ([.protection_rules[]? | select(.type == \"required_reviewers\") | .prevent_self_review] | first // false),
+        reviewers: [.protection_rules[]? | select(.type == \"required_reviewers\") | .reviewers[] | {type, id: .reviewer.id}]}")"
+else
+    BODY="{$POLICY}"
+fi
+printf '%s' "$BODY" | gh api -X PUT "repos/$REPO/environments/$ENVIRONMENT" --input - >/dev/null
 if ! gh api "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
     --jq '.branch_policies[].name' | grep -qx main; then
     gh api -X POST "repos/$REPO/environments/$ENVIRONMENT/deployment-branch-policies" \
