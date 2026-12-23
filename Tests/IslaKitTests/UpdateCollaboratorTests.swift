@@ -102,17 +102,18 @@ final class UpdateCollaboratorTests: XCTestCase {
 
     // MARK: The relaunch
 
-    /// The script is a constant. The path and the process id are arguments to
-    /// it, so no character in an install path can change what runs.
+    /// The script is a constant. Paths and the process id are arguments to it,
+    /// so no character in an install path can change what runs. What the script
+    /// does is `UpdateRelauncherTests`.
     func testTheRelaunchScriptTakesItsInputsAsArguments() {
-        XCTAssertEqual(
-            ShellRelauncher.script,
-            #"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open "$2""#
-        )
-        let hostile = URL(fileURLWithPath: "/Applications/Is'la \"; rm -rf ~; \".app")
-        let arguments = ShellRelauncher.arguments(processID: 123, installed: hostile)
-        XCTAssertEqual(arguments, ["-c", ShellRelauncher.script, "sh", "123", hostile.path])
-        XCTAssertFalse(ShellRelauncher.script.contains("rm"))
+        let hostile = URL(fileURLWithPath: "/Applications/Is'la \"; touch x; \".app")
+        let kept = URL(fileURLWithPath: "/Applications/$(touch x)")
+        let arguments = ShellRelauncher.arguments(processID: 123, installed: hostile, previous: kept)
+        XCTAssertEqual(arguments, [
+            "-c", ShellRelauncher.script, "sh", "123", hostile.path, kept.path, "/usr/bin/open", "/bin/ps", "1", "5", "600",
+        ])
+        XCTAssertEqual(ShellRelauncher.arguments(processID: 123, installed: hostile, previous: nil)[5], "")
+        XCTAssertFalse(ShellRelauncher.script.contains("eval"))
     }
 
     /// The relaunch ends this process through the same call Quit uses, and only
@@ -122,7 +123,7 @@ final class UpdateCollaboratorTests: XCTestCase {
         // `true` ignores its arguments, so the real shell and the real `open`
         // never run.
         let relauncher = ShellRelauncher(terminate: { terminated += 1 }, shell: "/usr/bin/true")
-        XCTAssertTrue(relauncher.relaunch(installed: URL(fileURLWithPath: "/nonexistent/Isla.app"), processID: 2_000_000_000))
+        XCTAssertTrue(relauncher.relaunch(installed: URL(fileURLWithPath: "/nonexistent/Isla.app"), processID: 2_000_000_000, previous: nil))
         XCTAssertEqual(terminated, 1)
     }
 
@@ -131,7 +132,7 @@ final class UpdateCollaboratorTests: XCTestCase {
     func testARelauncherThatCannotStartDoesNotQuit() {
         var terminated = 0
         let relauncher = ShellRelauncher(terminate: { terminated += 1 }, shell: "/nonexistent/sh")
-        XCTAssertFalse(relauncher.relaunch(installed: URL(fileURLWithPath: "/nonexistent/Isla.app"), processID: 1))
+        XCTAssertFalse(relauncher.relaunch(installed: URL(fileURLWithPath: "/nonexistent/Isla.app"), processID: 1, previous: nil))
         XCTAssertEqual(terminated, 0)
     }
 }

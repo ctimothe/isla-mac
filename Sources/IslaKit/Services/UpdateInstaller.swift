@@ -52,18 +52,20 @@ protocol UpdateValidating: Sendable {
 }
 
 /// Puts the staged copy where the installed app is. Any failure leaves the
-/// installed app as it was.
+/// installed app as it was. The app that was there is moved to `previous` when
+/// one is given; the answer is whether it is there now.
 protocol UpdateSwapping {
-    func replace(installed: URL, with staged: URL) throws
+    func replace(installed: URL, with staged: URL, keeping previous: URL?) throws -> Bool
 }
 
 /// Starts the new copy once this process has gone, and ends this process.
 /// Returns false, and does *not* end this process, when it could not start
-/// anything to open the new copy.
+/// anything to open the new copy. `previous` is the folder the replaced app
+/// waits in (`UpdateRollback`), or nil when there is no way back.
 @MainActor
 protocol UpdateRelaunching {
     @discardableResult
-    func relaunch(installed: URL, processID: Int32) -> Bool
+    func relaunch(installed: URL, processID: Int32, previous: URL?) -> Bool
 }
 
 /// What the installer asks of the Mac it runs on, before it does anything.
@@ -95,6 +97,12 @@ struct UpdateEnvironment {
     /// Whether that folder may still be read (`UpdateSource.stillHolds`),
     /// asked by the download before every copy out of it.
     var folderStillHolds: @Sendable () -> Bool = { true }
+    /// Where the last result is kept for Diagnostics (`UpdateHistory`); nil
+    /// keeps none.
+    var defaults: UserDefaults? = nil
+    /// The backup key an update may be signed with instead
+    /// (`UpdateSignature.trustedBackupKey`), nil while there is none.
+    var backupPublicKey: String? = nil
 
     static func live() -> UpdateEnvironment {
         let scratch = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
@@ -125,7 +133,13 @@ struct UpdateEnvironment {
                 return folder
             },
             rehearsal: UpdateSource.current.folder,
-            folderStillHolds: { UpdateSource.current.stillHolds() }
+            folderStillHolds: { UpdateSource.current.stillHolds() },
+            // A test on the live environment must not write into the owner's.
+            defaults: PlayerBridge.isRunningTests ? nil : .standard,
+            backupPublicKey: UpdateSignature.trustedBackupKey(
+                for: UpdateSource.current,
+                release: UpdateSignature.bundledPublicKey, dev: UpdateSignature.bundledDevPublicKey
+            )
         )
     }
 }
@@ -152,7 +166,8 @@ struct UpdateEnvironment {
 ///    at the image, so nothing can change between the check and the use. An
 ///    image that cannot be detached stops the install before the swap.
 /// 5. **The swap is one atomic exchange** (`FileManagerSwapper`), and a failure
-///    leaves the installed app in place.
+///    leaves the installed app in place. The app it replaces is kept until the
+///    new one has run for 30 s, and put back if it cannot (`UpdateRollback`).
 /// 6. **Everything the run made is removed on every path**, including the
 ///    ones that end the process: the cleanup runs *before* the relaunch,
 ///    because `terminate` does not return. Nothing is ever deleted into a
@@ -248,6 +263,7 @@ final class UpdateInstaller: ObservableObject {
     private let validator: UpdateValidating
     private let swapper: UpdateSwapping
     private let relauncher: UpdateRelaunching
+    private let rollback: UpdateRollback
     private let installTimeout: TimeInterval
     /// What a sweep asks before it removes anything. The process-wide one in the
     /// app, because the launch sweep is static; a test gives its own.
@@ -265,18 +281,22 @@ final class UpdateInstaller: ObservableObject {
         validator: UpdateValidating? = nil,
         swapper: UpdateSwapping = FileManagerSwapper(),
         relauncher: UpdateRelaunching? = nil,
+        rollback: UpdateRollback = UpdateRollback(),
         installTimeout: TimeInterval = UpdateInstaller.defaultInstallTimeout,
         stagingActivity: StagingActivity = UpdateInstaller.stagingActivity
     ) {
         self.stagingActivity = stagingActivity
         self.environment = environment
         self.downloader = downloader ?? Self.defaultDownloader(for: environment)
-        self.verifier = verifier ?? Ed25519UpdateVerifier(publicKey: environment.publicKey ?? "")
+        self.verifier = verifier ?? Ed25519UpdateVerifier(
+            publicKey: environment.publicKey ?? "", backupPublicKey: environment.backupPublicKey
+        )
         self.diskImage = diskImage
         self.stager = stager
         self.validator = validator ?? BundleUpdateValidator.running()
         self.swapper = swapper
         self.relauncher = relauncher ?? ShellRelauncher()
+        self.rollback = rollback
         self.installTimeout = installTimeout
     }
 
@@ -332,6 +352,7 @@ final class UpdateInstaller: ObservableObject {
         for volume in [parent, environment.scratchRoot] {
             if let free = environment.availableCapacity(volume), Double(free) < Self.spaceFactor * Double(image.size) {
                 Log.updates.notice("update: not enough space, \(free, privacy: .public) free for \(image.size, privacy: .public)")
+                keep(UpdateHistory.failed, "diskSpace: \(free) free for \(image.size)", for: release)
                 phase = .failed(.diskSpace)
                 return
             }
@@ -412,7 +433,7 @@ final class UpdateInstaller: ObservableObject {
         func run() {
             for (url, needsInstalled) in urls {
                 if needsInstalled, !installedExists() {
-                    Log.updates.error("update: the installed app is missing, so the staged copy is left at \(url.path, privacy: .public)")
+                    Log.updates.error("update: the installed app is missing, so the staged copy is left at \(url.path, privacy: .private)")
                     continue
                 }
                 if containsMount(url) {
@@ -472,7 +493,7 @@ final class UpdateInstaller: ObservableObject {
             let signatureFile = try await download(signature, into: scratch, as: Self.signatureFileName)
             guard Self.size(of: signatureFile) == signature.size,
                   let signatureData = try? Data(contentsOf: signatureFile)
-            else { throw Failure.signature }
+            else { throw Stopped(.signature, "the signature file is not the size advertised") }
             let signatureText = String(decoding: signatureData, as: UTF8.self)
 
             let imageFile = try await download(image, into: scratch, as: Self.imageFileName) { [weak self] received in
@@ -481,13 +502,13 @@ final class UpdateInstaller: ObservableObject {
             // A cancel that arrived as the last byte did stops here, not
             // half way through a mount.
             if Task.isCancelled { throw Failure.cancelled }
-            guard Self.size(of: imageFile) == image.size else { throw Failure.signature }
+            guard Self.size(of: imageFile) == image.size else { throw Stopped(.signature, "the image is not the size advertised") }
             scratchImage = imageFile
 
             phase = .verifying
             guard await verifier.isValid(signatureBase64: signatureText, fileURL: imageFile) else {
                 Log.updates.error("update: the download did not match the signature, deleted")
-                throw Failure.signature
+                throw Stopped(.signature, "the image does not match its signature")
             }
 
             phase = .installing
@@ -525,19 +546,43 @@ final class UpdateInstaller: ObservableObject {
                 }
             } catch {
                 // A volume that will not let go is the worse news.
-                if !(await detach(mount)) { throw Failure.cannotOpen }
+                if !(await detach(mount)) { throw Stopped(.cannotOpen, "the image would not detach") }
                 throw error
             }
             // Detached before the staged copy is judged or swapped in; an image
             // that will not let go stops the install here.
-            guard await detach(mount) else { throw Failure.cannotOpen }
+            guard await detach(mount) else { throw Stopped(.cannotOpen, "the image would not detach") }
 
             try await attempt(.invalidUpdate, ceiling: ceiling) { try await validator.validate(staged, release: release) }
-            // The swap is not interruptible, so a ceiling that fired during
-            // validation ends the install before it, never in the middle of it.
-            if ceiling.fired { throw Failure.cannotOpen }
-            try step(.cannotReplace) { try swapper.replace(installed: installed, with: staged) }
+            // Somewhere for the app that is about to be replaced. Off the main
+            // actor: it reads both bundles to the last byte.
+            let rollback = rollback
+            let preparation = await Task.detached { rollback.prepare(installed: installed, staged: staged) }.value
+            var previous: URL?
+            var wayBack = "the previous app is kept"
+            switch preparation {
+            case .ready(let folder): previous = folder
+            case .unavailable(let reason): wayBack = "no way back: \(reason)"
+            }
+            do {
+                // The swap is not interruptible, so a ceiling that fired during
+                // validation ends the install before it, never in the middle of it.
+                if ceiling.fired { throw Failure.cannotOpen }
+                let bundle = previous?.appendingPathComponent(UpdateRollback.bundleName, isDirectory: true)
+                let kept = try step(.cannotReplace) { try swapper.replace(installed: installed, with: staged, keeping: bundle) }
+                if !kept, let folder = previous {
+                    UpdateRollback.remove(folder)
+                    previous = nil
+                    wayBack = "no way back: the previous app could not be kept"
+                }
+            } catch {
+                // It holds no app: the swap is what would have put one there.
+                if let folder = previous { UpdateRollback.remove(folder) }
+                throw error
+            }
             watchdog?.cancel()
+            Log.updates.notice("update: \(release.version, privacy: .public) is in place; \(wayBack, privacy: .public)")
+            keep(UpdateHistory.installed, wayBack, for: release)
 
             phase = .relaunching
             // Before the relaunch, which may never return: the process ends in
@@ -545,7 +590,7 @@ final class UpdateInstaller: ObservableObject {
             disposables.run()
             activity.end()
             stagingMarked = false
-            if !relauncher.relaunch(installed: installed, processID: environment.processID) {
+            if !relauncher.relaunch(installed: installed, processID: environment.processID, previous: previous) {
                 // The new copy is in place; there is just nothing to open it.
                 Log.updates.error("update: installed, but the relaunch could not start")
                 phase = .restartNeeded
@@ -554,7 +599,16 @@ final class UpdateInstaller: ObservableObject {
             var failure = Self.failure(from: error, default: .offline)
             if ceiling.fired, failure == .cancelled || failure == .invalidUpdate { failure = .cannotOpen }
             if case UpdateImageError.stillAttached = error { failure = .cannotOpen }
-            Log.updates.error("update stopped: \(String(describing: failure), privacy: .public)")
+            // The card says one of a few sentences; this is what they were
+            // rounded from. "Wrong signer", "build not newer" and "damaged" all
+            // read `invalidUpdate` here once, and nobody could tell them apart.
+            var detail = "\(failure): \(Self.reason(for: error))"
+            if case UpdateValidationError.identityChanged = error { detail = Self.reason(for: error) }
+            if ceiling.fired { detail += ", at the \(Int(installTimeout)) s ceiling" }
+            Log.updates.error("update stopped: \(detail, privacy: .public)")
+            // A cancel is not a result. Nor is what a run ended at its ceiling
+            // finds out after another has begun.
+            if failure != .cancelled, id == generation { keep(UpdateHistory.failed, detail, for: release) }
             // A run that was ended at its ceiling has already said so, and
             // everything since (a check that moved the card on, a person who
             // pressed Try Again) belongs to what came after: this run publishes
@@ -620,16 +674,58 @@ final class UpdateInstaller: ObservableObject {
         do { return try await body() } catch {
             if case UpdateImageError.stillAttached = error { throw error }
             if case UpdateValidationError.identityChanged = error { throw error }
-            throw Self.failure(from: error, default: fallback)
+            throw Self.stopped(by: error, default: fallback)
         }
     }
 
     private func step<T>(_ fallback: Failure, _ body: () throws -> T) throws -> T {
-        do { return try body() } catch { throw Self.failure(from: error, default: fallback) }
+        do { return try body() } catch { throw Self.stopped(by: error, default: fallback) }
+    }
+
+    /// A failure as the card words it, with the exact reason beside it for the
+    /// log and Diagnostics.
+    private struct Stopped: Error {
+        let failure: Failure
+        let reason: String
+        init(_ failure: Failure, _ reason: String) {
+            self.failure = failure
+            self.reason = reason
+        }
+    }
+
+    private nonisolated static func stopped(by error: Error, default fallback: Failure) -> Stopped {
+        Stopped(failure(from: error, default: fallback), reason(for: error))
+    }
+
+    /// What stopped it, exactly, and nothing that names the person or a path:
+    /// Isla's own cases by name, anybody else's error by its domain and code.
+    nonisolated static func reason(for error: Error) -> String {
+        switch error {
+        case let stopped as Stopped: return stopped.reason
+        case let own as UpdateValidationError: return String(describing: own)
+        case let own as UpdateImageError: return String(describing: own)
+        case let own as UpdateDownloadError: return String(describing: own)
+        case let own as Failure: return String(describing: own)
+        case is CancellationError: return "cancelled"
+        default:
+            let other = error as NSError
+            return "\(other.domain) \(other.code)"
+        }
+    }
+
+    /// Keeps how it ended (`UpdateHistory`).
+    private func keep(_ outcome: String, _ detail: String, for release: UpdateCheck.Release) {
+        guard let defaults = environment.defaults else { return }
+        UpdateHistory.record(UpdateRecord(
+            // The running version: after the swap the installed one is the new.
+            date: Date(), fromVersion: ProductIdentity.version,
+            toVersion: release.version, outcome: outcome, detail: detail
+        ), in: defaults)
     }
 
     nonisolated static func failure(from error: Error, default fallback: Failure) -> Failure {
         if let failure = error as? Failure { return failure }
+        if let stopped = error as? Stopped { return stopped.failure }
         if error is CancellationError || (error as? URLError)?.code == .cancelled { return .cancelled }
         return fallback
     }
