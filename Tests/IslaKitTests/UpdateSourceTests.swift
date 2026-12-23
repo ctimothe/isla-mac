@@ -18,8 +18,14 @@ final class UpdateSourceTests: XCTestCase {
         return url
     }
 
+    /// The feed's key as a local build carries it: base64 of 32 bytes.
+    private let devKey = UpdateTestSupport.Key().publicBase64
+
+    /// As a build that carries the feed's key, which is what follows one.
     private func resolve(rehearsal: URL? = nil, setting: String?, owner: ((URL) -> UInt32?)? = nil) -> UpdateSource {
-        UpdateSource.resolve(rehearsal: rehearsal, setting: setting, owner: owner ?? UpdateInstaller.ownerID)
+        UpdateSource.resolve(
+            rehearsal: rehearsal, setting: setting, devKey: devKey, owner: owner ?? UpdateInstaller.ownerID
+        )
     }
 
     // MARK: Which source
@@ -51,6 +57,49 @@ final class UpdateSourceTests: XCTestCase {
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: feed)
         addTeardownBlock { try? FileManager.default.removeItem(at: link) }
         XCTAssertEqual(resolve(setting: link.path), .localFeed(feed))
+    }
+
+    /// A public release carries no feed key, so nothing in the folder could
+    /// install there; following it only hid the real updates. The setting is
+    /// ignored, GitHub is asked, and the report says why.
+    func testABuildWithoutTheFeedsKeyStaysOnGitHub() throws {
+        let feed = try folder()
+        for key in [nil, "", "not a key"] as [String?] {
+            let source = UpdateSource.resolve(rehearsal: nil, setting: feed.path, devKey: key)
+            XCTAssertEqual(source, .github, key ?? "nil")
+            XCTAssertEqual(UpdateSource.whyIgnored(setting: feed.path, source: source, devKey: key), .noKey)
+        }
+        XCTAssertEqual(
+            UpdateSource.resolve(rehearsal: feed, setting: nil, devKey: nil), .rehearsal(feed),
+            "a rehearsal is signed with the release key, which every build has"
+        )
+    }
+
+    func testAFeedThatIsPassedOverSaysWhy() throws {
+        let feed = try folder()
+        let open = try folder(mode: 0o770)
+        func ignored(_ setting: String?) -> UpdateSource.IgnoredFeed? {
+            UpdateSource.whyIgnored(setting: setting, source: resolve(setting: setting), devKey: devKey)
+        }
+        XCTAssertNil(ignored(nil))
+        XCTAssertNil(ignored(""))
+        XCTAssertNil(ignored(feed.path), "followed")
+        XCTAssertEqual(ignored(open.path), .unsafeFolder)
+        XCTAssertNil(UpdateSource.whyIgnored(setting: feed.path, source: .rehearsal(feed), devKey: nil))
+    }
+
+    /// Copy Diagnostics names the source and never the folder, whose path
+    /// carries the user's name.
+    func testTheReportNamesTheSourceWithoutItsPath() throws {
+        let feed = try folder()
+        XCTAssertEqual(UpdateSource.github.reportName(ignored: nil), "GitHub")
+        XCTAssertTrue(UpdateSource.github.reportName(ignored: .noKey).contains("no key"))
+        XCTAssertNotEqual(UpdateSource.github.reportName(ignored: .unsafeFolder), "GitHub")
+        XCTAssertTrue(UpdateSource.localFeed(feed).reportName(ignored: nil).contains("local feed"))
+        for source in [UpdateSource.localFeed(feed), .rehearsal(feed)] {
+            XCTAssertFalse(source.reportName(ignored: nil).contains(feed.lastPathComponent))
+            XCTAssertFalse(source.reportName(ignored: nil).contains("/"))
+        }
     }
 
     // MARK: What the setting may name

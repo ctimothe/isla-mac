@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import OSLog
 import ServiceManagement
 
@@ -13,8 +14,9 @@ import ServiceManagement
 /// It holds the state that has decided every past bug: version, macOS, model,
 /// displays and notches, how Now Playing is being read and why not, whether
 /// the download quarantine or the signature could be refusing the helper, the
-/// settings that change behaviour, the shortcuts, and Isla's own log for the
-/// last half hour. It holds nothing the user played, copied or translated.
+/// settings that change behaviour, the shortcuts, where updates come from and
+/// how the last one ended, whether the run before this one quit, and this run's
+/// own log for the last half hour. It holds nothing the user played, copied or translated.
 /// Settings reads no content, and the log redacts every value not marked
 /// public (see `Log`).
 enum Diagnostics {
@@ -47,6 +49,15 @@ enum Diagnostics {
         /// history goes quiet; "my clipboard history is empty" was a report
         /// nothing in here could explain (J-001).
         var pasteFromOtherApps: ClipboardAccess = .unknown
+        /// Where updates come from, and why not the local feed when it is set
+        /// (`UpdateSource.reportName`).
+        var updateSource: String = "GitHub"
+        /// How the last Update Now ended. The process that ran it has quit, so
+        /// its log is out of reach.
+        var lastUpdate: UpdateRecord?
+        /// How the run before this one ended, for the same reason.
+        var previousRun: RunMark.Ended?
+        var lastUncleanRun: RunMark.Ended?
         var settings: [(String, String)]
         var shortcuts: [(String, String)]
         var log: [String]
@@ -65,6 +76,15 @@ enum Diagnostics {
             lines.append("  \(display.name): \(size), \(display.hasNotch ? "notch" : "no notch")")
         }
         lines.append("")
+        lines.append("Runs and updates")
+        lines.append("  previous run: \(snapshot.previousRun.map(describe) ?? "not recorded")")
+        // Named only when it says something the line above does not.
+        if let unclean = snapshot.lastUncleanRun, unclean != snapshot.previousRun {
+            lines.append("  last run that did not quit: \(describe(unclean))")
+        }
+        lines.append("  last update: \(snapshot.lastUpdate.map(describe) ?? "none recorded")")
+        lines.append("  updates from: \(snapshot.updateSource)")
+        lines.append("")
         lines.append("Now Playing")
         lines.append("  route: \(snapshot.nowPlaying)")
         lines.append("  helper in bundle: \(yesNo(snapshot.helperPresent))")
@@ -81,10 +101,33 @@ enum Diagnostics {
         lines.append("Shortcuts")
         for (name, value) in snapshot.shortcuts { lines.append("  \(name): \(value)") }
         lines.append("")
-        lines.append("Log (last 30 minutes)")
+        lines.append("Log (this run, last 30 minutes)")
         if snapshot.log.isEmpty { lines.append("  nothing logged") }
         lines.append(contentsOf: snapshot.log.map { "  " + $0 })
         return lines.joined(separator: "\n") + "\n"
+    }
+
+    private static func describe(_ run: RunMark.Ended) -> String {
+        let start = "Isla \(run.version), started \(timestamp(run.started))"
+        guard let quit = run.quit else {
+            return "did not quit (a crash, a force quit or lost power): \(start)"
+        }
+        return "quit normally at \(timestamp(quit)): \(start)"
+    }
+
+    private static func describe(_ update: UpdateRecord) -> String {
+        var text = "\(update.fromVersion) to \(update.toVersion), \(update.outcome)"
+        if !update.detail.isEmpty { text += " (\(update.detail))" }
+        return text + ", \(timestamp(update.date))"
+    }
+
+    /// With its offset: the reader of a report is rarely in the reporter's
+    /// time zone.
+    private static func timestamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm Z"
+        return formatter.string(from: date)
     }
 
     private static func yesNo(_ value: Bool) -> String { value ? "yes" : "no" }
@@ -109,17 +152,18 @@ enum Diagnostics {
     ///   set the switch, and reading the access behaviour reads no content.
     ///   Asked of the settled pasteboard, which is why the default is nil
     ///   rather than an argument: a default is evaluated off the main actor.
+    /// - Parameter defaults: where the run mark and the last update are kept.
     @MainActor
     static func current(
         media: MediaController, hotKeys: HotKeyCenter? = nil,
         clipboardAccess: ClipboardAccess? = nil,
+        defaults: UserDefaults = .standard,
         includeLog: Bool = true
     ) -> Snapshot {
         let hotKeys = hotKeys ?? .shared
         let info = Bundle.main.infoDictionary ?? [:]
         let helper = Bundle.main.path(forResource: ProductIdentity.helperResourceName, ofType: "dylib")
         let nowPlaying = media.fallbackReason.map { "Music and Spotify only (\($0.rawValue))" } ?? "Now Playing"
-        let defaults = UserDefaults.standard
         let settings: [(String, String)] = [
             ("Show Lyrics", onOff(NotchViewModel.showLyricsEnabled)),
             ("Look Up Lyrics Online", onOff(NotchViewModel.onlineLyricsEnabled)),
@@ -167,6 +211,10 @@ enum Diagnostics {
             helperSignature: NowPlayingFeed.helperSignature,
             lockScreenSPI: SkyLight.shared != nil,
             pasteFromOtherApps: clipboardAccess ?? ClipboardStore.systemAccess(of: PasteboardRead.general),
+            updateSource: UpdateSource.current.reportName(ignored: UpdateSource.ignoredFeed),
+            lastUpdate: UpdateHistory.last(in: defaults),
+            previousRun: RunMark.previous(in: defaults),
+            lastUncleanRun: RunMark.lastUnclean(in: defaults),
             settings: settings,
             shortcuts: shortcuts,
             log: includeLog ? recentLog() : []
@@ -225,7 +273,14 @@ enum Diagnostics {
         getxattr(path, "com.apple.quarantine", nil, 0, 0, 0) >= 0
     }
 
-    /// "ad-hoc", or the Developer ID team that signed the bundle.
+    /// The certificate Isla's releases are signed with, as
+    /// `Scripts/signing-identity.sha1` holds it for the release scripts; a test
+    /// holds the two together. Used to name the signer and for nothing else:
+    /// what an update must satisfy is the running copy's own requirement
+    /// (`BundleUpdateValidator`).
+    static let releaseCertificateSHA1 = "ADCCA2E30377AFFC9F7796CED0EF7F2AFD56EB22"
+
+    /// Who signed the bundle, as far as its signing information says.
     private static func signature(of url: URL) -> String {
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else {
@@ -235,12 +290,42 @@ enum Diagnostics {
         guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
               let dictionary = info as? [String: Any]
         else { return "unreadable" }
-        if let team = dictionary[kSecCodeInfoTeamIdentifier as String] as? String { return "Developer ID (\(team))" }
-        return "ad-hoc"
+        // Leaf first.
+        let certificates = dictionary[kSecCodeInfoCertificates as String] as? [SecCertificate]
+        return signerName(
+            adHoc: BundleUpdateValidator.isAdHoc(code),
+            team: dictionary[kSecCodeInfoTeamIdentifier as String] as? String,
+            leafSHA1: certificates?.first.map { sha1(SecCertificateCopyData($0) as Data) }
+        )
+    }
+
+    private static func sha1(_ data: Data) -> String {
+        Insecure.SHA1.hash(data: data).map { String(format: "%02X", $0) }.joined()
+    }
+
+    /// The signer's name. Ad-hoc is what the signature's own flag says, not
+    /// what is left when there is no team: Isla's release certificate is
+    /// self-signed and has none, so every correct release called itself ad-hoc
+    /// (system design review, 2026-12-23).
+    ///
+    /// - Parameter adHoc: nil when the flags cannot be read. Unsigned code reads,
+    ///   and is not ad-hoc (`UpdateValidatorTests`).
+    static func signerName(adHoc: Bool?, team: String?, leafSHA1: String?) -> String {
+        if adHoc == true { return "ad-hoc" }
+        if let leafSHA1, leafSHA1.caseInsensitiveCompare(releaseCertificateSHA1) == .orderedSame {
+            return "Isla Code Signing (the release certificate)"
+        }
+        if let team { return "Developer ID (\(team))" }
+        if let leafSHA1 { return "another certificate (SHA-1 \(leafSHA1))" }
+        return adHoc == nil ? "unreadable" : "unsigned"
     }
 
     /// Isla's own entries for the last half hour, newest last, at most 300.
-    /// Reading the current process's log needs no entitlement.
+    /// Reading the current process's log needs no entitlement. The runs before
+    /// it are out of reach on purpose: `.system` asks for an administrator and
+    /// `com.apple.logging.local-store`, and would hand Isla every app's lines.
+    /// What is worth knowing of an earlier run is in `RunMark` and
+    /// `UpdateHistory` instead.
     nonisolated static func recentLog(minutes: Double = 30, limit: Int = 300) -> [String] {
         guard let store = try? OSLogStore(scope: .currentProcessIdentifier) else { return [] }
         let start = store.position(date: Date().addingTimeInterval(-minutes * 60))
