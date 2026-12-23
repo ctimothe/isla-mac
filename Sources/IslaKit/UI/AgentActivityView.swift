@@ -7,8 +7,113 @@ enum AgentControl: Equatable {
     case dismiss
 }
 
+/// The numbers of the Agent card, body-local. Pure, so that what the card has
+/// room for is a test: 0.6.0 put an icon, two 44 pt buttons and the words in
+/// one row, which left the words 77 pt, and "Approve migration?" read
+/// "Approve …" on the one card that exists to ask it.
+enum AgentCardLayout {
+    /// The word beside the title: what the colour says, for whoever cannot
+    /// tell the amber from the red.
+    static func phaseWord(_ phase: AgentActivityState.Phase) -> String {
+        switch phase {
+        case .running: return localized("Working…")
+        case .needsInput: return localized("Needs input")
+        case .done: return localized("Done")
+        case .failed: return localized("Failed")
+        }
+    }
+
+    /// The words under the title: what was reported, else the phase itself.
+    static func statusText(_ state: AgentActivityState) -> String {
+        state.status.isEmpty ? phaseWord(state.phase) : state.status
+    }
+
+    /// The phase is always written once: beside the title, unless the line
+    /// under it is already that word.
+    static func showsPhaseWord(_ state: AgentActivityState) -> Bool {
+        statusText(state) != phaseWord(state.phase)
+    }
+
+    /// Large with a row for its button, which a card has when it asks for the
+    /// person (needs input, failed) or names an app to go to; else Medium, the
+    /// other live controls' own. Both steps have the same shoulders and bottom
+    /// curve, so `IslandShapeRadii` is right for either.
+    static func shape(for state: AgentActivityState) -> ExpandedAlertShape {
+        hasButtonRow(state) ? .update : LiveActivityLayout.controlsShape
+    }
+
+    static func hasButtonRow(_ state: AgentActivityState) -> Bool {
+        switch state.phase {
+        case .needsInput, .failed: return true
+        case .running, .done: return state.appBundleID != nil
+        }
+    }
+
+    /// While the agent works. One that waits, or is over, makes no progress,
+    /// and its card needs the height for the words.
+    static func showsProgress(_ state: AgentActivityState) -> Bool {
+        state.phase == .running && state.effectiveProgress != nil
+    }
+
+    /// The camera's lower edge to the header, and the button to the island's.
+    static let top: CGFloat = 6
+    static let bottom: CGFloat = 10
+    static let headerHeight: CGFloat = 26
+    static let headerSpacing: CGFloat = 8
+    static let iconSize: CGFloat = 24
+    static let titleSize: CGFloat = 13
+    static let phaseSize: CGFloat = 12
+    static let dismissSide: CGFloat = 26
+    static let progressHeight: CGFloat = 3
+    static let progressGap: CGFloat = 3
+    static let statusGap: CGFloat = 4
+    /// 14 medium in two lines, 17 pt each.
+    static let statusSize: CGFloat = 14
+    static let statusLines = 2
+    static let statusLineHeight: CGFloat = 17
+    static let buttonHeight: CGFloat = 32
+
+    static func margin(_ state: AgentActivityState) -> CGFloat { shape(for: state).x(40) }
+
+    /// The status runs from margin to margin, under the title and not beside it.
+    static func statusWidth(islandWidth: CGFloat, state: AgentActivityState) -> CGFloat {
+        max(0, islandWidth - 2 * margin(state))
+    }
+
+    /// Everything the card stacks under the camera, at its tallest.
+    static func contentHeight(_ state: AgentActivityState) -> CGFloat {
+        var height = top + headerHeight + statusGap + CGFloat(statusLines) * statusLineHeight
+        if showsProgress(state) { height += progressGap + progressHeight }
+        if hasButtonRow(state) { height += buttonHeight + bottom }
+        return height
+    }
+}
+
+/// Whose activity it is: the app's own icon when the script named one that is
+/// installed, else a script's braces in the phase's colour.
+struct AgentMark: View {
+    let state: AgentActivityState
+    var size: CGFloat = 20
+
+    @ObservedObject private var icons = AppIcons.shared
+
+    var body: some View {
+        if let bundleID = state.appBundleID, let app = icons.app(LiveActivityHub.owningApp(of: bundleID)) {
+            Image(nsImage: app.icon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: size, height: size)
+        } else {
+            GlyphImage(.code, pointSize: size * 0.85)
+                .foregroundStyle(LiveActivityLayout.agentTint(for: state.phase))
+                .frame(width: size, height: size)
+        }
+    }
+}
+
 /// Compact right-wing readout for an Agent activity: step count (`2/5`),
-/// progress ring, or a calm pulsing lagoon dot when indeterminate.
+/// progress ring, or a calm pulsing lagoon dot while it runs; a glyph of its
+/// own for each other phase, never the running readout in another colour.
 struct AgentCompactValue: View {
     let state: AgentActivityState
     let reduceMotion: Bool
@@ -19,16 +124,12 @@ struct AgentCompactValue: View {
 
     var body: some View {
         switch state.phase {
-        case .done:
-            GlyphImage(.checkCircle, pointSize: 15)
-                .foregroundStyle(tint)
-        case .failed:
-            GlyphImage(.alertCircle, pointSize: 15)
-                .foregroundStyle(tint)
-        case .running, .needsInput:
+        case .needsInput, .done, .failed:
+            LiveGlyph(live: .agent(state), size: 15)
+        case .running:
             if let badge = state.stepBadge {
                 Text(badge)
-                    .font(.system(size: 13, weight: .semibold, design: .monospaced).monospacedDigit())
+                    .font(.system(size: 13, weight: .semibold).monospacedDigit())
                     .foregroundStyle(tint)
                     .lineLimit(1)
                     .fixedSize()
@@ -51,9 +152,10 @@ struct AgentCompactValue: View {
     }
 }
 
-/// Expanded Agent card on the island: originating app icon or lagoon badge,
-/// title, monospaced status with calm shimmer while running, thin progress bar,
-/// and Open App / Dismiss controls.
+/// Expanded Agent card on the island: who and which phase in one line with a
+/// small Dismiss, what they say in two lines across the whole card, and one
+/// labelled button. The icon was a second, unlabelled way to the same app
+/// until the row it stood in left the words no room; it is only an icon now.
 struct AgentControlsView: View {
     let state: AgentActivityState
     let size: CGSize
@@ -64,166 +166,202 @@ struct AgentControlsView: View {
 
     @ObservedObject private var icons = AppIcons.shared
 
+    private typealias Layout = AgentCardLayout
+
     private var tint: Color { LiveActivityLayout.agentTint(for: state.phase) }
 
-    private var owningApp: AppIcons.Installed? {
+    /// The app's name for the button, or nil when the script named none.
+    private var appName: String? {
         guard let bundleID = state.appBundleID else { return nil }
-        return icons.app(LiveActivityHub.owningApp(of: bundleID))
+        return icons.app(LiveActivityHub.owningApp(of: bundleID))?.name ?? MicrophoneControlsView.name(of: bundleID)
     }
 
-    private var subtitle: String {
-        if !state.status.isEmpty { return state.status }
-        switch state.phase {
-        case .running: return localized("Working…")
-        case .needsInput: return localized("Needs input")
-        case .done: return localized("Done")
-        case .failed: return localized("Failed")
-        }
-    }
+    /// A card that needs the person but names no app has nowhere to send them:
+    /// its one labelled button is Dismiss, and there is no second one above.
+    private var dismissIsTheButton: Bool { Layout.hasButtonRow(state) && state.appBundleID == nil }
 
     var body: some View {
-        let shape = LiveActivityLayout.controlsShape
-        let app = owningApp
-        HStack(alignment: .center, spacing: 12) {
-            if let app {
-                Button { onAction(.openApp(app.bundleID)) } label: {
-                    Image(nsImage: app.icon)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 34, height: 34)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(localized("Show %@", app.name))
-            } else {
-                LiveGlyph(live: .agent(state), size: 22)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+                .frame(height: Layout.headerHeight)
+            if Layout.showsProgress(state), let fraction = state.effectiveProgress {
+                progressBar(fraction)
+                    .padding(.top, Layout.progressGap)
             }
-
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(state.title)
-                        .islandFont(13, weight: .medium)
-                        .foregroundStyle(state.phase == .running ? Color.white.opacity(0.6) : tint)
-                        .lineLimit(1)
-                    if let badge = state.stepBadge {
-                        Text(badge)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced).monospacedDigit())
-                            .foregroundStyle(tint)
-                            .lineLimit(1)
-                    }
-                }
-                AgentStatusLine(
-                    text: subtitle,
-                    shimmer: state.phase == .running && !reduceMotion,
-                    tint: tint
-                )
-                if let fraction = state.effectiveProgress, state.phase == .running || state.phase == .needsInput {
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.14))
-                            Capsule()
-                                .fill(tint)
-                                .frame(width: max(4, proxy.size.width * CGFloat(fraction)))
-                                .animation(reduceMotion ? Theme.reducedMotion : IslandProgressRing.spring, value: fraction)
-                        }
-                    }
-                    .frame(height: 3)
-                    .padding(.top, 2)
-                }
+            AgentStatusLine(
+                text: Layout.statusText(state),
+                shimmer: state.phase == .running && !reduceMotion,
+                tint: tint
+            )
+            .padding(.top, Layout.statusGap)
+            if Layout.hasButtonRow(state) {
+                Spacer(minLength: 0)
+                button
+                    .frame(height: Layout.buttonHeight)
+                    .padding(.bottom, Layout.bottom)
             }
-
-            Spacer(minLength: 8)
-
-            if let bundleID = state.appBundleID {
-                let name = app?.name ?? MicrophoneControlsView.name(of: bundleID)
-                roundButton(
-                    symbol: "arrow.up.forward.app",
-                    label: localized("Show %@", name),
-                    fill: tint
-                ) { onAction(.openApp(bundleID)) }
-            }
-
-            roundButton(
-                symbol: "xmark",
-                label: localized("Dismiss"),
-                fill: Color.white
-            ) { onAction(.dismiss) }
         }
-        .padding(.horizontal, shape.x(40))
-        .padding(.top, notchHeight + 6)
-        .padding(.bottom, 14)
+        .padding(.horizontal, Layout.margin(state))
+        .padding(.top, notchHeight + Layout.top)
         .frame(width: size.width, height: size.height, alignment: .top)
     }
 
-    private func roundButton(symbol: String, label: String, fill: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            GlyphImage(IslandGlyph(rawValue: symbol) ?? .close, pointSize: 16)
+    private var header: some View {
+        HStack(spacing: Layout.headerSpacing) {
+            if appName != nil {
+                AgentMark(state: state, size: Layout.iconSize)
+                    .accessibilityHidden(true)
+            } else {
+                LiveGlyph(live: .agent(state), size: 18)
+                    .accessibilityHidden(true)
+            }
+            HStack(spacing: 6) {
+                Text(state.title)
+                    .islandFont(Layout.titleSize, weight: .medium)
+                    .foregroundStyle(Color.white.opacity(0.6))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .help(state.title)
+                if Layout.showsPhaseWord(state) {
+                    Text(Layout.phaseWord(state.phase))
+                        .islandFont(Layout.phaseSize, weight: .medium)
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                if let badge = state.stepBadge {
+                    Text(badge)
+                        .font(.system(size: Layout.phaseSize, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(tint)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            Spacer(minLength: 0)
+            if !dismissIsTheButton {
+                Button { onAction(.dismiss) } label: {
+                    GlyphImage(.close, pointSize: 12)
+                }
+                .buttonStyle(RoundControlStyle(
+                    fill: Color.white, increaseContrast: increaseContrast, side: Layout.dismissSide
+                ))
+                .accessibilityLabel(localized("Dismiss"))
+                .help(localized("Dismiss"))
+            }
         }
-        .buttonStyle(AgentRoundButtonStyle(fill: fill, increaseContrast: increaseContrast))
-        .accessibilityLabel(label)
-        .help(label)
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        if let bundleID = state.appBundleID, let appName {
+            Button(localized("Show %@", appName)) { onAction(.openApp(bundleID)) }
+                .buttonStyle(AgentCapsuleStyle(fill: tint, increaseContrast: increaseContrast))
+        } else {
+            Button(localized("Dismiss")) { onAction(.dismiss) }
+                .buttonStyle(AgentCapsuleStyle(fill: .white, increaseContrast: increaseContrast))
+        }
+    }
+
+    private func progressBar(_ fraction: Double) -> some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.14))
+                Capsule()
+                    .fill(tint)
+                    .frame(width: max(4, proxy.size.width * CGFloat(fraction)))
+                    .animation(reduceMotion ? Theme.reducedMotion : IslandProgressRing.spring, value: fraction)
+            }
+        }
+        .frame(height: Layout.progressHeight)
     }
 }
 
-/// Monospaced status line with a calm lagoon shimmer sweep while running.
+/// What the agent says, in the island's own face: two lines, and the whole of
+/// a longer one (120 characters are accepted) under the pointer. A light
+/// crosses it once for each new status while it runs.
 private struct AgentStatusLine: View {
     let text: String
     let shimmer: Bool
     let tint: Color
 
-    @State private var phase: CGFloat = -0.6
+    var body: some View {
+        words
+            .overlay {
+                if shimmer {
+                    // A new status is a new sweep. Resetting one sweep's
+                    // position and animating it again in the same pass is no
+                    // change to SwiftUI, so nothing would move.
+                    AgentStatusSweep(tint: tint)
+                        .id(text)
+                        .mask { words }
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .help(text)
+    }
+
+    private var words: some View {
+        Text(text)
+            .islandFont(AgentCardLayout.statusSize, weight: .medium)
+            .foregroundStyle(Color.white)
+            .lineLimit(AgentCardLayout.statusLines)
+            .truncationMode(.tail)
+            .multilineTextAlignment(.leading)
+            // Its two lines are counted into the card's height; a tight stack
+            // would rather give it one.
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One pass of light, left to right, and then nothing: it used to repeat for
+/// as long as the task ran, which for a build is minutes of redrawing.
+private struct AgentStatusSweep: View {
+    let tint: Color
+
+    @State private var position: CGFloat = -0.6
 
     var body: some View {
-        let base = Text(text)
-            .font(.system(size: 14, weight: .semibold, design: .monospaced))
-            .foregroundStyle(Color.white)
-            .lineLimit(1)
-            .truncationMode(.tail)
-        if shimmer {
-            base
-                .overlay {
-                    GeometryReader { proxy in
-                        let width = max(proxy.size.width, 1)
-                        LinearGradient(
-                            stops: [
-                                .init(color: .clear, location: 0),
-                                .init(color: tint.opacity(0.65), location: 0.5),
-                                .init(color: .clear, location: 1),
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                        .frame(width: width * 0.55)
-                        .offset(x: phase * width)
-                        .onAppear {
-                            phase = -0.6
-                            withAnimation(.linear(duration: 2.2).repeatForever(autoreverses: false)) {
-                                phase = 1.2
-                            }
-                        }
-                    }
-                    .mask(base)
-                    .allowsHitTesting(false)
-                }
-        } else {
-            base
+        GeometryReader { proxy in
+            LinearGradient(
+                stops: [
+                    .init(color: tint.opacity(0), location: 0),
+                    .init(color: tint.opacity(0.65), location: 0.5),
+                    .init(color: tint.opacity(0), location: 1),
+                ],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(width: proxy.size.width * 0.55)
+            .offset(x: position * proxy.size.width)
+            .onAppear {
+                withAnimation(.linear(duration: 1.4)) { position = 1.05 }
+            }
         }
     }
 }
 
-/// Mirrors `RoundControlStyle` in `LiveActivityViews` for Agent controls.
-private struct AgentRoundButtonStyle: ButtonStyle {
+/// The card's one labelled button: a capsule across it, filled as the round
+/// controls are, its words white so that they read on every phase's colour.
+private struct AgentCapsuleStyle: ButtonStyle {
     let fill: Color
     let increaseContrast: Bool
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(fill)
-            .frame(width: 44, height: 44)
-            .background(fill.opacity(0.25 * (configuration.isPressed ? 1.6 : 1)), in: Circle())
+            .islandFont(14, weight: .semibold)
+            .foregroundStyle(Color.white)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(fill.opacity(0.25 * (configuration.isPressed ? 1.6 : 1)), in: Capsule())
             .overlay {
-                if increaseContrast { Circle().strokeBorder(fill.opacity(0.6), lineWidth: 1) }
+                if increaseContrast { Capsule().strokeBorder(Color.white.opacity(0.6), lineWidth: 1) }
             }
-            .contentShape(Circle())
+            .contentShape(Capsule())
+            .panelFocusRing(Capsule())
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 }

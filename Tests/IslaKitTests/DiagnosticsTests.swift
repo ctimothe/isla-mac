@@ -45,6 +45,90 @@ final class DiagnosticsTests: XCTestCase {
         XCTAssertTrue(Diagnostics.render(sample()).contains("helper signature: not checked"))
     }
 
+    // MARK: Runs and updates
+
+    private func date(_ minutes: Double) -> Date { Date(timeIntervalSince1970: 1_797_000_000 + minutes * 60) }
+
+    func testTheReportSaysTheRunBeforeDidNotQuit() {
+        var snapshot = sample()
+        let crashed = RunMark.Ended(version: "0.6.0", started: date(0), quit: nil)
+        snapshot.previousRun = crashed
+        snapshot.lastUncleanRun = crashed
+        let text = Diagnostics.render(snapshot)
+        XCTAssertTrue(text.contains("previous run: did not quit"), text)
+        XCTAssertTrue(text.contains("Isla 0.6.0"), text)
+        XCTAssertFalse(text.contains("last run that did not quit"), "the same run is not told twice\n\(text)")
+    }
+
+    /// A crash is often reported a launch or two later.
+    func testTheReportStillNamesACrashBeforeACleanRun() {
+        var snapshot = sample()
+        snapshot.previousRun = RunMark.Ended(version: "0.6.1", started: date(10), quit: date(20))
+        snapshot.lastUncleanRun = RunMark.Ended(version: "0.6.0", started: date(0), quit: nil)
+        let text = Diagnostics.render(snapshot)
+        XCTAssertTrue(text.contains("previous run: quit normally"), text)
+        XCTAssertTrue(text.contains("last run that did not quit: "), text)
+    }
+
+    func testTheReportCarriesTheLastUpdateAndItsSource() {
+        var snapshot = sample()
+        XCTAssertTrue(Diagnostics.render(snapshot).contains("previous run: not recorded"))
+        XCTAssertTrue(Diagnostics.render(snapshot).contains("last update: none recorded"))
+        XCTAssertTrue(Diagnostics.render(snapshot).contains("updates from: GitHub\n"))
+        snapshot.lastUpdate = UpdateRecord(
+            date: date(0), fromVersion: "0.6.0", toVersion: "0.6.1",
+            outcome: UpdateHistory.failed, detail: "invalidSignature(-67061)"
+        )
+        snapshot.updateSource = "the local feed, a folder on this Mac"
+        let text = Diagnostics.render(snapshot)
+        XCTAssertTrue(text.contains("last update: 0.6.0 to 0.6.1, failed (invalidSignature(-67061)), "), text)
+        XCTAssertTrue(text.contains("updates from: the local feed"), text)
+    }
+
+    /// The live snapshot reads both records from the defaults it is handed.
+    func testTheLiveReportReadsTheRunAndTheUpdate() throws {
+        let name = "DiagnosticsTests-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        addTeardownBlock { UserDefaults(suiteName: name)?.removePersistentDomain(forName: name) }
+        RunMark.began(in: defaults, version: "0.5.9", processID: 1, now: date(0))
+        RunMark.began(in: defaults, version: "0.6.0", processID: 2, now: date(5))
+        UpdateHistory.record(
+            UpdateRecord(date: date(4), fromVersion: "0.5.9", toVersion: "0.6.0", outcome: UpdateHistory.installed, detail: ""),
+            in: defaults
+        )
+        let text = Diagnostics.render(
+            Diagnostics.current(media: MediaController(), clipboardAccess: .allowed, defaults: defaults, includeLog: false)
+        )
+        XCTAssertTrue(text.contains("previous run: did not quit (a crash, a force quit or lost power): Isla 0.5.9"), text)
+        XCTAssertTrue(text.contains("last update: 0.5.9 to 0.6.0, installed, "), text)
+        XCTAssertTrue(text.contains("updates from: GitHub\n"), text)
+    }
+
+    // MARK: The signer
+
+    /// The release certificate is self-signed and has no team, so a correct
+    /// release used to be reported as ad-hoc.
+    func testTheReleaseCertificateIsNamedAndAdHocStaysAdHoc() {
+        let pinned = Diagnostics.releaseCertificateSHA1
+        XCTAssertEqual(
+            Diagnostics.signerName(adHoc: false, team: nil, leafSHA1: pinned.lowercased()),
+            "Isla Code Signing (the release certificate)"
+        )
+        XCTAssertEqual(Diagnostics.signerName(adHoc: true, team: nil, leafSHA1: nil), "ad-hoc")
+        XCTAssertEqual(Diagnostics.signerName(adHoc: false, team: "ABCDE12345", leafSHA1: "00FF"), "Developer ID (ABCDE12345)")
+        XCTAssertEqual(Diagnostics.signerName(adHoc: false, team: nil, leafSHA1: "00FF"), "another certificate (SHA-1 00FF)")
+        XCTAssertEqual(Diagnostics.signerName(adHoc: false, team: nil, leafSHA1: nil), "unsigned")
+        XCTAssertEqual(Diagnostics.signerName(adHoc: nil, team: nil, leafSHA1: nil), "unreadable")
+    }
+
+    /// The report and the release scripts mean the same certificate.
+    func testTheNamedCertificateIsTheOneReleasesAreSignedWith() throws {
+        let pin = try String(
+            contentsOf: VisualLab.repositoryRoot.appendingPathComponent("Scripts/signing-identity.sha1"), encoding: .utf8
+        ).trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertEqual(Diagnostics.releaseCertificateSHA1, pin.uppercased())
+    }
+
     func testAnEmptyLogSaysSo() {
         XCTAssertTrue(Diagnostics.render(sample(log: [])).contains("nothing logged"))
     }

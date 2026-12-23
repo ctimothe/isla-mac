@@ -138,6 +138,13 @@ extension NotchViewModel {
         }
     }
 
+    /// The size of the live activity on the island, nil for anything else: what
+    /// the outline's spring is keyed to, beside the activity's kind.
+    var liveOutlineSize: CGSize? {
+        guard !isOpen, !isDropTargeted, case .live = activity else { return nil }
+        return bodySize
+    }
+
     /// A new track: the pop-up's own body, under the notch (spec §3.5,
     /// amended 2026-11-15). Pure, so the arithmetic has tests.
     nonisolated static func newTrackBodySize(notchSize: CGSize, bodyWidth: CGFloat) -> CGSize {

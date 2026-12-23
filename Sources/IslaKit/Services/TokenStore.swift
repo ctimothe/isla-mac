@@ -157,12 +157,23 @@ struct TokenStore: Sendable {
     private func writeFileValues(_ values: [String: String]) -> Bool {
         guard let fileURL, let data = try? JSONEncoder().encode(values) else { return false }
         do {
-            try data.write(to: fileURL, options: [.atomic])
-            // Owner-only, set after the write: an atomic write replaces the
-            // file, so permissions applied beforehand would be replaced with it.
-            try FileManager.default.setAttributes(
-                [.posixPermissions: 0o600], ofItemAtPath: fileURL.path
-            )
+            // A temporary file made 0600 from the start, then renamed over the
+            // real one, as `PinnedClipboardFile.save` does. An atomic
+            // `Data.write` creates the file under the process umask, so the
+            // tokens were readable by other accounts until the chmod after it.
+            let fm = FileManager.default
+            let temporary = fileURL.deletingLastPathComponent()
+                .appendingPathComponent(".\(fileURL.lastPathComponent).\(UUID().uuidString).tmp")
+            guard fm.createFile(atPath: temporary.path, contents: data, attributes: [.posixPermissions: 0o600]) else {
+                // A full disk can leave half a file behind.
+                try? fm.removeItem(at: temporary)
+                throw CocoaError(.fileWriteUnknown)
+            }
+            if rename(temporary.path, fileURL.path) != 0 {
+                let code = errno
+                try? fm.removeItem(at: temporary)
+                throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+            }
             return true
         } catch {
             Log.storage.error("cannot store credentials: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public) \(error.localizedDescription, privacy: .private)")

@@ -270,9 +270,13 @@ enum SafeFile {
 
 struct Ed25519UpdateVerifier: UpdateVerifying {
     var publicKey: String
+    var backupPublicKey: String? = nil
 
     func isValid(signatureBase64: String, fileURL: URL) async -> Bool {
-        UpdateSignature.isValid(signatureBase64: signatureBase64, publicKeyBase64: publicKey, fileURL: fileURL)
+        UpdateSignature.isValid(
+            signatureBase64: signatureBase64, publicKeyBase64: publicKey,
+            backupKeyBase64: backupPublicKey, fileURL: fileURL
+        )
     }
 }
 
@@ -798,7 +802,9 @@ struct BundleUpdateValidator: UpdateValidating {
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else { return false }
         let flags = SecCSFlags(rawValue: UInt32(kSecCSStrictValidate | kSecCSCheckAllArchitectures | kSecCSCheckNestedCode))
-        return SecStaticCodeCheckValidityWithErrors(code, flags, nil, nil) == errSecSuccess
+        let status = SecStaticCodeCheckValidityWithErrors(code, flags, nil, nil)
+        if status != errSecSuccess { Log.updates.error("update: a code signature is not valid, status \(status, privacy: .public)") }
+        return status == errSecSuccess
     }
 
     // MARK: Identity
@@ -883,12 +889,14 @@ struct BundleUpdateValidator: UpdateValidating {
 // MARK: - Swap
 
 /// Puts the staged copy where the installed app is, and never leaves nothing.
+/// The app that was there goes to `previous` when one is given (`UpdateRollback`)
+/// and is removed otherwise.
 ///
 /// The swap is `renamex_np(staged, installed, RENAME_SWAP)`: one atomic call
 /// that exchanges the two on APFS and HFS+, so there is no instant at which the
 /// installed path holds nothing. Afterwards the staged path holds the old app,
-/// which is removed. Where the volume cannot swap (`ENOTSUP`, `EINVAL`) it falls
-/// back to `replaceItemAt`, which is not atomic: it can fail with the original
+/// which is kept or removed. Where the volume cannot swap (`ENOTSUP`, `EINVAL`) it falls
+/// back to `replaceItemAt`, which keeps no old app and is not atomic: it can fail with the original
 /// already moved aside. So after any throw there, if the installed path is
 /// missing, the original is moved back from where the error says it went
 /// (`NSFileOriginalItemLocationKey`, then the other places an error names), and
@@ -908,13 +916,23 @@ struct FileManagerSwapper: UpdateSwapping {
         try FileManager.default.moveItem(at: from, to: to)
     }
 
-    func replace(installed: URL, with staged: URL) throws {
+    @discardableResult
+    func replace(installed: URL, with staged: URL, keeping previous: URL? = nil) throws -> Bool {
         let code = swap(staged, installed)
         if code == 0 {
-            // The staged path now holds the old app. It was only going to be
-            // removed with the staging folder anyway.
+            // The staged path now holds the old app: a rename to where it
+            // waits, on the same volume. If that fails the update still
+            // happened, with nothing to go back to.
+            if let previous {
+                do {
+                    try move(staged, previous)
+                    return true
+                } catch {
+                    Log.updates.error("update: the previous app could not be kept")
+                }
+            }
             try? FileManager.default.removeItem(at: staged)
-            return
+            return false
         }
         guard code == ENOTSUP || code == EINVAL else {
             // Atomic: nothing moved.
@@ -925,10 +943,11 @@ struct FileManagerSwapper: UpdateSwapping {
         } catch {
             switch restore(installed: installed, staged: staged, after: error) {
             case .originalBack, .untouched: throw error
-            case .stagedInPlace: return          // the validated update is what is installed
+            case .stagedInPlace: return false    // the validated update is what is installed
             case .nothingInPlace: throw error
             }
         }
+        return false
     }
 
     private enum Restored {
@@ -973,7 +992,7 @@ struct FileManagerSwapper: UpdateSwapping {
                 return .stagedInPlace
             } catch {}
         }
-        Log.updates.error("update: nothing is at the installed path; the staged copy is at \(staged.path, privacy: .public)")
+        Log.updates.error("update: nothing is at the installed path; the staged copy is at \(staged.path, privacy: .private)")
         return .nothingInPlace
     }
 
@@ -992,50 +1011,5 @@ struct FileManagerSwapper: UpdateSwapping {
         }
         collect(error as NSError)
         return urls
-    }
-}
-
-// MARK: - Relaunch
-
-/// Starts the replaced app after this one has quit.
-///
-/// A shell waits until this process id is gone and then `exec`s `open` on the
-/// installed path. The path and the id are *arguments* to the script (`$1`,
-/// `$2`), never interpolated into it, so no character in an path can change what
-/// runs. The shell has nothing on its stdin, stdout or stderr and nothing waits
-/// for it; then the app quits the way Quit does: `terminate`, which stops the
-/// media helper by closing its stdin and does not wait on anything of ours.
-///
-/// If the shell cannot be started Isla does **not** quit and says so (`false`):
-/// quitting would leave nothing running to open the new copy, and a person who
-/// pressed Update Now would find Isla gone. The panel then asks them to quit and
-/// open it again.
-@MainActor
-struct ShellRelauncher: UpdateRelaunching {
-    static let script = #"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done; exec /usr/bin/open "$2""#
-
-    var terminate: @MainActor () -> Void = { NSApp.terminate(nil) }
-    /// The shell. A seam only so a test can start something that ignores its
-    /// arguments instead of the real one, which would run `open`.
-    var shell = "/bin/sh"
-
-    static func arguments(processID: Int32, installed: URL) -> [String] {
-        ["-c", script, "sh", String(processID), installed.path]
-    }
-
-    @discardableResult
-    func relaunch(installed: URL, processID: Int32) -> Bool {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: shell)
-        process.arguments = Self.arguments(processID: processID, installed: installed)
-        process.standardInput = FileHandle.nullDevice
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch {
-            Log.updates.error("update: could not start the relaunch")
-            return false
-        }
-        terminate()
-        return true
     }
 }

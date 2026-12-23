@@ -387,11 +387,11 @@ final class LyricsCoordinator: ObservableObject {
 
     /// Reads whether the track on screen is bound from the library itself.
     ///
-    /// Remove Local Binding is drawn from this flag, and it used to be a
+    /// Unlink Lyrics File is drawn from this flag, and it used to be a
     /// session's memory: set by an import or a choice made since launch,
     /// cleared by every track change. Skip away and back, or relaunch, and a
     /// song still bound to its file had no way to unbind it from the page —
-    /// only Settings' Clear Bindings and Timing Corrections, which takes every
+    /// only Settings' Reset Matches and Timing, which takes every
     /// binding with it.
     /// The saved binding is the truth, so it is asked on every resolve.
     private func syncLocalOverride() {

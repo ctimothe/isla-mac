@@ -19,6 +19,7 @@ struct TransportGlyphStyle: ButtonStyle {
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.55 : 1)
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .panelFocusRing(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 }
@@ -38,6 +39,7 @@ struct OutputRowStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .fill(.white.opacity(configuration.isPressed ? 0.16 : (hovering ? 0.10 : 0)))
             )
+            .panelFocusRing(RoundedRectangle(cornerRadius: 9, style: .continuous))
             .padding(.horizontal, 8)
             .onHover { hovering = $0 }
             .animation(Theme.contentAnimation, value: hovering)

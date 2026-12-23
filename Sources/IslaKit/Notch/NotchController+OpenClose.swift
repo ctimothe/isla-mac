@@ -377,6 +377,9 @@ extension NotchController {
         escapeKeyRegistrar = { _ in InertHotKeyRegistration() }
         pointer.isPanelOpen = { [weak viewModel] in viewModel?.isOpen ?? false }
         pointer.collapsedIsland = { [weak self] in self?.collapsedIslandScreenRect() ?? .zero }
+        // The host's own Keyboard navigation and VoiceOver decide nothing in a
+        // test; one about them sets this after attaching.
+        viewModel.navigatesByKeyboard = { false }
         wireEscapeClaim(viewModel)
         // The same sinks `build` installs, so a test that flips `isOpen`, the tab
         // or the pointer sees the registration follow without a manual refresh.

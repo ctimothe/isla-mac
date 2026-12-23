@@ -76,7 +76,7 @@ final class ClipboardAccessibilityTests: XCTestCase {
             // is a cover to lift. Pin and Translate joined Remove with the
             // redesign (spec §9.2): the menu's verbs, in the menu's order,
             // with the destructive one last.
-            XCTAssertEqual(row.customActions, ["Pin", "Translate", "Remove Entry"], root.dump)
+            XCTAssertEqual(row.customActions, ["Pin", "Translate Text", "Remove Entry"], root.dump)
             // One element per row: the preview is not read a second time as
             // loose text beside it.
             XCTAssertTrue(row.children.isEmpty, root.dump)
@@ -104,7 +104,7 @@ final class ClipboardAccessibilityTests: XCTestCase {
                       root.dump)
         for row in rows {
             // In the menu's order: the cover, then the destructive Remove last.
-            XCTAssertEqual(row.customActions, ["Show", "Pin", "Translate", "Remove Entry"], root.dump)
+            XCTAssertEqual(row.customActions, ["Show", "Pin", "Translate Text", "Remove Entry"], root.dump)
         }
 
         guard rows.count == 3 else { return }
@@ -112,7 +112,7 @@ final class ClipboardAccessibilityTests: XCTestCase {
         let after = await root.reread()
         let labels = after.all(role: "AXButton").filter { $0.label == "third" || $0.label == "Hidden" }
         XCTAssertEqual(labels.map(\.label), ["third", "Hidden", "Hidden"], after.dump)
-        XCTAssertEqual(labels.first?.customActions, ["Hide", "Pin", "Translate", "Remove Entry"], after.dump)
+        XCTAssertEqual(labels.first?.customActions, ["Hide", "Pin", "Translate Text", "Remove Entry"], after.dump)
     }
 
     /// The empty tab says what goes in and what never does, and the glyph
@@ -125,7 +125,7 @@ final class ClipboardAccessibilityTests: XCTestCase {
         let root = await AXProbe.tree(of: pane(isolated), size: size)
         // One sentence under the glyph (owner, 2026-10-25); it replaced the
         // headline and the two-line body.
-        XCTAssertTrue(words(root).contains("Copied text and images will appear here."), root.dump)
+        XCTAssertTrue(words(root).contains("What you copy will appear here."), root.dump)
         XCTAssertFalse(words(root).contains("Nothing copied yet"), root.dump)
         XCTAssertTrue(root.all { $0.label == "Paste" }.isEmpty, root.dump)
         XCTAssertTrue(root.all(role: "AXImage").isEmpty, root.dump)

@@ -6,8 +6,8 @@ Music → Look Up Lyrics Online**. A local file always wins over an online match
 
 ## Adding files
 
-- **For the song playing now:** open the lyrics page and click the document
-  icon (Import Local LRC). The file is tied to that song, so it works even
+- **For the song playing now:** open the lyrics page and choose **Import LRC
+  File…** from its **More** menu (⋯). The file is tied to that song, so it works even
   without tags.
 - **One file for later:** **Settings → Music → Import LRC…**. Isla keeps its
   own copy.
@@ -20,8 +20,8 @@ the length has to be within two seconds of the song. `[al:]` helps pick between
 versions. For live versions, remasters and covers, import the file from the
 lyrics page while the song plays.
 
-To fix timing, click the pencil (Edit Lyrics) on the lyrics page while a local
-file is showing. Your edits go into a copy that belongs to Isla, and **Export
+To fix timing, choose **Edit Lyrics…** from the same menu while a local file is
+showing. Your edits go into a copy that belongs to Isla, and **Export
 LRC** saves it wherever you like.
 
 ## The format

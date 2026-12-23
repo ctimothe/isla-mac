@@ -17,20 +17,31 @@ the update feed, and measurements on a quiet Mac last.
 
 - **SF-H1** Press and hold the shut island: it swells smoothly downward from the
   bezel on mouse-down and settles on release (still under Reduce Motion). Pull
-  two fingers down past commit, drag a file onto the notch and sweep between
+  two fingers down past commit, flick it open and shut (one click each, as the
+  fingers lift), drag a file onto the notch and sweep between
   Keep and AirDrop, and swipe past the first/last page: each fires one crisp
   Force Touch click on the matching frame.
 - **SF-H2** Open the Music player and Lyric Stage on a colourful album cover
   versus a monochrome/coverless track: a restrained radial wash glows behind the
   cover and stage top, and vanishes immediately under Reduce Transparency or
-  Increase Contrast.
+  Increase Contrast. It fades up from black under the header row and reaches the
+  outline at the bottom, with no straight edge at the header or over the dots,
+  also while swiping from Music to the Shelf. The four page dots, now 24 pt
+  apart, still read as one row.
 - **SF-H3** Highlight text in Safari or Notes and drag it straight onto the
   notch: the single "Translate in Isla" well lights up, and releasing opens
-  Translate with that text (files still open Keep on Shelf / AirDrop).
+  Translate with that text (files still open Keep on Shelf / AirDrop). A link
+  dragged from Safari, Chrome and Firefox does nothing at the notch.
 - **SF-H4** Run `open -g "isla://agent/start?title=Claude&status=Testing&step=2&total=5&app=com.apple.Terminal"`,
   then `needs_input`, then `finish`: lagoon stroke & `2/5` badge while running
-  (music moves to the bubble), amber auto-expanded card with shimmer + Open App
-  on `needs_input`, green completion and auto-dismiss on `finish`.
+  (with a song on, it is the bubble beside the song), yellow auto-expanded card on
+  `needs_input` with `status=Approve%20migration%3F` whole, "Needs input" beside
+  the title and Show Terminal below; one sweep of light per new status, green
+  completion and auto-dismiss on `finish`.
+  Then send `needs_input` over a full-screen Terminal with VoiceOver on: spoken
+  at once, and the card opens on leaving full screen. Again with the Mac
+  locked: spoken and shown after the unlock. The card stays while the pointer
+  rests on it, and a click beside its buttons opens the panel.
 - **IC2-H1** Every surface on the owner's notch, over a light and a dark
   wallpaper: the island's activities, the player and its transport, the lyric
   stage, the Shelf, Clipboard, Translate, Settings' rows and sidebar, the lock
@@ -161,8 +172,14 @@ the update feed, and measurements on a quiet Mac last.
   closes; with Quick Look open from a pinned Shelf, Escape closes Quick Look
   only; no "macOS refused the transient Escape hot key" line is logged.
 - **KB-04** With the panel open, run the Show Isla Shortcut (the panel stays
-  open) and Show Lyrics (the stage stays up); open Isla from Spotlight while it
+  open) and Show the lyrics (the stage stays up); open Isla from Spotlight while it
   runs (the running copy answers). Never launch the copy in `build/`.
+- **KB-05** In Shortcuts: Start Timer asks for the minutes and the island counts
+  down; Cancel Timer clears it, and again reports there is none; Start and
+  Reset Stopwatch; Update Agent Activity shows Phase as a picker, and an
+  Update action saved by 0.6.0 with `needs_input` typed still runs. With macOS
+  and Siri in Russian, "Запусти таймер в Isla" and "Что играет в Isla" are
+  understood and the actions read in Russian.
 - **PG-SCROLL** The lyric stage scrolls both ways and holds where it is left.
 
 ## Music, the player and accounts
@@ -245,10 +262,17 @@ icon view, screenshots set to save to `~/Pictures`, an AirDrop device nearby.
 - **EMPTY-PAGE** With nothing on the Shelf the panel is short (the glyph, "Nothing
   on the Shelf" and one line, dots under it). Drop one file: the outline grows
   to the full page and the file sits in the tray; Remove All: it shrinks back.
-  The same on Clipboard with the first copy and Clear Everything, and with
+  The same on Clipboard with the first copy and Clear History, and with
   history off (Turn On under the line). After each change the pointer leaving
   the lower edge of the panel still folds it, and a click just below the short
   panel's edge passes through to the app behind.
+- **SHELF-SERVICE** Select two files and a folder in Finder with the keyboard
+  only, then Services › Add to Isla Shelf (Finder's menu bar and the right-click
+  menu): the panel stays shut, "Added to Shelf" shows and VoiceOver says it,
+  and the three are on the Shelf. A second time says "Already on the Shelf".
+  With Isla quit, the service starts it and the files still arrive. On a
+  Russian Mac the item reads «Добавить на полку Isla». After an update from a
+  build without it, note whether the item needs `pbs -update` or a new login.
 - **SH-03 (S2)** After the reset, with captures going to `~/Pictures`, opening
   the Shelf raises no Desktop prompt, and every prompt that does appear is
   explained by what triggered it.
@@ -331,6 +355,11 @@ icon view, screenshots set to save to `~/Pictures`, an AirDrop device nearby.
 Setup: the Mac's language set to Russian (log out and in) for the first group;
 Panel Width at 480, 560 and 620 in turn; VoiceOver and Reduce Motion ready.
 
+- **SET-1223** Settings in English and Russian at 480 and 560. About: Quit Isla
+  is on screen without a scroll, level with the first line of the note beside
+  it. General: Agents and Scripts and Quiet in Full Screen each sit over their
+  own footnote; Agents and Scripts off, `open -g "isla://agent/start?title=Test"`
+  shows nothing. Music: Reset Matches and Timing… turns red on the first press.
 - **MR-H16** Every Settings section beside System Settings, dark and Russian, at
   480, 560 and 620: 13 pt labels, grey 11 pt footers, System Settings' row
   height, and the six neutral sidebar tiles. Changing the accent
@@ -351,10 +380,29 @@ Panel Width at 480, 560 and 620 in turn; VoiceOver and Reduce Motion ready.
   pointer. Layout is held by `PanelLayoutSweepTests`; this is the eye's half.
 - **SET-02** With VoiceOver on, the rotor's Headings in each Settings section
   list that section's group headers.
+- **A2-H1** System Settings › Keyboard › Keyboard navigation on. From TextEdit
+  press ⌃⌥⌘I, ⌃⌥⌘L, and the menu's Shelf and Settings…: on each, Tab walks every
+  button with one visible ring (not two) in the button's shape, Space presses
+  it, the gear and a Settings section pressed by Space keep the keyboard, and
+  Escape closes with the caret back in TextEdit. Repeat with Accessibility ›
+  Full Keyboard Access on and Keyboard navigation off: does ⌃⌥⌘I still hand it
+  the panel? Then with both off: ⌃⌥⌘L over TextEdit leaves the typing there.
+  With any of them, a hover, a click on the notch, a swipe and a dot never do
+  anything to TextEdit's caret.
+- **A6-H1** ⌃⌥⌘T, pointer away, type for 15 s, then read for 15 s: Translate
+  stays. A click in another app or ⌘-Tab closes it.
 - **VO-KEYS** With VoiceOver on, press ⌃⌥⌘L and ⌃⌥⌘T, which are also VO-⌘-L and
   VO-⌘-T. Record which one wins.
+- **VO-LANG** With VoiceOver on and Isla in English, translate a sentence into
+  German: VoiceOver reads the answer, its row in History and a lyric's
+  machine translation with a German voice. The text carries
+  `languageIdentifier`; Apple does not document that VoiceOver on macOS 15
+  follows it. Name the macOS version; if it does not, the finding stays open.
 - **R8b-H5** One real VoiceOver pass over the page dots: "Pages, Page n of 4,
   name"; increment and decrement turn one page and stop at the ends.
+- **VO-CARD** With VoiceOver on, open a running timer's card: Pause and Cancel
+  are reached and answer. Folded and with nothing running, the rotor on Isla offers "Start 5 min Timer"
+  and "Start Stopwatch", and each starts one.
 - **AN-02** (the owner's half) Without VoiceOver, a click arms Clear on the
   Shelf and the word stays red while the pointer rests on it.
 - **R8e-H5** After the gear, VoiceOver reads Settings and finds the sidebar and
@@ -458,10 +506,9 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   yellow in about half a second, the rings stop, the line reads "Low Power
   Mode is on." Russian: the line wraps inside the box. Reduce Motion: no
   ring. Full Battery: "100% Battery" and the green pill, no ring.
-- **LPM-SUDO** Low Power Mode from the Alert. In Settings › General switch
+- **LPM-SUDO** Click Alert for Low Power Mode. In Settings › General switch
   the row on: macOS's own administrator dialog shows the prompt
-  "Isla: allow the Low Battery alert to turn on Low Power Mode, and Isla to
-  turn it off on the charger." (its own
+  "Isla: allow your account to switch Low Power Mode without a password." (its own
   first line names osascript); the switch waits
   at half strength. Approve: the row stays on with "Approved. …", and
   `ls -l /etc/sudoers.d/isla-lowpowermode` is `-r--r----- root wheel` holding
@@ -480,6 +527,24 @@ shut, pointer away. The hold checks need the battery holding at 80 percent.
   first dialog (row back off, "Not approved, …"); with the row on, cancel the
   removal dialog (row stays on, "Still approved: …"). Delete the file by hand
   with the row on and relaunch Isla: the row is off, with no dialog.
+  The Mac's own `sudo` (Isla's reader was checked on Linux only), on an
+  administrator account: note `sudo --version`; with the row on,
+  `sudo -k; sudo -n -ll` ends with an entry reading `Options: !authenticate`
+  over the two `pmset` lines, and the row says "Approved. …", never "macOS
+  still asks for a password". With 0.5.0.6's one-command rule in the file it says
+  "Approved for turning it on only. …". With a second file sorted after it,
+  `/etc/sudoers.d/zz-test` made with `sudo visudo -f` holding
+  `<you> ALL=(ALL) ALL`, relaunch: "Approved, but macOS still asks for a
+  password, …"; turn the mode on from the alert before adding that file and
+  plug in: "Isla couldn’t turn Low Power Mode off, …". Delete `zz-test` after.
+  On an account whose name has a capital letter, if there is one: the row is
+  approved, the name is in double quotes in the file, and the click works.
+- **A11-CONTRAST** Increase Contrast on: Battery Low and Full Battery show a
+  brighter battery with a thin edge and stronger words, and switching the
+  setting while one shows changes it at once; off, they look as before. The
+  update alert's Install reads as the accent beside its glyph, a shade darker;
+  with the panel holding the keyboard Return presses it, and with the keyboard
+  in another app Return types there and installs nothing.
 - **IC-H2** On battery, Battery Low at 20 % and at 10 %; on power, Full Battery
   once at 100 % and not again until the charge has fallen below 95 %.
 
@@ -582,10 +647,27 @@ grace and a second user account for DU-H6.
   swapped, relaunched, Accessibility kept, nothing left behind (no
   `.Isla-update-*` beside the app, nothing in `hdiutil info`); record what macOS
   said about App Management. Then Cancel mid-download, a copy run off the DMG
-  (offers only the download page), and the network off (Try Again).
+  (offers only the download page), and the network off (Try Again). CI does not
+  cover this: `verify-release.yml` checks that the last release would accept the
+  new one and that the new one runs, but nothing there presses Install.
 - **DU-H2** Accessibility (the pop-up), Spotify and the Settings choices survive
   an update.
 - **DU-H3** Later folds the alert and the gear keeps its badge.
+- **UPDATE-ROLLBACK** With a build that keeps the old app installed, run the
+  rehearsal to another one (both must carry `UpdateRollback`):
+  - Left alone, the new version stays; `/Applications/.Isla-previous-*` exists
+    for 30 s and is then gone, with no `sh` or `open -W` left in `ps`. While it
+    exists, `lsregister -dump | grep Isla-previous` and `mdfind -name bundle |
+    grep Isla-previous` print nothing.
+  - `pkill -9 -x Isla` as soon as it appears, and again when it comes back: the
+    old version is back within about 15 s, still has Accessibility, asks for
+    nothing (App Management included), and is not offered the new one on the
+    island. Copy Diagnostics says it was rolled back.
+  - Once only: it comes back as the new version and stays.
+  - Quit it from Settings, log out, restart, and sleep the Mac, each within the
+    30 s of its own update: the new version is what runs afterwards.
+  - An update after Isla was started by Open at Login: the watch outlives the
+    old process (the same `pkill` pair still brings the old version back).
 - **DU-H3b** Press Install on the alert in a real update: the buttons give way
   in place to a 6 pt bar, the title to "Downloading Isla %@…" and the line to
   "x MB of y MB", then "Installing…" with the bar full, and Isla restarts; the
@@ -612,6 +694,10 @@ grace and a second user account for DU-H6.
 
 ## Launch, lifecycle and platforms
 
+- **DIAG-RUN** On a public release, Copy Diagnostics says `signature: Isla Code
+  Signing (the release certificate)`. Force Quit Isla, open it, copy again:
+  `previous run: did not quit`. Then Quit, open and copy: `quit normally`, with
+  the forced one still named below it. Log out and in: `quit normally`.
 - **PG-LIFECYCLE** Quit and relaunch, and with Launch at Login on, log out and
   in: the island returns each time, and only one Isla runs.
 - **INTEL** The Intel slice has been built, never run. Needs an Intel Mac.
@@ -735,9 +821,6 @@ checkout. Each takes the installed build; record its version.
   step, macOS can offer to delete the media helper, an update asks again for
   folder and Automation grants, and Homebrew will not take it. Needs Apple
   Developer Program membership.
-- **Merge `feat/islandcn-identical` to `main`.** It carries batch 22 and the
-  islandcn slices so far; merging releases to every user. Run B22-H1, B22-H2
-  and the IC/IC2 checks first, and the full gate.
 - **Clipboard text to Translate Online** (decision 21): whether text from the
   clipboard waits for one click before it goes to MyMemory.
 - **Spotify cover fetch** has no switch; whether to gate it.

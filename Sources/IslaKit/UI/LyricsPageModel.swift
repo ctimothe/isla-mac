@@ -121,7 +121,7 @@ enum LyricsMoreMenuModel {
     /// ─────
     /// Up Here.lrc                        (header, only with a local file bound)
     /// ✎ Edit Lyrics…
-    /// ⊖ Remove Local Binding             (only with an explicit binding)
+    /// ⊖ Unlink Lyrics File             (only with an explicit binding)
     /// ─────
     /// Import LRC File…
     /// ↻ Search Again                     (only with Look Up Lyrics Online on)
@@ -134,7 +134,7 @@ enum LyricsMoreMenuModel {
     ///     it heads the file group and Edit Lyrics… is offered for it (today's
     ///     stage had the pencil for exactly this case).
     ///   - hasBinding: whether the song is bound to it by a choice of the
-    ///     listener's, which is what Remove Local Binding undoes (a file merely
+    ///     listener's, which is what Unlink Lyrics File undoes (a file merely
     ///     matched by its tags has no binding to remove).
     ///   - onlineOn: Look Up Lyrics Online; Search Again asks it again, so
     ///     without it there is nothing to ask.
@@ -173,7 +173,7 @@ enum LyricsMoreMenuModel {
             items.append(.init(kind: .header, title: localFileName))
             items.append(.init(kind: .edit, title: localized("Edit Lyrics…")))
             if hasBinding {
-                items.append(.init(kind: .removeBinding, title: localized("Remove Local Binding")))
+                items.append(.init(kind: .removeBinding, title: localized("Unlink Lyrics File")))
             }
             items.append(.init(kind: .separator, title: ""))
         }

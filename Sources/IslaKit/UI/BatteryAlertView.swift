@@ -35,6 +35,17 @@ struct BatteryAlertLayout: Equatable {
     static let detailSize: CGFloat = 11
     static let detailOpacity: Double = 0.55
     static let detailLineLimit = 3
+
+    /// Increase Contrast: the title goes to full white and the line to the
+    /// panel's own strengthened secondary. The redraw of 2026-12-10 had
+    /// dropped the setting from these two alerts altogether.
+    static func titleOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 1 : titleOpacity
+    }
+
+    static func detailOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? Theme.secondaryOpacity(increaseContrast: true) : detailOpacity
+    }
     /// The pill's top, 3 pt under the title's.
     static let pillDrop: CGFloat = 3
     /// The text wraps this far before the pill.
@@ -73,13 +84,14 @@ struct BatteryAlertLayout: Equatable {
 /// and the pill pulses one ring every 2 s (`BatteryPill`). When Low Power
 /// Mode is on — as the alert arrives, or while it shows — the pill turns
 /// yellow in 0.5 s and the rings stop; there is nothing left to click. Under
-/// Reduce Motion the pill stands still.
+/// Reduce Motion the pill stands still. Increase Contrast strengthens the
+/// words and the pill, live.
 struct BatteryAlertView: View {
     let activity: AmbientActivity
     let size: CGSize
     let notchHeight: CGFloat
     let reduceMotion: Bool
-    /// Low Power Mode from the Alert is approved (`LowPowerApproval`): a
+    /// Click Alert for Low Power Mode is approved (`LowPowerApproval`): a
     /// click turns the mode on instead of opening Battery settings.
     var clickTurnsItOn = false
     /// Low Power Mode now. Reading it needs no privilege; a test or the lab
@@ -88,6 +100,7 @@ struct BatteryAlertView: View {
     /// A moment of the pulse to draw instead of the clock's, for the lab.
     var frozenElapsedForTests: TimeInterval?
 
+    @ObservedObject private var appearance = SystemAppearance.shared
     @State private var appeared = Date()
     /// Low Power Mode as last read: what the alert arrived with, then what
     /// the system says when its power state changes.
@@ -154,14 +167,14 @@ struct BatteryAlertView: View {
         ZStack(alignment: .topLeading) {
             Text(Self.title(for: activity))
                 .islandFont(BatteryAlertLayout.titleSize, weight: .semibold)
-                .foregroundStyle(Color.white.opacity(BatteryAlertLayout.titleOpacity))
+                .foregroundStyle(Color.white.opacity(BatteryAlertLayout.titleOpacity(increaseContrast: appearance.increaseContrast)))
                 .lineLimit(1)
                 .frame(width: textWidth, alignment: .leading)
                 .islandBaseline(layout.titleBaseline(notchHeight: notchHeight))
                 .offset(x: layout.textLeading)
             Text(Self.detail(for: activity, lowPowerMode: lowPowerMode, clickTurnsItOn: clickTurnsItOn))
                 .islandFont(BatteryAlertLayout.detailSize, weight: .medium)
-                .foregroundStyle(Color.white.opacity(BatteryAlertLayout.detailOpacity))
+                .foregroundStyle(Color.white.opacity(BatteryAlertLayout.detailOpacity(increaseContrast: appearance.increaseContrast)))
                 .lineLimit(BatteryAlertLayout.detailLineLimit)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(width: textWidth, alignment: .leading)
@@ -192,18 +205,20 @@ struct BatteryAlertView: View {
     }
 
     @ViewBuilder private var indicator: some View {
+        let increaseContrast = appearance.increaseContrast
         if let frozen = frozenElapsedForTests {
-            BatteryPill(state: state, elapsed: frozen, lowPowerElapsed: nil)
+            BatteryPill(state: state, elapsed: frozen, lowPowerElapsed: nil, increaseContrast: increaseContrast)
         } else if reduceMotion || state == .full {
             // Full Battery has no ring, and Reduce Motion draws none: the
             // still pill needs no clock.
-            BatteryPill(state: state, elapsed: nil, lowPowerElapsed: nil)
+            BatteryPill(state: state, elapsed: nil, lowPowerElapsed: nil, increaseContrast: increaseContrast)
         } else {
             TimelineView(.animation) { context in
                 BatteryPill(
                     state: state,
                     elapsed: context.date.timeIntervalSince(appeared),
-                    lowPowerElapsed: lowPowerSince.map { context.date.timeIntervalSince($0) }
+                    lowPowerElapsed: lowPowerSince.map { context.date.timeIntervalSince($0) },
+                    increaseContrast: increaseContrast
                 )
             }
         }

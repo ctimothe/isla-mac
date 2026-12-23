@@ -4,8 +4,9 @@ import AppKit
 final class NotchPanel: NSPanel {
     /// Off by default: taking key status dims the title bar of whatever the
     /// user is working in and stops their insertion point blinking, which is
-    /// far too rude for a panel one merely hovers. The translate tab needs
-    /// typing, so it turns this on for as long as it is open.
+    /// far too rude for a panel one merely hovers. A surface that types turns
+    /// this on for as long as it is open, and so does any surface summoned by
+    /// somebody who navigates by keyboard (`NotchViewModel.summon`).
     ///
     /// `.nonactivatingPanel` is what makes that affordable — the panel gets
     /// keyboard input without the app ever becoming active.
@@ -413,6 +414,10 @@ final class NotchPanel: NSPanel {
         acceptsMouseMovedEvents = true
         isReleasedWhenClosed = false
         animationBehavior = .none
+        // The panes come and go as surfaces change, and a window made in code
+        // does not rebuild its Tab order for them: without this, Tab on a
+        // panel that is key stops at views that have left.
+        autorecalculatesKeyViewLoop = true
         applyCaptureExclusion()
     }
 

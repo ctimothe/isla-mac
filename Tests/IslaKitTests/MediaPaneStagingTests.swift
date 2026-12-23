@@ -50,7 +50,7 @@ final class MediaPaneStagingTests: XCTestCase {
             let buttons = root.all { $0.role == "AXButton" }
             let titles = root.all { $0.label.contains("Waiting Room") }
             if holds {
-                XCTAssertEqual(buttons.map(\.label), [localized("Cover")], "the cover alone\n\(root.dump)")
+                XCTAssertEqual(buttons.map(\.label), [localized("Album Cover")], "the cover alone\n\(root.dump)")
                 XCTAssertTrue(titles.isEmpty, "no title yet\n\(root.dump)")
             } else {
                 XCTAssertGreaterThanOrEqual(buttons.count, 6, "cover, title, artist, three transport controls, output\n\(root.dump)")

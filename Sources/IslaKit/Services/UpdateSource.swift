@@ -24,6 +24,12 @@ import Foundation
 /// *other* account can fill the feed — it must be the user's own directory,
 /// writable by nobody else — so the feed is only ever what the user put there,
 /// and the signature still decides whether any of it installs.
+///
+/// Only a build that carries the feed's key follows it at all. A public release
+/// has none, so nothing in the folder could ever install there, and following
+/// it anyway only stopped the real updates: the setting outlives the build that
+/// needed it, and a Mac that went back to a release never heard of another
+/// (system design review, 2026-12-23).
 enum UpdateSource: Equatable, Sendable {
     case github
     case rehearsal(URL)
@@ -45,25 +51,70 @@ enum UpdateSource: Equatable, Sendable {
     /// else the setting, else GitHub. Like the variable, the setting is read
     /// once — a feed turned on or off takes effect at the next launch, which an
     /// update's own relaunch is.
-    static let current: UpdateSource = {
+    static let current: UpdateSource = decided.source
+
+    /// Why the setting was passed over at this launch, or nil when it was not
+    /// set or was followed. For the log and Copy Diagnostics.
+    static var ignoredFeed: IgnoredFeed? { decided.ignored }
+
+    private static let decided: (source: UpdateSource, ignored: IgnoredFeed?) = {
         let setting = UserDefaults.standard.string(forKey: localFeedKey)
-        let source = resolve(rehearsal: DebugTrail.updateRehearsal, setting: setting)
-        if let setting, !setting.isEmpty, case .github = source, DebugTrail.updateRehearsal == nil {
+        let devKey = UpdateSignature.bundledDevPublicKey
+        let source = resolve(rehearsal: DebugTrail.updateRehearsal, setting: setting, devKey: devKey)
+        let ignored = whyIgnored(setting: setting, source: source, devKey: devKey)
+        switch ignored {
+        case .noKey:
+            Log.updates.notice("updates.localFeed is set, but this build has no key for it, so updates come from GitHub")
+        case .unsafeFolder:
             Log.updates.error("updates.localFeed is not a folder only this user can write, so updates come from GitHub")
+        case nil:
+            break
         }
-        return source
+        return (source, ignored)
     }()
+
+    /// A local feed that is set and not followed.
+    enum IgnoredFeed: Equatable, Sendable {
+        /// The build carries no usable feed key, as no public release does.
+        case noKey
+        /// Not a folder that is the user's own and no one else's to write.
+        case unsafeFolder
+    }
 
     /// Which source a launch with these inputs follows. Pure apart from the
     /// file system, and the owner is asked through `owner` so a test can play
     /// another account.
     nonisolated static func resolve(
-        rehearsal: URL?, setting: String?,
+        rehearsal: URL?, setting: String?, devKey: String?,
         owner: (URL) -> UInt32? = UpdateInstaller.ownerID, user: UInt32 = getuid()
     ) -> UpdateSource {
         if let rehearsal { return .rehearsal(rehearsal) }
+        guard UpdateSignature.isUsablePublicKey(devKey) else { return .github }
         if let feed = localFeedFolder(setting, owner: owner, user: user) { return .localFeed(feed) }
         return .github
+    }
+
+    /// Why a launch that resolved to `source` is not on the feed `setting`
+    /// names. A rehearsal wins over the setting by design, which is not the
+    /// setting being refused.
+    nonisolated static func whyIgnored(setting: String?, source: UpdateSource, devKey: String?) -> IgnoredFeed? {
+        guard let setting, !setting.isEmpty, case .github = source else { return nil }
+        return UpdateSignature.isUsablePublicKey(devKey) ? .unsafeFolder : .noKey
+    }
+
+    /// The source as Copy Diagnostics names it. Never the folder's path, which
+    /// carries the user's name.
+    nonisolated func reportName(ignored: IgnoredFeed?) -> String {
+        switch self {
+        case .rehearsal: return "a rehearsal folder on this Mac"
+        case .localFeed: return "the local feed, a folder on this Mac"
+        case .github:
+            switch ignored {
+            case nil: return "GitHub"
+            case .noKey: return "GitHub (a local feed is set, but this build has no key for it)"
+            case .unsafeFolder: return "GitHub (a local feed is set, but others can write its folder or it is not one)"
+            }
+        }
     }
 
     /// The setting's folder, links resolved, when it is one the local feed may

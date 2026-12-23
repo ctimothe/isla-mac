@@ -1,0 +1,105 @@
+name: Verify release
+
+# After a release is out: download it as a user's Mac does, ask what the
+# previous release would ask before installing it, and run it on the oldest and
+# the newest macOS there are runners for. No telemetry is a promise, so nothing
+# else would tell the owner that a release is broken (review, 2026-12-23).
+#
+# A red run is the whole signal: GitHub mails it to the owner. It changes
+# nothing, needs no secret and can only read.
+#
+# `release: published` alone would never fire for a normal release: release.yml
+# publishes with GITHUB_TOKEN, and events made with that token start no
+# workflow. So this follows the Release workflow itself, and `release` is here
+# for one published by hand (Scripts/release.sh on a Mac), which follows
+# nothing.
+on:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to verify, such as 0.6.0 (empty: the latest)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-release-${{ github.event.release.tag_name || inputs.version || 'latest' }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  pick:
+    # Release completes as "skipped" after every pull request's build. Any other
+    # end is looked at, a failure included: the job can fail after it published.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      previous: ${{ steps.pick.outputs.previous }}
+    steps:
+      - name: Which release, and which one before it
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # Read as data, never pasted into the script.
+          ASKED: ${{ github.event.release.tag_name || inputs.version }}
+          RELEASE_STARTED: ${{ github.event.workflow_run.run_started_at }}
+        run: |
+          LATEST="$(gh api "repos/$GH_REPO/releases/latest" --jq '.tag_name + " " + .published_at')"
+          VERSION="${ASKED:-${LATEST% *}}"
+          VERSION="${VERSION#v}"
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "::error::'$VERSION' is not a version"; exit 1; }
+          # A Release run that had nothing to release, a dry run, or one that
+          # lost the race to a newer merge published nothing. Both times are UTC
+          # in one format, so they compare as text.
+          if [ -n "$RELEASE_STARTED" ] && [[ "${LATEST#* }" < "$RELEASE_STARTED" ]]; then
+            echo "that run released nothing; v$VERSION is older than it"
+            exit 0
+          fi
+          # The highest published version below this one: the copy most people
+          # are updating from. A withdrawn release (pre-release) is not it.
+          PREVIOUS="$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" | jq -rs --arg version "$VERSION" '
+            def parts: split(".") | map(tonumber);
+            [add[] | select((.draft or .prerelease) | not) | .tag_name | ltrimstr("v")
+             | select(test("^[0-9]+(\\.[0-9]+)*$")) | select(parts < ($version | parts))]
+            | max_by(parts) // empty')"
+          [ -n "$PREVIOUS" ] || { echo "::error::no release before $VERSION"; exit 1; }
+          echo "verifying $VERSION as an update from $PREVIOUS"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "previous=$PREVIOUS" >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: pick
+    if: needs.pick.outputs.version != ''
+    strategy:
+      # Which of the two systems is broken is the answer; let both finish.
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      # Only for the two scripts; the app comes from the release.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Update from ${{ needs.pick.outputs.previous }} to ${{ needs.pick.outputs.version }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISLA_RELEASE_REPO: ${{ github.repository }}
+          NEW: ${{ needs.pick.outputs.version }}
+          PREVIOUS: ${{ needs.pick.outputs.previous }}
+        run: bash Scripts/verify-release.sh "$NEW" "$PREVIOUS"

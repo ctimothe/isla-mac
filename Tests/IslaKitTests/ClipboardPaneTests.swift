@@ -137,7 +137,7 @@ final class ClipboardPaneTests: XCTestCase {
         let empty = ProbeFixtures.isolatedStores()
         defer { empty.release() }
         let emptyRoot = await AXProbe.tree(of: pane(empty), size: size())
-        XCTAssertTrue(emptyRoot.all(role: "AXStaticText").map { $0.label.isEmpty ? $0.value : $0.label }.contains("Copied text and images will appear here."), emptyRoot.dump)
+        XCTAssertTrue(emptyRoot.all(role: "AXStaticText").map { $0.label.isEmpty ? $0.value : $0.label }.contains("What you copy will appear here."), emptyRoot.dump)
     }
 
     func testTheKindEmptyWordsAreTranslated() {
@@ -154,11 +154,11 @@ final class ClipboardPaneTests: XCTestCase {
     func testTheMenuOffersCopyAsPlainTextForTextKindsOnly() {
         typealias Menu = ClipEntryMenu
         let text = Menu.entries(isText: true, hasText: true, isPinned: false, covered: false, hidden: false)
-        XCTAssertEqual(text.compactMap(\.title), ["Copy", "Copy as Plain Text", "Pin", "Translate", "Remove Entry", "Clear Everything…"])
+        XCTAssertEqual(text.compactMap(\.title), ["Copy", "Copy as Plain Text", "Pin", "Translate Text", "Remove Entry", "Clear History…"])
         XCTAssertEqual(text.filter { $0 == .divider }.count, 2)
         XCTAssertFalse(text.compactMap(\.title).contains { $0.contains("Paste") }, "nothing here pastes")
         let file = Menu.entries(isText: false, hasText: false, isPinned: true, covered: false, hidden: false)
-        XCTAssertEqual(file.compactMap(\.title), ["Copy", "Unpin", "Remove Entry", "Clear Everything…"])
+        XCTAssertEqual(file.compactMap(\.title), ["Copy", "Unpin", "Remove Entry", "Clear History…"])
         let covered = Menu.entries(isText: true, hasText: true, isPinned: false, covered: true, hidden: true)
         XCTAssertEqual(covered.compactMap(\.title).prefix(3), ["Copy", "Copy as Plain Text", "Show"])
         LabLocalization.use("ru")
@@ -256,7 +256,7 @@ final class ClipboardPaneTests: XCTestCase {
         let root = await AXProbe.tree(of: pane(isolated, browser: browser), size: size())
         XCTAssertEqual(rowLabels(root), ["Image, 91 × 60", "Image, 90 × 60 · Photos"], root.dump)
         let words = root.all(role: "AXStaticText").map { $0.label.isEmpty ? $0.value : $0.label }
-        XCTAssertTrue(words.contains("Images are kept in memory, like the rest of the history."), root.dump)
+        XCTAssertTrue(words.contains("Images are saved in temporary files on this Mac and deleted when Isla quits."), root.dump)
 
         // A tile copies the picture back, and says so once.
         let tile = root.all(role: "AXButton").first { $0.label == "Image, 91 × 60" }
@@ -275,13 +275,13 @@ final class ClipboardPaneTests: XCTestCase {
         var translated: [String] = []
         let root = await AXProbe.tree(of: pane(isolated, translate: { translated.append($0) }), size: size())
         guard let row = root.all(role: "AXButton").first(where: { $0.label == "first" }) else { return XCTFail(root.dump) }
-        XCTAssertTrue(row.perform(named: "Translate"), root.dump)
+        XCTAssertTrue(row.perform(named: "Translate Text"), root.dump)
         XCTAssertEqual(translated, ["first"])
         XCTAssertTrue(row.perform(named: "Pin"), root.dump)
         XCTAssertEqual(clipboard.listed.map(\.preview), ["first", "second"])
         XCTAssertTrue(clipboard.items.first { $0.preview == "first" }?.isPinned == true)
         let after = await root.reread()
-        XCTAssertEqual(after.all(role: "AXButton").first { $0.label == "first" }?.customActions, ["Unpin", "Translate", "Remove Entry"], after.dump)
+        XCTAssertEqual(after.all(role: "AXButton").first { $0.label == "first" }?.customActions, ["Unpin", "Translate Text", "Remove Entry"], after.dump)
     }
 
     func testFilesAndPicturesOfferNoTranslate() async throws {

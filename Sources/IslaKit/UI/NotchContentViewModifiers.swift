@@ -41,23 +41,38 @@ struct PaneClip: Shape {
 /// cover, bars, a charge level — is in the value already, and a folded wing is
 /// drawn at nothing, so combining would describe a pill that is not there.
 struct IslandAccessibility: ViewModifier {
-    /// The update alert is up, with buttons of its own (spec §19.5 f): the
-    /// island stands aside as a plain container and lets them through.
+    /// A named action, as the Actions rotor lists it.
+    struct NamedAction {
+        let title: String
+        let run: () -> Void
+    }
+
+    /// The update alert (spec §19.5 f) or a live activity's card is up, with
+    /// buttons of its own: the island stands aside as a plain container and
+    /// lets them through. Only the alert did until the review of 2026-12-23,
+    /// so a timer's Pause, the microphone's Mute and an agent's Dismiss were
+    /// drawn on the island and absent from it to VoiceOver.
     /// Values, not a branch, so the stack under it keeps its identity — the
-    /// music's fold and morph — as the alert comes and goes.
+    /// music's fold and morph — as the alert or the card comes and goes.
     var containsControls = false
     let value: String
     let hint: String
     let action: () -> Void
+    var namedActions: [NamedAction] = []
 
     func body(content: Content) -> some View {
         content
             .accessibilityElement(children: containsControls ? .contain : .ignore)
             .accessibilityLabel(containsControls ? value : ProductIdentity.displayName)
             .accessibilityValue(containsControls ? "" : value)
-            .accessibilityHint(containsControls ? "" : hint)
+            .accessibilityHint(hint)
             .accessibilityAddTraits(containsControls ? [] : .isButton)
             .accessibilityAction(.default, action)
+            .accessibilityActions {
+                ForEach(namedActions, id: \.title) { named in
+                    Button(named.title, action: named.run)
+                }
+            }
     }
 }
 
@@ -105,4 +120,7 @@ struct MorphKeys: Equatable {
     var live: [String]
     var liveControls: Bool
     var bubble: IslandMotion.Presentation?
+    /// The live activity's size: an agent going from running to needing an
+    /// answer grows without changing kind, and the outline used to jump.
+    var liveSize: CGSize?
 }

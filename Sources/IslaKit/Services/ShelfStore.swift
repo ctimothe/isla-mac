@@ -213,6 +213,10 @@ final class ShelfStore: ObservableObject {
         /// The shelf was full and this many of its oldest cards left it to
         /// make room. Their files stay where they are.
         case evicted(Int)
+        /// The same, where at least one of them was a copy Isla had saved from
+        /// Mail, Photos or a browser: with no card left, that copy goes to the
+        /// Trash later, so "untouched" would be untrue (`isOwnCopy`).
+        case evictedCopies(Int)
         /// AirDrop was asked for and this Mac has no AirDrop service at all:
         /// `NSSharingService(named: .sendViaAirDrop)` came back nil. Both
         /// AirDrop cases used to be `NSSound.beep()` and nothing else, which
@@ -237,6 +241,10 @@ final class ShelfStore: ObservableObject {
                 return localized("The Shelf holds %d, so the oldest card left it. Its file is untouched.", ShelfStore.limit)
             case .evicted(let count):
                 return localized("The Shelf holds %d, so the %d oldest left it. Their files are untouched.", ShelfStore.limit, count)
+            case .evictedCopies(1):
+                return localized("The Shelf holds %d; a copy Isla saved left it and goes to the Trash later.", ShelfStore.limit)
+            case .evictedCopies(let count):
+                return localized("The Shelf holds %d; %d left it, and copies Isla saved go to the Trash later.", ShelfStore.limit, count)
             case .airDropUnavailable:
                 return localized("AirDrop is not available on this Mac.")
             case .airDropCannotSend:
@@ -254,7 +262,7 @@ final class ShelfStore: ObservableObject {
         /// silence over again.
         var showsOverSelection: Bool {
             switch self {
-            case .alreadyOnShelf, .evicted: return false
+            case .alreadyOnShelf, .evicted, .evictedCopies: return false
             case .airDropUnavailable, .airDropCannotSend, .promiseFailed: return true
             }
         }
@@ -305,6 +313,10 @@ final class ShelfStore: ObservableObject {
         Set((FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: []) ?? [])
             .map(\.standardizedFileURL.path))
     }
+
+    /// Where the copies Isla saved from a drag live. A seam so tests can use a
+    /// folder of their own; see `isOwnCopy`.
+    var ownCopiesRoot = AppPaths.live.supportDirectory.appendingPathComponent("Dropped", isDirectory: true)
 
     /// What `refreshFromDisk` asks of each card, off the main thread. A seam
     /// so tests can point `/Volumes` at a folder of their own, and record
@@ -616,7 +628,7 @@ final class ShelfStore: ObservableObject {
             // Recordings found on this open can fill the shelf as surely as
             // a drop can, and this pass runs with the shelf on screen.
             let evicted = trimToLimit(&cards)
-            if evicted > 0 { show(.evicted(evicted)) }
+            if !evicted.isEmpty { show(evictionNotice(for: evicted)) }
         }
         if changed || redrawn || !arrived.isEmpty { items = cards }
         if changed || !arrived.isEmpty { persist() }
@@ -754,11 +766,11 @@ final class ShelfStore: ObservableObject {
         items = cards
         persist()
         for url in arrived where items.contains(where: { $0.url == url }) { loadThumbnail(url) }
-        let result = AddResult(added: arrived.count, duplicates: urls.count - arrived.count, evicted: evicted)
+        let result = AddResult(added: arrived.count, duplicates: urls.count - arrived.count, evicted: evicted.count)
         // Eviction first: losing cards matters more than a card that was
         // already there, and the slot holds one line.
         if result.evicted > 0 {
-            show(.evicted(result.evicted))
+            show(evictionNotice(for: evicted))
         } else if result.duplicates > 0 {
             show(.alreadyOnShelf)
         }
@@ -821,7 +833,7 @@ final class ShelfStore: ObservableObject {
     }
 
     /// After sorting, so the cards past the limit are the oldest, not the
-    /// ones that happened to arrive first. Returns how many left.
+    /// ones that happened to arrive first. Returns the ones that left.
     ///
     /// A trimmed card leaves the selection and the anchor with it. It used to
     /// stay selected with no card to show it: the footer read "3 selected"
@@ -833,18 +845,18 @@ final class ShelfStore: ObservableObject {
     /// themselves, often with the panel shut, and sixty of them used to push
     /// out the one file somebody kept, the notice saying so in a footer nobody
     /// was looking at.
-    @discardableResult
-    private func trimToLimit(_ cards: inout [ShelfItem]) -> Int {
-        guard cards.count > Self.limit else { return 0 }
+    private func trimToLimit(_ cards: inout [ShelfItem]) -> [ShelfItem] {
+        guard cards.count > Self.limit else { return [] }
         let excess = cards.count - Self.limit
         // Newest first, so the oldest are walked from the end.
         let collected = cards.reversed().filter { $0.origin == .collected }.prefix(excess).map(\.id)
         let placed = cards.reversed().filter { $0.origin == .placed }.prefix(excess - collected.count).map(\.id)
         let trimmed = Set(collected + placed)
+        let left = cards.filter { trimmed.contains($0.id) }
         cards.removeAll { trimmed.contains($0.id) }
         selection.subtract(trimmed)
         if let anchor, trimmed.contains(anchor) { self.anchor = nil }
-        return trimmed.count
+        return left
     }
 
     /// Newest first, by when each card's moment was.

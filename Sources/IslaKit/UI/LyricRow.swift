@@ -79,6 +79,10 @@ struct LyricRow: View {
     /// `board`, the stage's, and is ignored without it, which is what the lock
     /// card's rows are.
     var translation: String? = nil
+    /// The language `translation` is in ("de"), when it is known: a machine
+    /// translation's target. Nil for a bilingual file's second row, whose
+    /// language nobody stated, and VoiceOver then reads it as it reads the line.
+    var translationLanguage: String? = nil
     /// What to draw as the line itself when it is not the whole of `line.text`:
     /// a bilingual file's first row, its second being the translation. Nil is
     /// `line.text`, as every surface drew until the redesign.
@@ -254,7 +258,7 @@ struct LyricRow: View {
                 Button(localized("Sync Here"), action: syncHere)
             }
         }
-        .accessibilityLabel(accessibilityText)
+        .accessibilityLabel(Text(accessibilityText))
         .accessibilityAddTraits(isCurrent ? [.isSelected] : [])
         // The menu is a pointer's way in; VoiceOver and Switch Control reach
         // the same item as a named action on the row.
@@ -267,9 +271,11 @@ struct LyricRow: View {
 
     /// What VoiceOver reads: the line, then its translation as a second
     /// sentence — one element per row, as the line always was.
-    private var accessibilityText: String {
-        guard let translation else { return line.text }
-        return [displayText ?? line.text, translation].joined(separator: ". ")
+    private var accessibilityText: AttributedString {
+        guard let translation else { return AttributedString(line.text) }
+        return SpokenLanguage.pair(
+            displayText ?? line.text, separator: ". ", translation: translation, language: translationLanguage
+        )
     }
 
     @MainActor

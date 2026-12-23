@@ -4,8 +4,9 @@ Thanks for helping. Bug reports, ideas and pull requests are all welcome.
 
 ## Reporting a problem
 
-Open an [issue](https://github.com/ctimothe/isla-mac/issues/new/choose). The
-most useful thing to include is **Settings → About → Copy Diagnostics**:
+Open an [issue](https://github.com/ctimothe/isla-mac/issues/new/choose). If
+Isla would not install or open, pick the install form; it needs no diagnostics.
+Otherwise the most useful thing to include is **Settings → About → Copy Diagnostics**:
 it lists versions, settings and Isla's own log, and nothing you played, copied
 or translated. Say which Mac you have and which macOS it runs.
 

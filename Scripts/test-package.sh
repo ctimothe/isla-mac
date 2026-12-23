@@ -21,6 +21,8 @@ test -f "$APP/Contents/Resources/en.lproj/Localizable.strings"
 test -f "$APP/Contents/Resources/ru.lproj/Localizable.strings"
 test -f "$APP/Contents/Resources/en.lproj/ServicesMenu.strings"
 test -f "$APP/Contents/Resources/ru.lproj/ServicesMenu.strings"
+test -f "$APP/Contents/Resources/en.lproj/AppShortcuts.strings"
+test -f "$APP/Contents/Resources/ru.lproj/AppShortcuts.strings"
 test -f "$APP/Contents/Resources/Licenses/LICENSE"
 test -f "$APP/Contents/Resources/Licenses/THIRD_PARTY_NOTICES.md"
 grep -q 'Copyright (c) 2026 akalikbergenov' \
@@ -70,7 +72,8 @@ if [ ! -s "$INTENTS/extract.actionsdata" ]; then
 fi
 # And that it describes this app's verbs rather than an empty shell: the
 # processor exits 0 on a source list that matched nothing at all.
-for INTENT in ShowLyricsIntent CurrentLyricIntent SetLyricDelayIntent; do
+for INTENT in ShowLyricsIntent CurrentLyricIntent SetLyricDelayIntent \
+    StartTimerIntent CancelTimerIntent StartStopwatchIntent ResetStopwatchIntent; do
     if ! grep -q "$INTENT" "$INTENTS/extract.actionsdata"; then
         echo "App Intents metadata does not list $INTENT" >&2
         exit 1
@@ -88,6 +91,11 @@ DEV_KEY_FILE="$ROOT/Resources/update-dev-public-key.txt"
 HAVE_DEV_KEY="$(/usr/libexec/PlistBuddy -c 'Print :IslaDevUpdatePublicKey' "$PLIST" 2>/dev/null || true)"
 if [ "${ISLA_OMIT_DEV_UPDATE_KEY:-0}" = 1 ]; then
     [ -z "$HAVE_DEV_KEY" ] || { echo "a release bundle carries IslaDevUpdatePublicKey" >&2; exit 1; }
+    # Not only in Info.plist: the backup key is a constant in the binary, and
+    # the feed's key pasted there would be trusted by every download.
+    if [ -s "$DEV_KEY_FILE" ] && grep -rqaF "$(tr -d '[:space:]' < "$DEV_KEY_FILE")" "$APP"; then
+        echo "a release bundle carries the local feed's key" >&2; exit 1
+    fi
 elif [ -s "$DEV_KEY_FILE" ]; then
     [ "$HAVE_DEV_KEY" = "$(tr -d '[:space:]' < "$DEV_KEY_FILE")" ] \
         || { echo "IslaDevUpdatePublicKey is not Resources/update-dev-public-key.txt" >&2; exit 1; }

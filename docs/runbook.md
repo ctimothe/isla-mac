@@ -31,8 +31,8 @@ features are in [development/open-checks.md](development/open-checks.md).
   (commit it), which `bundle.sh` writes into Info.plist as
   `IslaUpdatePublicKey`. `Scripts/release.sh` refuses to run without both, and
   uploads `Isla-<version>.dmg.sig` beside the image. Losing the private key
-  means every installed copy refuses the next update and users download it by
-  hand once.
+  means every installed copy without a backup key (§8, "The backup update key")
+  refuses the next update and users download it by hand once.
 - A physical-notch MacBook for the hardware pass and a non-notch/external display
   for the synthetic pass.
 - Cyclop 0.6.5 built from pinned commit
@@ -85,7 +85,10 @@ lines, no sidebar or toolbar. `Scripts/dmg.sh` gets that from
 [dmgbuild](https://github.com/dmgbuild/dmgbuild), which writes the Finder
 metadata without driving Finder; it installs itself into
 `build/dmgbuild-venv` on first use, and a machine that cannot reach PyPI
-falls back to a plain `hdiutil` image with a note. The layout is
+falls back to a plain `hdiutil` image with a note. Its packages are pinned by
+hash in `Scripts/dmgbuild-requirements.txt`, which says how to refresh them; a
+hash that does not match also gives the plain image, with pip's error above
+the note. The layout is
 `Scripts/dmg-settings.py`; the background is `Resources/dmg/background.png`,
 drawn by `swift Scripts/dmg-background.swift Resources/dmg/background.png`
 (660 × 400 points at 2x). Check the result by opening the image: the
@@ -354,10 +357,11 @@ What an installed copy can do with a new release depends on its version:
 
 What decides whether that keeps working, release after release:
 
-1. **The same update key, forever.** The private half lives in the login
+1. **The same update key, until the backup replaces it.** The private half lives in the login
    keychain ("Isla Update Signing" / `ed25519`) on the Mac that releases, and
-   in the owner's password manager. If it is lost, every installed copy refuses
-   the next release and falls back to the download page.
+   in the owner's password manager. If it is lost, copies that carry a backup
+   key accept a release signed with that one; every other copy refuses it and
+   falls back to the download page.
 2. **The same signing identity, forever.** A copy signed with the pinned
    "Isla Code Signing" certificate (`Scripts/signing-identity.sha1`) accepts
    updates signed with that certificate, and also a Developer ID Application
@@ -402,7 +406,8 @@ Nobody runs `release.sh` by hand for a normal release.
    since the newest tag, there is no release. Otherwise the version is the
    next patch, or an untagged, higher VERSION that a pull request put in
    `Scripts/version` (this is how to pick 0.4.0). The build is above every
-   tag's. Notes are `docs/releases/<version>.md` if a person wrote it, or are
+   tag's. A number people may already have is never used again, even if its tag
+   is gone (`Scripts/withdrawn-versions` and the `chore: release` commits). Notes are `docs/releases/<version>.md` if a person wrote it, or are
    made from the `feat`/`fix`/`perf` subjects since the tag.
 4. The job commits `chore: release <version>` to `main` as `ctimothe`, signs
    in a throwaway keychain, and runs `release.sh`. That script re-runs every
@@ -410,13 +415,16 @@ Nobody runs `release.sh` by hand for a normal release.
    and its `.sig`. Without the Developer ID secrets it runs with
    `ISLA_ADHOC=1`: the pinned certificate, no notarization, and the `xattr`
    step in the notes. With them, it notarizes.
-5. Check it from a copy of the previous release: the island offers it within
+5. `Verify release` runs by itself after each release (macOS 15 and 26); a red
+   run means withdraw it. Then check it from a copy of the previous release: the island offers it within
    the hour (or press Check for Updates), Install, and it relaunches as the new
    version with Accessibility kept.
 
 **A failed release** is retried with **Actions → Release → Run workflow** on
 `main`, which always releases main's tip. A re-run also works, because the tip
-check accepts the run's own `chore: release` commit. **Run workflow with "dry
+check accepts the run's own `chore: release` commit. Either keeps the version;
+if an app change is merged first, the release takes the next number, and notes
+written by hand for the failed one have to be renamed to it. **Run workflow with "dry
 run" ticked** builds, gates and signs with the real secrets, and commits, tags
 and uploads nothing. Run it once after setting the secrets, before relying on
 the job.
@@ -434,9 +442,161 @@ From the next merge on, releases are notarized and the `xattr` step is gone.
 
 By hand, only when CI cannot: from a clean checkout of `main` with the keys in
 the login keychain, run `ISLA_ADHOC=1 bash Scripts/next-release.sh --write`
-(without `ISLA_ADHOC=1` once there is a Developer ID), commit and push,
+(without `ISLA_ADHOC=1` once there is a Developer ID), commit and push
+with the subject `chore: release <version>` (that subject is how a used number
+is recognized; once `main` is protected this goes through a pull request),
 then run `ISLA_ADHOC=1 bash Scripts/release.sh`, or `bash Scripts/release.sh`
 with the variables below.
+
+### Withdraw a bad release
+
+An installed copy takes only a higher version and a higher build, so a fix
+that reuses the bad release's number never reaches the people who have it.
+**Keep the tag and keep the release.** For a bad 0.6.1:
+
+1. Stop offering it. GitHub's `releases/latest`, the only thing Isla asks,
+   skips pre-releases:
+
+   ```bash
+   gh release edit v0.6.1 --repo ctimothe/isla-mac --prerelease
+   gh api repos/ctimothe/isla-mac/releases/latest --jq .tag_name   # must print the release before it
+   ```
+
+2. Only if it does harm: an island that already shows the offer can still
+   install it until its next hourly check. Save the files, then remove them:
+
+   ```bash
+   gh release download v0.6.1 --repo ctimothe/isla-mac --dir ~/isla-0.6.1
+   gh release delete-asset v0.6.1 Isla-0.6.1.dmg --repo ctimothe/isla-mac --yes
+   gh release delete-asset v0.6.1 Isla-0.6.1.dmg.sig --repo ctimothe/isla-mac --yes
+   ```
+
+3. In a pull request, add `0.6.1 <build> <why>` to `Scripts/withdrawn-versions`
+   (the build is `git show v0.6.1:Scripts/version`), with the fix or a revert
+   of the change, and `docs/releases/0.6.2.md` saying what was wrong. If the
+   fix will take time, merge the list line alone first; it releases nothing.
+4. Merge it. The job releases 0.6.2 with a higher build, for people on 0.6.1
+   and on 0.6.0 alike. Check with a copy of 0.6.1 that the island offers it.
+5. A copy that crashes at launch cannot update itself. Say in 0.6.2's notes
+   that those people download the image and replace the app by hand.
+
+If the tag or the release was already deleted, start at step 3: the list and
+the release commit still keep the number from coming back.
+
+### A release that was cut off
+
+A run killed between pushing its tag and publishing leaves a tag with no
+release. The next run says so. It never needs the tag deleted: if the app has
+changed since, that run releases it all under the next number. If nothing has
+changed, the run fails, because it cannot tell this from a release that was
+taken down.
+
+1. Open that version's run under Actions → Release. If its log has
+   `==> released:`, people may have it: follow "Withdraw a bad release".
+2. If not, nobody has it. In a pull request set `VERSION` in `Scripts/version`
+   to the next patch and copy the notes:
+   `cp docs/releases/0.6.1.md docs/releases/0.6.2.md`, with the version in
+   them changed and the last `<!-- written by … -->` line removed. Merging it
+   publishes the same app as 0.6.2.
+3. Delete the draft release, if the killed run left one on the Releases page.
+
+### Protect main
+
+Nothing on GitHub enforces "merge through a pull request whose CI is green":
+on 2026-12-23 `main` had no protection, so any push to it that passes CI is
+released to everyone. **Only the owner can change this**, in the repository's
+settings; an agent must not. Do the steps in this order, or the release job
+loses its own way onto `main`. They follow GitHub's documentation of 2026-12
+and have not been tried on this repository.
+
+1. Give the release job a key of its own. On a personal repository GitHub does
+   not let a rule exempt the job's built-in token, but it does let one exempt
+   deploy keys. The key goes into the `release` environment, which only `main`
+   can use, and `release.yml` uses it as soon as it is there:
+
+   ```bash
+   KEY="$(mktemp -d)/key"
+   ssh-keygen -q -t ed25519 -N "" -C "isla release job" -f "$KEY"
+   cat "$KEY.pub"   # paste into Settings → Deploy keys → Add deploy key, with Allow write access
+   gh secret set RELEASE_DEPLOY_KEY --repo ctimothe/isla-mac --env release < "$KEY"
+   rm -rf "$(dirname "$KEY")"
+   ```
+
+   Paste it on the website rather than with `gh repo deploy-key add`: GitHub
+   removes a key added by `gh` when that `gh` sign-in is revoked.
+   The exemption covers every deploy key with write access, so add no other.
+2. Settings → Rules → Rulesets → New ruleset → New branch ruleset. Name
+   `main`, enforcement **Active**, target **Include default branch**.
+   - Bypass list: **Deploy keys**, always allow, and nobody else. Adding
+     Repository admin would exempt every tool signed in as you.
+   - Restrict deletions, and Block force pushes.
+   - Require a pull request before merging, required approvals **0** (you
+     cannot approve your own), merge commits allowed.
+   - Require status checks to pass: `release-candidate` and `macos-15`,
+     source GitHub Actions. Those are the jobs in "Build and verify"; a check
+     can be picked once it has run.
+3. New ruleset → New tag ruleset. Name `release tags`, Active, target `v*`,
+   bypass **Deploy keys**, and only **Restrict deletions**. The release job
+   still takes back a tag whose publishing failed; nobody else can.
+4. Settings → Environments → release. Choose one:
+   - **Required reviewers**: yourself, with Prevent self-review off, since
+     your own merge starts the run. Each release waits for your press.
+   - **Wait timer**: 30 to 60 minutes. Releases go out unless you cancel the
+     run.
+
+   Releases run one at a time, so approve or reject a waiting one; if `main`
+   has moved on meanwhile it stops by itself and the newer run releases both.
+5. Check it: a direct push to `main` is refused, and the next merge that
+   changes the app is released, `chore: release` commit included. If that run
+   says it could not push the release commit, the key or the bypass is wrong
+   and nothing was released.
+
+After running `Scripts/setup-release-secrets.sh` again, look at step 4's
+setting: the script writes the environment without naming reviewers or a timer.
+A person or tool signed in as you can still approve a release or change these
+rules; this stops mistakes, not a stolen account.
+
+### The backup update key
+
+A build can trust a second Ed25519 key, `UpdateSignature.backupPublicKey`. It
+is empty until the owner makes one, and only copies built after that know it.
+
+**Make it once**, on the Mac that releases:
+
+1. `bash Scripts/make-update-key.sh --backup`. It stores the private half in
+   the login keychain ("Isla Backup Update Signing" / `ed25519`) and prints the
+   public half.
+2. Copy the private half to a place that is neither this Mac nor where the
+   release key is kept, check the copy, then delete it from the keychain with
+   the command the script prints. Never give it to GitHub.
+3. Paste the public half into `backupPublicKey` in
+   `Sources/IslaKit/Services/UpdateSignature.swift`, run `swift test` and merge.
+
+**When the release key is lost or leaked:**
+
+1. If it leaked, first cut off whoever has it: secure the GitHub account and
+   its tokens. Copies download updates only from this repository's releases,
+   so the leaked key is of no use without a way to publish there.
+2. Take the old key off the Mac, if it is there, and store the backup's private
+   half in its place (the second command asks for it; paste it):
+
+   ```bash
+   security delete-generic-password -s "Isla Update Signing" -a ed25519
+   security add-generic-password -s "Isla Update Signing" -a ed25519 -w
+   swift Scripts/update-signing.swift public-key
+   ```
+
+   The last line must print the key that is in `backupPublicKey`.
+3. Put that public key in `Resources/update-public-key.txt` and set
+   `backupPublicKey` back to `""`. The tests fail while both hold the same key.
+4. Make a new backup with the steps above, so the next loss is covered too.
+5. Run `bash Scripts/setup-release-secrets.sh` to give CI the new key, then
+   merge. Copies that know the backup install that release with Update Now and
+   stop trusting the old key; a copy that has not updated yet still trusts it.
+   Copies older than the first release with a backup need one install by hand.
+
+The Developer ID bridge still accepts any team (item 2 above); a backup key
+does not change that.
 
 ### Developer ID and notarized release
 

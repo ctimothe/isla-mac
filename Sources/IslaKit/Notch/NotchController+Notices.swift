@@ -4,6 +4,15 @@ import Combine
 import IOKit.ps
 import SwiftUI
 
+extension AmbientActivity {
+    /// News the person needs whatever is in front of them: the charger (owner,
+    /// 2026-10-27: every plug-in, as the menu bar's bolt), the battery alerts
+    /// and a timer's end (plan 2026-11-14 S2, S3). Neither a full-screen app
+    /// nor the pointer on the island keeps these away; headphones are kept
+    /// away by both.
+    var isUrgent: Bool { isChargerMoment || isBatteryAlert || isTimerDone }
+}
+
 /// The capsule's other notices. Stored properties live in NotchController.swift.
 extension NotchController {
     // MARK: The capsule's other notices (spec §19.5 d, amended 2026-10-26)
@@ -93,7 +102,7 @@ extension NotchController {
         }
         return activity.showsOnIsland && Self.ambientAllowed(
             switchOn: switchOn, pointerInside: false, pointerUnderGrownPill: false,
-            screensAsleep: screensAreAsleep, quiet: momentsAreQuiet(presentingOnly: activity.isChargerMoment)
+            screensAsleep: screensAreAsleep, quiet: isQuieted(activity)
         )
     }
 
@@ -178,19 +187,17 @@ extension NotchController {
         // is always inside, and that says nothing about the pill this will
         // grow once the panel has gone. `promoteWaitingAlert` comes back here,
         // and asks it then.
-        // The charger shows under the pointer and over a full-screen app
-        // (owner, 2026-10-27: every plug-in, as the menu bar's bolt); the
-        // headphones keep the pointer's and the film's restraint.
-        // Battery Low and a timer's end are news the person needs wherever
-        // the pointer is, as the charger is (plan 2026-11-14 S2, S3).
-        let charger = activity.isChargerMoment || activity.isBatteryAlert || activity.isTimerDone
+        // What is urgent shows under the pointer as well as over a
+        // full-screen app; the headphones keep the pointer's and the film's
+        // restraint.
+        let urgent = activity.isUrgent
         guard Self.ambientAllowed(
             switchOn: switchOn,
-            pointerInside: !charger && !blocked && pointer.isInside,
-            pointerUnderGrownPill: !charger && !blocked
+            pointerInside: !urgent && !blocked && pointer.isInside,
+            pointerUnderGrownPill: !urgent && !blocked
                 && vm.geometry.grownAlertRect(for: .ambient(activity), body: grown).contains(NSEvent.mouseLocation),
             screensAsleep: screensAreAsleep,
-            quiet: momentsAreQuiet(presentingOnly: charger)
+            quiet: isQuieted(activity)
         ) else { return }
         guard postAlert(.ambient(activity), to: vm) == .show else { return }
 
@@ -321,6 +328,7 @@ extension NotchController {
     /// shut lid on a projector — and not a full-screen app: the charger
     /// (owner, 2026-10-27: a plug-in must always show, as the menu bar's
     /// bolt does) is the Mac's own state, not a song title over a film.
+    /// A moment asks through `isQuieted`, which picks for it.
     func momentsAreQuiet(presentingOnly: Bool = false) -> Bool {
         if let momentsQuietForTesting { return momentsQuietForTesting }
         let options = NSApplication.shared.currentSystemPresentationOptions
@@ -341,6 +349,29 @@ extension NotchController {
                 hasInternalBattery: Self.hasInternalBattery()
             )
         )
+    }
+
+    /// Whether `activity` has to stay away, or go, right now: an audience
+    /// quiets every moment, a full-screen app only what is not urgent. The one
+    /// question for the shut island, the capsule under the open panel and a
+    /// Space change — each used to name its own list of alerts, so a timer
+    /// that ended over a film showed on the shut island, was refused under an
+    /// open panel, and was taken down by entering full screen.
+    func isQuieted(_ activity: AmbientActivity) -> Bool {
+        momentsAreQuiet(presentingOnly: activity.isUrgent)
+    }
+
+    /// The urgent notices the capsule holds or has waiting, taken out of its
+    /// queue for a Space change, which closes the panel under them. Nothing
+    /// says Battery Low or a timer's end twice, so the shut island is owed
+    /// them; the rest end with the Space they were shown on.
+    func takeUrgentStripNotices() -> [AmbientActivity] {
+        var held: [AmbientActivity] = []
+        while let next = stripQueue.next(at: Date()) {
+            if case .ambient(let activity) = next { held.append(activity) }
+        }
+        if case .ambient(let activity)? = viewModel?.stripNotice { held.append(activity) }
+        return held.filter(\.isUrgent)
     }
 
     private static func hasInternalBattery() -> Bool {

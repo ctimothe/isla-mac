@@ -130,9 +130,11 @@ struct IslandPull: Equatable {
     static let latchReleaseRatio: CGFloat = 0.6
 
     private(set) var stage: Stage = .idle
-    /// True once a live pull has crossed `commitDistance` on its own travel
-    /// (not over the lock screen). Used by the view model to fire a single
-    /// `.alignment` haptic right at the physical latch point.
+    /// True once the pull is an open or a close (never over the lock screen):
+    /// its own travel crossed `commitDistance`, or it was let go sooner with
+    /// the speed to reach it. The view model fires one `.alignment` haptic as
+    /// this turns true. Travel alone used to set it, so a slow pull ticked and
+    /// a quick flick doing the same thing did not.
     private(set) var latched = false
     private var aim: Aim = .close
     private var decided = CGSize.zero
@@ -165,7 +167,10 @@ struct IslandPull: Equatable {
         case .none:
             return .pass
         case .mayBegin:
-            if stage == .released { stage = .idle }
+            if stage == .released {
+                stage = .idle
+                latched = false
+            }
             return .pass
         case .began:
             begin(context)
@@ -271,6 +276,7 @@ struct IslandPull: Equatable {
         let recent = samples.filter { time - $0.time <= Self.velocityWindow }
         let velocity = recent.reduce(0) { $0 + $1.progress } / Self.velocityWindow
         guard progress + PageSwipe.projection(velocity: velocity) >= Self.commitDistance else { return .settle }
+        if aim != .refuse { latched = true }
         switch aim {
         case .open(let surface): return .open(surface)
         case .close: return .close

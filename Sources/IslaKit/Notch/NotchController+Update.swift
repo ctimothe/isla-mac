@@ -10,6 +10,19 @@ extension NotchController {
 
     nonisolated static let updateOfferHoldDefault: TimeInterval = 20
 
+    /// The hold as it stands for who is listening: three times as long under
+    /// VoiceOver. The fold counts as an answer, and the version is not offered
+    /// again, so 20 s that ran out while the alert was still being found cost
+    /// the person the offer (accessibility review 2026-12-23, A12).
+    nonisolated static func updateHold(_ hold: TimeInterval, voiceOver: Bool) -> TimeInterval {
+        voiceOver ? hold * 3 : hold
+    }
+
+    /// Read as each hold starts: VoiceOver is toggled mid-session.
+    private var offerHoldNow: TimeInterval {
+        Self.updateHold(updateOfferHold, voiceOver: NSWorkspace.shared.isVoiceOverEnabled)
+    }
+
     /// When an offer the island owes may show. Pure, so each reason is a
     /// test.
     enum UpdateOfferTiming: Equatable {
@@ -62,7 +75,7 @@ extension NotchController {
                     vm.updateOffer = UpdateOffer(release: available)
                 }
                 Announcer.shared.announce(localized("Isla %@ is ready", available.version))
-                scheduleUpdateFold(after: updateOfferHold)
+                scheduleUpdateFold(after: offerHoldNow)
             } else {
                 foldUpdate()
             }
@@ -121,7 +134,7 @@ extension NotchController {
         // After every refusal, as for the other alerts: a sentence for an
         // alert nobody can see would be the voice lying.
         Announcer.shared.announce(localized("Isla %@ is ready", offer.version))
-        scheduleUpdateFold(after: updateOfferHold)
+        scheduleUpdateFold(after: offerHoldNow)
     }
 
     /// Nobody can see the island: locked, behind the screen saver, or with
@@ -216,7 +229,7 @@ extension NotchController {
         considerUpdateOffer()
         guard let vm = viewModel, let offer = vm.updateOffer, updateFoldWork == nil,
               updateStage(for: offer).isTimed else { return }
-        scheduleUpdateFold(after: updateOfferHold)
+        scheduleUpdateFold(after: offerHoldNow)
     }
 
     /// A button on the alert (spec §19.5 f, and plan 2026-10-19 for the

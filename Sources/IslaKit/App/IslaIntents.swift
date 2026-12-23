@@ -6,7 +6,7 @@ import AppKit
 /// The app has no Dock icon, no menu-bar item and no window, which makes it
 /// unusually dependent on the routes macOS provides rather than the ones an app
 /// draws for itself. Shortcuts is the deepest of those: it puts the panel's own
-/// verbs — open the words, tell me what is playing, move the lyrics in time —
+/// verbs — open the words, tell me what is playing, start a timer —
 /// into Spotlight, the Shortcuts app, a Stream Deck, a Focus automation, or a
 /// shortcut bound to a key.
 ///
@@ -37,14 +37,23 @@ private func liveModel() throws -> NotchViewModel {
     return model
 }
 
+@MainActor
+private func liveTimers() throws -> IslandTimerCenter {
+    try liveController().stores.live.timers
+}
+
 enum IslaIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notReady
     case nothingPlaying
+    case noTimer
+    case noStopwatch
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .notReady: return "Isla is still starting up. Try again in a moment."
         case .nothingPlaying: return "Nothing is playing."
+        case .noTimer: return "There is no timer to cancel."
+        case .noStopwatch: return "There is no stopwatch to reset."
         }
     }
 }
@@ -53,7 +62,10 @@ enum IslaIntentError: Error, CustomLocalizedStringResourceConvertible {
 
 /// Straight to the words, from Spotlight or a key.
 struct ShowLyricsIntent: AppIntent {
-    static var title: LocalizedStringResource = "Show Lyrics"
+    /// The hot key's wording, not the switch's "Show Lyrics": one key has one
+    /// Russian value, and the switch's reads "shows the lyrics", a state,
+    /// where an action has to say what it will do.
+    static var title: LocalizedStringResource = "Show the lyrics"
     static var description = IntentDescription(
         "Opens Isla's panel with the lyrics page for whatever is playing."
     )
@@ -233,7 +245,145 @@ struct PreviousTrackIntent: AppIntent {
     }
 }
 
+// MARK: - Timer and stopwatch
+
+// The right-click menu was the only way to start either one, so a person who
+// works from the keyboard had no way at all (accessibility review 2026-12-23,
+// A3). Each verb acts on the same center the menu does, and the two that take
+// something away say so when there is nothing to take, as the transport does.
+
+struct StartTimerIntent: AppIntent {
+    static var title: LocalizedStringResource = "Start Timer"
+    static var description = IntentDescription(
+        "Starts a countdown on Isla's island. It replaces a timer already there."
+    )
+    static var openAppWhenRun = false
+
+    /// No default: a spoken "start a timer" then asks for the length instead
+    /// of silently picking one. The range is the center's own, a minute
+    /// through a day (`IslandTimerCenter.maxSeconds`); written as literals
+    /// because the metadata is read from the source, not from a running app.
+    @Parameter(title: "Minutes", inclusiveRange: (1, 1440), requestValueDialog: "How many minutes?")
+    var minutes: Int
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        Self.start(minutes: minutes, on: try liveTimers())
+        return .result()
+    }
+
+    /// Multiplied as a Double: a variable passed from another action is not
+    /// held to the range above, and `Int` traps on overflow. The center clamps.
+    @MainActor
+    static func start(minutes: Int, on timers: IslandTimerCenter) {
+        timers.startCountdown(seconds: TimeInterval(minutes) * 60)
+    }
+}
+
+struct CancelTimerIntent: AppIntent {
+    static var title: LocalizedStringResource = "Cancel Timer"
+    static var description = IntentDescription("Cancels the timer on Isla's island.")
+    static var openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        try Self.cancel(on: liveTimers())
+        return .result()
+    }
+
+    @MainActor
+    static func cancel(on timers: IslandTimerCenter) throws {
+        guard timers.countdown != nil else { throw IslaIntentError.noTimer }
+        timers.cancelCountdown()
+    }
+}
+
+struct StartStopwatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Start Stopwatch"
+    static var description = IntentDescription(
+        "Starts the stopwatch on Isla's island, or resumes a paused one."
+    )
+    static var openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        Self.start(on: try liveTimers())
+        return .result()
+    }
+
+    /// The center leaves an existing stopwatch alone, so on a paused one Start
+    /// would have reported success and changed nothing.
+    @MainActor
+    static func start(on timers: IslandTimerCenter) {
+        if timers.stopwatch?.isPaused == true {
+            timers.resumeStopwatch()
+        } else {
+            timers.startStopwatch()
+        }
+    }
+}
+
+/// The way back from Start Stopwatch: a countdown ends by itself, a stopwatch
+/// stays on the island until it is reset.
+struct ResetStopwatchIntent: AppIntent {
+    static var title: LocalizedStringResource = "Reset Stopwatch"
+    static var description = IntentDescription("Removes the stopwatch from Isla's island.")
+    static var openAppWhenRun = false
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        try Self.reset(on: liveTimers())
+        return .result()
+    }
+
+    @MainActor
+    static func reset(on timers: IslandTimerCenter) throws {
+        guard timers.stopwatch != nil else { throw IslaIntentError.noStopwatch }
+        timers.resetStopwatch()
+    }
+}
+
 // MARK: - Agent Live Activity
+
+/// The phases as Shortcuts offers them: a picker with names, where a text
+/// field gave no hint of the words it took and ignored any other (ux-copy
+/// review 2026-12-23, M11).
+///
+/// The raw values are the words `docs/agent-hooks.md` gives for `phase`, and
+/// the ones the text field took, so a saved action that held one of them has
+/// the best chance of still naming a case.
+enum AgentPhaseOption: String, CaseIterable, AppEnum {
+    case running
+    case needsInput = "needs_input"
+    case done
+    case failed
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Phase"
+    static let caseDisplayRepresentations: [AgentPhaseOption: DisplayRepresentation] = [
+        .running: "Running",
+        .needsInput: "Needs input",
+        .done: "Done",
+        .failed: "Failed",
+    ]
+
+    var phase: AgentActivityState.Phase {
+        switch self {
+        case .running: return .running
+        case .needsInput: return .needsInput
+        case .done: return .done
+        case .failed: return .failed
+        }
+    }
+}
+
+// All three take an optional ID. Without one, two workflows shared a single
+// activity: the second Start replaced the first, and either one's End removed
+// whatever was showing. Named `activityID`, as the action shows it. The limit
+// is the one `isla://agent` URLs are held to, so an ID set by a script and one
+// set here name the same activity.
+private func agentID(_ raw: String?) -> String? {
+    AgentActivityState.sanitize(raw, limit: 64)
+}
 
 struct StartAgentActivityIntent: AppIntent {
     static var title: LocalizedStringResource = "Start Agent Activity"
@@ -242,8 +392,10 @@ struct StartAgentActivityIntent: AppIntent {
     )
     static var openAppWhenRun = false
 
-    @Parameter(title: "Title", default: "Agent")
-    var title: String
+    /// Empty, not "Agent": a default here is an English literal in the saved
+    /// action, whatever language Isla is in.
+    @Parameter(title: "Title", default: nil)
+    var title: String?
 
     @Parameter(title: "Status", default: "")
     var status: String
@@ -254,12 +406,28 @@ struct StartAgentActivityIntent: AppIntent {
     @Parameter(title: "App Bundle ID", default: nil)
     var appBundleID: String?
 
+    @Parameter(
+        title: "Activity ID",
+        description: "Give each workflow its own ID so they do not replace each other.",
+        default: nil
+    )
+    var activityID: String?
+
     @MainActor
     func perform() async throws -> some IntentResult {
-        let controller = try liveController()
-        controller.applyAgentCommand(.start(
-            id: AgentActivityState.defaultID,
-            title: AgentActivityState.sanitize(title, limit: AgentActivityState.maxTitleLength) ?? "Agent",
+        try liveController().applyAgentCommand(Self.command(
+            id: activityID, title: title, status: status, progress: progress, appBundleID: appBundleID
+        ))
+        return .result()
+    }
+
+    static func command(
+        id: String?, title: String?, status: String, progress: Double?, appBundleID: String?
+    ) -> AgentActivityCommand {
+        .start(
+            id: agentID(id) ?? AgentActivityState.defaultID,
+            title: AgentActivityState.sanitize(title, limit: AgentActivityState.maxTitleLength)
+                ?? AgentActivityState.defaultTitle,
             status: AgentActivityState.sanitize(status, limit: AgentActivityState.maxStatusLength) ?? "",
             phase: .running,
             progress: progress.map { min(1, max(0, $0)) },
@@ -267,8 +435,7 @@ struct StartAgentActivityIntent: AppIntent {
             total: nil,
             appBundleID: AgentActivityState.sanitize(appBundleID, limit: 120),
             ttl: nil
-        ))
-        return .result()
+        )
     }
 }
 
@@ -282,27 +449,43 @@ struct UpdateAgentActivityIntent: AppIntent {
     @Parameter(title: "Status", default: nil)
     var status: String?
 
-    @Parameter(title: "Phase", default: "running")
-    var phase: String
+    @Parameter(title: "Phase", default: .running)
+    var phase: AgentPhaseOption
 
     @Parameter(title: "Progress", default: nil)
     var progress: Double?
 
+    @Parameter(
+        title: "Activity ID",
+        description: "Give each workflow its own ID so they do not replace each other.",
+        default: nil
+    )
+    var activityID: String?
+
     @MainActor
     func perform() async throws -> some IntentResult {
-        let controller = try liveController()
-        controller.applyAgentCommand(.update(
-            id: nil,
+        try liveController().applyAgentCommand(Self.command(
+            id: activityID, status: status, phase: phase, progress: progress
+        ))
+        return .result()
+    }
+
+    /// No ID stays nil rather than becoming the default one: it means the
+    /// activity on the island, whichever that is.
+    static func command(
+        id: String?, status: String?, phase: AgentPhaseOption, progress: Double?
+    ) -> AgentActivityCommand {
+        .update(
+            id: agentID(id),
             title: nil,
             status: AgentActivityState.sanitize(status, limit: AgentActivityState.maxStatusLength),
-            phase: AgentActivityState.Phase.parse(phase),
+            phase: phase.phase,
             progress: progress.map { min(1, max(0, $0)) },
             step: nil,
             total: nil,
             appBundleID: nil,
             ttl: nil
-        ))
-        return .result()
+        )
     }
 }
 
@@ -313,9 +496,16 @@ struct EndAgentActivityIntent: AppIntent {
     )
     static var openAppWhenRun = false
 
+    @Parameter(
+        title: "Activity ID",
+        description: "Give each workflow its own ID so they do not replace each other.",
+        default: nil
+    )
+    var activityID: String?
+
     @MainActor
     func perform() async throws -> some IntentResult {
-        try liveController().applyAgentCommand(.end(id: nil))
+        try liveController().applyAgentCommand(.end(id: agentID(activityID)))
         return .result()
     }
 }
@@ -328,6 +518,12 @@ struct EndAgentActivityIntent: AppIntent {
 /// Every phrase has to carry `\(.applicationName)` — the system requires the
 /// app's name in the sentence so two apps cannot claim the same words. Kept
 /// short: a phrase nobody would say is a phrase nobody will use.
+///
+/// Every phrase here needs a row in both `AppShortcuts.strings` tables, with
+/// `${applicationName}` for the token: that file, not `Localizable.strings`,
+/// is where the system looks for phrases, and without it Siri in Russian
+/// answered only to English ones. `Scripts/test-localizations.sh` holds the
+/// tables to this list, and the list to the ten shortcuts an app may offer.
 struct IslaShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -336,7 +532,7 @@ struct IslaShortcuts: AppShortcutsProvider {
                 "Show lyrics in \(.applicationName)",
                 "Open \(.applicationName) lyrics",
             ],
-            shortTitle: "Show Lyrics",
+            shortTitle: "Show the lyrics",
             systemImageName: "quote.bubble"
         )
         AppShortcut(
@@ -362,6 +558,35 @@ struct IslaShortcuts: AppShortcutsProvider {
             phrases: ["Open \(.applicationName)"],
             shortTitle: "Show Isla",
             systemImageName: "macbook"
+        )
+        // The length is not in the phrase: a phrase takes only an enum or an
+        // entity, so Siri asks for the minutes.
+        AppShortcut(
+            intent: StartTimerIntent(),
+            phrases: [
+                "Start a timer in \(.applicationName)",
+                "Set a timer in \(.applicationName)",
+            ],
+            shortTitle: "Start Timer",
+            systemImageName: "timer"
+        )
+        AppShortcut(
+            intent: CancelTimerIntent(),
+            phrases: ["Cancel the timer in \(.applicationName)"],
+            shortTitle: "Cancel Timer",
+            systemImageName: "xmark.circle"
+        )
+        AppShortcut(
+            intent: StartStopwatchIntent(),
+            phrases: ["Start the stopwatch in \(.applicationName)"],
+            shortTitle: "Start Stopwatch",
+            systemImageName: "stopwatch"
+        )
+        AppShortcut(
+            intent: ResetStopwatchIntent(),
+            phrases: ["Reset the stopwatch in \(.applicationName)"],
+            shortTitle: "Reset Stopwatch",
+            systemImageName: "arrow.counterclockwise"
         )
     }
 }

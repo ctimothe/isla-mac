@@ -2,9 +2,10 @@ import SwiftUI
 import XCTest
 @testable import IslaKit
 
-/// The Ambient Agent live activity: URL parsing, step/progress calculation,
-/// expiry TTL, needs-attention expansion trigger, ranking beside Music, and
-/// lagoon/amber/green/red stroke tinting.
+/// The agent live activity: URL parsing, step/progress calculation, the
+/// needs-attention trigger, its rank beside music and the timer, and the
+/// phase tint. Several sessions, expiry and hostile text are in
+/// `AgentSessionTests`.
 @MainActor
 final class AgentActivityTests: XCTestCase {
     func testParsesStartUpdateFinishFailAndEndURLs() throws {
@@ -79,13 +80,14 @@ final class AgentActivityTests: XCTestCase {
         XCTAssertEqual(attentions.count, 1)
         XCTAssertEqual(attentions.first?.phase, .needsInput)
 
-        // Updating status while still needsInput does not re-trigger attention.
+        // A second question is raised again: it used to pass in silence,
+        // because only a change of phase counted.
         now = now.addingTimeInterval(2)
         center.apply(.update(
             id: "s1", title: nil, status: "Still waiting", phase: .needsInput,
             progress: nil, step: nil, total: nil, appBundleID: nil, ttl: nil
         ))
-        XCTAssertEqual(attentions.count, 1)
+        XCTAssertEqual(attentions.map(\.status), ["Approve?", "Still waiting"])
 
         // Finishing sets done with short hold and expires when the timer runs.
         now = now.addingTimeInterval(3)
@@ -97,7 +99,7 @@ final class AgentActivityTests: XCTestCase {
         XCTAssertNil(center.current, "done activity auto-dismisses after hold")
     }
 
-    func testAgentRanksOverMusicAndNeedsInputOutranksTimer() {
+    func testRunningAgentWaitsUnderMusicAndTheMicrophoneAndNeedsInputOutranksTimer() {
         let now = Date(timeIntervalSinceReferenceDate: 1_000)
         let timer = LiveActivity.timer(IslandTimerState(kind: .countdown(duration: 300), runningSince: now, banked: 0))
         let running = AgentActivityState(
@@ -111,17 +113,30 @@ final class AgentActivityTests: XCTestCase {
             updatedAt: now, expiresAt: now.addingTimeInterval(600)
         )
 
-        // Running agent holds the island while music waits as the bubble.
+        // The song keeps the island, and the run waits beside it.
         let island = IslandActivity.current(
             hud: nil, ambient: nil, isPeeking: false, musicIsVisible: true, shelfCount: 0, live: [.agent(running)]
         )
-        XCTAssertEqual(island, .live(.agent(running)))
+        XCTAssertEqual(island, .music)
         XCTAssertEqual(
             IslandActivity.bubbleActivity(
                 beside: island, musicIsVisible: true, shelfCount: 0, live: [.agent(running)],
                 isOpen: false, isLocked: false
             ),
-            .music
+            .live(.agent(running))
+        )
+
+        // A microphone in use has the bubble before a run that only reports
+        // progress: a muted call went out of sight behind a build.
+        let microphone = CaptureState(microphone: ["com.apple.FaceTime"], camera: false, muted: true)
+        let both = LiveActivity.standing(
+            capture: microphone, countdown: nil, stopwatch: nil, downloads: [], agent: running
+        )
+        XCTAssertEqual(
+            IslandActivity.bubbleActivity(
+                beside: .music, musicIsVisible: true, shelfCount: 0, live: both, isOpen: false, isLocked: false
+            ),
+            .live(.recording(microphone))
         )
 
         // NeedsInput agent outranks even an active countdown timer.

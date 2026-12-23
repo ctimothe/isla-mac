@@ -34,11 +34,10 @@ extension NotchController {
                 peekWork = nil
                 vm.isPeeking = false
             }
-            // Not the charger, which stays over a full-screen app (spec §19.4,
-            // amended 2026-10-27), unless the quiet is a presentation.
-            if let ambient = vm.ambient, !ambient.isChargerMoment || momentsAreQuiet(presentingOnly: true) {
-                clearAmbient()
-            }
+            // Not what is urgent, which stays over a full-screen app unless
+            // the quiet is a presentation: Battery Low and Timer Done used to
+            // be taken down here and never came back.
+            if let ambient = vm.ambient, isQuieted(ambient) { clearAmbient() }
             // An offer still unanswered goes too, and comes back once the
             // quiet ends; an install under way stays, it is the person's.
             if let offer = vm.updateOffer, updateStage(for: offer).isTimed { clearUpdateOffer() }
@@ -46,9 +45,17 @@ extension NotchController {
         // The pop-up is an answer to a key press and rides no Space into a new
         // one: it ends with the Space it was shown on — and an alert that was
         // waiting behind it gets the island, as when the pop-up folds. A
-        // confirmation is an answer too, and goes the same way.
+        // confirmation is an answer too, and goes the same way. An urgent
+        // notice under the open panel is not: the panel closes below, and the
+        // shut island takes it through the queue, whose refusals are asked again.
+        let owed = takeUrgentStripNotices()
         clearHUD()
         clearConfirmation()
+        if let vm = viewModel {
+            for activity in owed {
+                _ = alertQueue.post(.ambient(activity), showing: vm.activity, blocked: true, at: Date())
+            }
+        }
         promoteWaitingAlert()
         guard viewModel?.isOpen == true else { return }
         // What was typed is kept — only the panel closes.

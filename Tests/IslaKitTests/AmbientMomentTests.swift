@@ -211,7 +211,7 @@ final class AmbientMomentTests: XCTestCase {
         XCTAssertEqual(narrow.width, 250, "never wider than the panel it would open into")
     }
 
-    /// All three of "The island shows" (Charging, Headphones Connecting, New
+    /// All three of "The Island Shows" (Charging, Headphones Connecting, New
     /// Tracks) are on until turned off. Read from a private suite since the
     /// redesign gave each a new key (spec §10): the test used to remove the
     /// owner's own keys from the standard domain and put them back.

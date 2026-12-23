@@ -184,6 +184,15 @@ enum BatteryPulse {
             return mix
         }
 
+        /// This colour with no channel darker than `floor`'s.
+        func raised(to floor: RGB) -> RGB {
+            var raised = self
+            raised.r = max(r, floor.r)
+            raised.g = max(g, floor.g)
+            raised.b = max(b, floor.b)
+            return raised
+        }
+
         var color: Color { Color(.sRGB, red: r, green: g, blue: b) }
     }
 }
@@ -210,23 +219,46 @@ struct BatteryPill: View {
     /// Seconds since Low Power Mode came on while the alert showed, for the
     /// 0.5 s change; nil when it was already on as the alert arrived.
     var lowPowerElapsed: TimeInterval?
+    /// Increase Contrast (`colours(for:elapsed:lowPowerElapsed:increaseContrast:)`).
+    var increaseContrast = false
 
-    private typealias RGB = BatteryPulse.RGB
+    typealias RGB = BatteryPulse.RGB
 
-    private struct Colours {
+    struct Colours {
         var pill: RGB
         var body: [RGB]
         var nub: RGB
         var bar: RGB
+        /// A line round the battery's body, under Increase Contrast only.
+        var edge: RGB?
     }
 
-    private var colours: Colours {
+    /// The system red and green Increase Contrast swaps in, the values
+    /// `Theme.lowBatteryRedContrast` and `chargingGreenContrast` hold.
+    static let contrastRed = RGB(0xFF6961)
+    static let contrastGreen = RGB(0x30DB5B)
+
+    /// The footage's colours, untouched unless Increase Contrast is on. There
+    /// the bar on the body is 2.8:1 and the body on the pill 1.9:1, a battery
+    /// that melts into its own capsule, so with the setting on the body gets
+    /// an edge and the nub and the bar take the system's contrast red (green
+    /// when full), which holds 3:1 at every moment of the flash. Low Power
+    /// Mode's black on yellow is past 12:1 and stays as it is.
+    static func colours(
+        for state: State, elapsed: TimeInterval?, lowPowerElapsed: TimeInterval?, increaseContrast: Bool
+    ) -> Colours {
         switch state {
         case .low:
-            return Colours(
+            var colours = Colours(
                 pill: RGB(0x2D0F0F), body: [RGB(0x861F25), RGB(0x7B1D23)], nub: RGB(0x791B21),
                 bar: elapsed.map(BatteryPulse.barColour(elapsed:)) ?? RGB(0xFF4450)
             )
+            if increaseContrast {
+                colours.nub = contrastRed
+                colours.bar = colours.bar.raised(to: contrastRed)
+                colours.edge = contrastRed
+            }
+            return colours
         case .lowPowerMode:
             let t = lowPowerElapsed ?? BatteryPulse.lowPowerDuration
             let body = BatteryPulse.sample(BatteryPulse.lowPowerBody, at: t)
@@ -235,13 +267,23 @@ struct BatteryPill: View {
                 bar: BatteryPulse.sample(BatteryPulse.lowPowerBar, at: t)
             )
         case .full:
-            return Colours(pill: RGB(0x09260F), body: [RGB(0x196D2E)], nub: RGB(0x196D2E), bar: RGB(0x30D158))
+            var colours = Colours(
+                pill: RGB(0x09260F), body: [RGB(0x196D2E)], nub: RGB(0x196D2E), bar: RGB(0x30D158)
+            )
+            if increaseContrast {
+                colours.nub = contrastGreen
+                colours.bar = contrastGreen
+                colours.edge = contrastGreen
+            }
+            return colours
         }
     }
 
     var body: some View {
         let layout = BatteryPillLayout.self
-        let colours = self.colours
+        let colours = Self.colours(
+            for: state, elapsed: elapsed, lowPowerElapsed: lowPowerElapsed, increaseContrast: increaseContrast
+        )
         let bar = layout.bar(for: state)
         ZStack(alignment: .topLeading) {
             // Circular ends: the footage's pill is a stadium, and the
@@ -249,6 +291,12 @@ struct BatteryPill: View {
             Capsule(style: .circular).fill(colours.pill.color)
             RoundedRectangle(cornerRadius: layout.bodyRadius, style: .continuous)
                 .fill(LinearGradient(colors: colours.body.map(\.color), startPoint: .leading, endPoint: .trailing))
+                .overlay {
+                    if let edge = colours.edge {
+                        RoundedRectangle(cornerRadius: layout.bodyRadius, style: .continuous)
+                            .strokeBorder(edge.color, lineWidth: 1)
+                    }
+                }
                 .frame(width: layout.body.width, height: layout.body.height)
                 .offset(x: layout.body.minX, y: layout.body.minY)
             Capsule(style: .continuous)
@@ -267,7 +315,7 @@ struct BatteryPill: View {
                 // Circular corners: a continuous corner at half the side
                 // does not close into a circle.
                 RoundedRectangle(cornerRadius: ring.roundness * min(width, height) / 2, style: .circular)
-                    .strokeBorder(RGB(0xFF4450).color, lineWidth: ring.lineWidth)
+                    .strokeBorder((colours.edge ?? RGB(0xFF4450)).color, lineWidth: ring.lineWidth)
                     .frame(width: width, height: height)
                     .opacity(ring.opacity)
                     .offset(x: bar.midX - width / 2, y: bar.midY - height / 2)

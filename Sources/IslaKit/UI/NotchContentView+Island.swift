@@ -374,7 +374,8 @@ extension NotchContentView {
                 compact: compactActivity, ambient: vm.ambient,
                 confirmation: vm.confirmation, update: vm.updateOffer?.version,
                 live: vm.liveActivities.map(\.kind), liveControls: vm.showsLiveControls,
-                bubble: vm.bubble.map { IslandMotion.presentation(of: $0) }
+                bubble: vm.bubble.map { IslandMotion.presentation(of: $0) },
+                liveSize: vm.liveOutlineSize
             ),
             isAlert: vm.activity.isAlert,
             reduceMotion: reduceMotion

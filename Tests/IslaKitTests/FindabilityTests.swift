@@ -91,9 +91,8 @@ final class FindabilityTests: XCTestCase {
         let explanation = SpotifyAccount.Refusal.premiumRequired.explanation
         XCTAssertEqual(
             explanation,
-            "Spotify asks for Premium on Isla’s registration."
+            "Spotify has turned off Liked Songs for Isla. Your account is fine."
         )
-        XCTAssertFalse(explanation.contains("needs Spotify Premium"))
-        XCTAssertFalse(explanation.contains("your"), "names the registration, not the listener's plan")
+        XCTAssertFalse(explanation.contains("Premium"), "the listener's plan is not the cause")
     }
 }

@@ -135,11 +135,13 @@ struct ShelfPane: View {
     /// in place of the row while the question stands.
     private var clearQuestion: some View {
         VStack(spacing: 10) {
-            Text(ShelfClearConfirmation.question(count: shelf.items.count))
+            Text(ShelfClearConfirmation.question(count: shelf.items.count, holdsCopies: clear.holdsCopies))
                 .islandFont(.body, weight: .regular)
                 .foregroundStyle(Theme.secondary)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                // Three for the longer sentence, about copies, on the
+                // narrowest panel; the plain one takes one or two.
+                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button(localized("Cancel")) { clear.cancel() }
@@ -204,22 +206,37 @@ struct ShelfPane: View {
 @MainActor
 final class ShelfClearConfirmation: ObservableObject {
     @Published private(set) var isAsking = false
+    /// Whether the Shelf held a copy of Isla's own when the question was asked.
+    /// Kept from then rather than asked by the view, which would look every
+    /// card up on each redraw.
+    private(set) var holdsCopies = false
     private var token: UUID?
 
     /// The question, drawn and said: the one source for both. One card is
     /// its own sentence — "Remove all 1 items?" was what a one-card tray
     /// asked (`CountedSentenceTests`).
-    static func question(count: Int) -> String {
-        count == 1
+    ///
+    /// With a copy Isla saved among the cards it says what becomes of those:
+    /// "Files are untouched" was untrue of an attachment from Mail, whose only
+    /// copy on this Mac may be the one Isla later puts in the Trash
+    /// (`ShelfStore.holdsOwnCopies`).
+    static func question(count: Int, holdsCopies: Bool = false) -> String {
+        if holdsCopies {
+            return count == 1
+                ? localized("Remove 1 item? It is a copy Isla saved, and goes to the Trash later.")
+                : localized("Remove all %d items? Files stay where they are; copies Isla saved from Mail, Photos or a browser go to the Trash later.", count)
+        }
+        return count == 1
             ? localized("Remove 1 item? Its file is untouched.")
             : localized("Remove all %d items? Files are untouched.", count)
     }
 
-    func ask(count: Int) {
+    func ask(count: Int, holdsCopies: Bool = false) {
         guard !isAsking, count > 0 else { return }
+        self.holdsCopies = holdsCopies
         isAsking = true
         token = ArmedConfirmations.shared.register { [weak self] in self?.cancel() }
-        Announcer.shared.announce(Self.question(count: count))
+        Announcer.shared.announce(Self.question(count: count, holdsCopies: holdsCopies))
     }
 
     func cancel() {

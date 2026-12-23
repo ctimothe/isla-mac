@@ -5,10 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time. The fastest fix starts from the diagnostics:
-        open Isla, go to **Settings → Application → Copy Diagnostics**, and paste
-        the result below. It lists versions, settings and Isla's own log, and
-        nothing you played, copied or translated.
+        Thanks for taking the time. If Isla would not install or open, use the
+        **I could not install or open Isla** form instead.
+
+        The fastest fix starts from the diagnostics: open Isla, go to
+        **Settings → About → Copy Diagnostics**, and paste the result below.
+        It lists versions, settings and Isla's own log, and nothing you played,
+        copied or translated.
   - type: textarea
     id: what
     attributes:
@@ -28,7 +31,5 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: Settings → Application → Copy Diagnostics, then paste here.
+      description: Settings → About → Copy Diagnostics, then paste here. If you cannot open Settings, leave this empty and say above which Mac and macOS you have.
       render: text
-    validations:
-      required: true

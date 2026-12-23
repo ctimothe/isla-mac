@@ -234,7 +234,7 @@ final class ChargePortTests: XCTestCase {
         defer { LabLocalization.use("en") }
         LabLocalization.use("ru")
         let held = AmbientActivity.charging(level: 80, isCharging: false, port: .usbC, watts: 61, hold: .onHold)
-        XCTAssertEqual(held.chargeStatus, "Пауза")
+        XCTAssertEqual(held.chargeStatus, "На паузе")
         XCTAssertEqual(held.chargeSource, "61 Вт")
         XCTAssertEqual(
             AmbientActivity.charging(level: 80, isCharging: false, hold: .onHold).chargeStatus, "Зарядка приостановлена"

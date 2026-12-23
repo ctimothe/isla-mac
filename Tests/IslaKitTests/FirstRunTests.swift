@@ -387,7 +387,7 @@ final class FirstRunTests: XCTestCase {
     /// H-020: none of the features was named on the one screen every user of
     /// an invisible app sees. Three gestures, each led by its own glyph (design
     /// target, board `PanelWelcome`): a click opens the island, a sideways swipe
-    /// turns the page, files dragged to the notch are kept. The shortcuts and
+    /// goes to the pages it names, files dragged to the notch are kept. The shortcuts and
     /// the privacy line are Settings' now, and the way back no longer names a
     /// key, so none of them can drift out of date on the first screen.
     func testTheWelcomeNamesThreeDistinctGesturesAndNothingElse() {
@@ -541,7 +541,9 @@ final class FirstRunTests: XCTestCase {
                 "It lives at the notch. Click it to open.",
                 "Quit and everything else lives in Settings, at the bottom left.",
                 "Click the island to open what’s playing.",
-                "Swipe sideways for the Shelf, Clipboard and Translate.",
+                "Click the island to open it.",
+                "Swipe sideways to turn the page.",
+                "Drag files to the notch to keep them.",
                 "No Dock or menu-bar icon. Click the notch or press %@ to come back.",
             ] {
                 XCTAssertFalse(table.contains("\"\(retired)\" = "), "\(language).lproj still carries \(retired)")
@@ -552,7 +554,7 @@ final class FirstRunTests: XCTestCase {
     func testEveryLocalLyricsStringHasEnglishAndRussianTranslations() throws {
         let keys = [
             "Local Lyrics Library", "Add Lyrics Folder…", "No lyrics on this Mac.",
-            "This LRC file is invalid.", "Export LRC", "Lyrics stay on this Mac.",
+            "This LRC file is invalid.", "Export LRC", "Isla does not look up lyrics online.",
             "No lyrics found for this song.", "Can't read the lyrics file for this song.",
             "No lyrics for live audio.", "This track has no title to look up.", "Lyrics are off.",
         ]

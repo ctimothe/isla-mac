@@ -6,6 +6,43 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP="$ROOT/build/app.noindex/Isla.app"
+
+# The window the image opens into is laid out by dmgbuild (icon positions,
+# background, no sidebar or toolbar), which writes the .DS_Store itself and
+# needs no Finder. It lives in a virtualenv under build/, made on first use and
+# made again when its pins change; a machine that cannot reach PyPI still gets
+# a plain image from hdiutil, with a note, so the release gate never fails on
+# cosmetics.
+#
+# Every package is pinned by hash and installed from its wheel: the release job
+# packs the image beside the unlocked signing keys, and it used to take whatever
+# PyPI served that day (system review, 2026-12-23). A wheel runs nothing while
+# it installs. The release job also runs `Scripts/dmg.sh --install-dmgbuild`
+# before any key exists, then sets ISLA_DMGBUILD_INSTALL=0 so that nothing is
+# fetched once the keychain is open.
+VENV="$ROOT/build/dmgbuild-venv"
+PINS="$ROOT/Scripts/dmgbuild-requirements.txt"
+dmgbuild_ready() { [ -x "$VENV/bin/dmgbuild" ] && cmp -s "$PINS" "$VENV/isla-pins.txt"; }
+install_dmgbuild() {
+    dmgbuild_ready && return 0
+    [ "${ISLA_DMGBUILD_INSTALL:-1}" = "1" ] || return 1
+    rm -rf "$VENV"
+    # pip's own words stay visible: a hash that does not match must not look
+    # like a machine without a network.
+    if python3 -m venv "$VENV" >/dev/null 2>&1 \
+        && "$VENV/bin/pip" install --quiet --disable-pip-version-check \
+            --require-hashes --only-binary :all: -r "$PINS" >&2; then
+        cp "$PINS" "$VENV/isla-pins.txt"
+        return 0
+    fi
+    rm -rf "$VENV"
+    return 1
+}
+if [ "${1:-}" = "--install-dmgbuild" ]; then
+    install_dmgbuild || { echo "    dmgbuild was not installed; the image will be a plain one" >&2; exit 1; }
+    exit 0
+fi
+
 VERSION="$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version" 2>/dev/null || true)"
 # Пустая версия проходила все проверки ниже: sed на файле без строки VERSION=
 # завершается успешно и печатает пустоту, так что запасной вариант не срабатывал
@@ -66,18 +103,7 @@ rm -f "$DMG"
 CONTENT_KB="$(du -sk "$STAGE" | cut -f1)"
 SIZE_MB=$(( (CONTENT_KB * 5 / 4) / 1024 + 8 ))
 
-# The window the image opens into is laid out by dmgbuild (icon positions,
-# background, no sidebar or toolbar), which writes the .DS_Store itself and
-# needs no Finder. It lives in a virtualenv under build/, made on first use;
-# a machine that cannot reach PyPI still gets a plain image from hdiutil,
-# with a note, so the release gate never fails on cosmetics.
-VENV="$ROOT/build/dmgbuild-venv"
-if [ ! -x "$VENV/bin/dmgbuild" ]; then
-    python3 -m venv "$VENV" >/dev/null 2>&1 \
-        && "$VENV/bin/pip" install --quiet --disable-pip-version-check 'dmgbuild>=1.6,<2' >/dev/null 2>&1 \
-        || true
-fi
-if [ -x "$VENV/bin/dmgbuild" ]; then
+if install_dmgbuild; then
     "$VENV/bin/dmgbuild" \
         -s "$ROOT/Scripts/dmg-settings.py" \
         -D app="$STAGE/Isla.app" \

@@ -57,7 +57,7 @@ final class PlayerSettingsTests: XCTestCase {
         vm.playerAudio.stop()
     }
 
-    /// Settings › Music holds both rows, under "In the player", after Music Only,
+    /// Settings › Music holds both rows, under "In the Player", after Music Only,
     /// with the spec's footnote (redesign 2026-10-15, spec §10: Peek at New Tracks
     /// left this section for General, as New Tracks).
     func testSettingsHoldsBothRowsUnderInThePlayer() async throws {
@@ -67,7 +67,7 @@ final class PlayerSettingsTests: XCTestCase {
 
         let labels = root.flattened.map { $0.label.isEmpty ? $0.value : $0.label }
         let musicOnly = try XCTUnwrap(labels.firstIndex(of: "Music Only"), root.dump)
-        let header = try XCTUnwrap(labels.firstIndex(of: "In the player"), root.dump)
+        let header = try XCTUnwrap(labels.firstIndex(of: "In the Player"), root.dump)
         let volume = try XCTUnwrap(labels.firstIndex(of: "Output Button"), root.dump)
         let band = try XCTUnwrap(labels.firstIndex(of: "Lyric Band"), root.dump)
         let note = try XCTUnwrap(labels.firstIndex(where: { $0.hasPrefix("Output Button puts the sound output menu") }), root.dump)

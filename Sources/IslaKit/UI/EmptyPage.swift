@@ -4,8 +4,9 @@ import SwiftUI
 /// `PanelClipboardEmpty`, `PanelClipboardOff`): the page's glyph, a title and
 /// one line, and where there is one thing to do, a pill under them. The Shelf
 /// with no files, Clipboard with nothing copied, with history off and with
-/// macOS refusing the pasteboard are the same view with other words, so a
-/// fifth empty page cannot drift from the four (owner, 2026-10-25: an empty
+/// macOS refusing the pasteboard, and Translate's History with nothing kept,
+/// are the same view with other words, so a sixth empty page cannot drift
+/// from the five (owner, 2026-10-25: an empty
 /// state is a glyph and a sentence; 2026-12-10: and a title, and a short
 /// panel to hold it).
 ///

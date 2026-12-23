@@ -90,7 +90,7 @@ enum AmbientActivity: Equatable {
     /// the alert's line follows the mode both ways (`BatteryAlertView`), and
     /// one switched off while the alert showed read "Click to open Battery
     /// settings." over a click that only folded it (review of 2026-12-10).
-    /// With Low Power Mode from the Alert approved the controller tries
+    /// With Click Alert for Low Power Mode approved the controller tries
     /// `pmset` first and opens this only if that fails (`LowPowerApproval`).
     func clickOpens(lowPowerModeNow: Bool) -> URL? {
         guard case .batteryLow = self, !lowPowerModeNow else { return nil }
@@ -197,7 +197,7 @@ enum AmbientActivity: Equatable {
         case .headphones(let name, _):
             return localized("%@ connected", name)
         case .batteryLow(let level, _):
-            return localized("Battery Low, %d percent", level)
+            return localized("Low Battery, %d percent", level)
         case .batteryFull:
             return localized("Full Battery. You can unplug the charger.")
         case .timerDone:

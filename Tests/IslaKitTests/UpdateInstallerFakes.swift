@@ -167,16 +167,16 @@ final class RecordingSwapper: UpdateSwapping {
 
     init(log: Recorder) { self.log = log }
 
-    func replace(installed: URL, with staged: URL) throws {
+    func replace(installed: URL, with staged: URL, keeping previous: URL?) throws -> Bool {
         log.note("swap")
-        try swapper.replace(installed: installed, with: staged)
+        return try swapper.replace(installed: installed, with: staged, keeping: previous)
     }
 }
 
 @MainActor
 final class FakeRelauncher: UpdateRelaunching {
     let log: Recorder
-    private(set) var calls: [(installed: URL, processID: Int32)] = []
+    private(set) var calls: [(installed: URL, processID: Int32, previous: URL?)] = []
     /// What the test wants looked at while the relaunch is happening: the
     /// process ends there, so this is the last chance anything has to be gone.
     var onRelaunch: () -> Void = {}
@@ -186,9 +186,9 @@ final class FakeRelauncher: UpdateRelaunching {
 
     init(log: Recorder) { self.log = log }
 
-    func relaunch(installed: URL, processID: Int32) -> Bool {
+    func relaunch(installed: URL, processID: Int32, previous: URL?) -> Bool {
         log.note("relaunch")
-        calls.append((installed, processID))
+        calls.append((installed, processID, previous))
         onRelaunch()
         return succeeds
     }
@@ -227,6 +227,11 @@ final class InstallerRig {
     /// default, which is no for any folder a fake made.
     var containsMount: (URL) -> Bool = { UpdateInstaller.directoryContainsMount($0) }
     var installTimeout: TimeInterval = 30
+    /// The real one keeps nothing here: these apps have no binary, so they leave
+    /// no marks.
+    var rollback = UpdateRollback()
+    /// Where the last result goes; nowhere unless a test asks.
+    var defaults: UserDefaults?
     private(set) var installer: UpdateInstaller!
     private(set) var phases: [UpdateInstaller.Phase] = []
     private var subscription: AnyCancellable?
@@ -261,6 +266,7 @@ final class InstallerRig {
         let containsMount = containsMount
         let timeout = installTimeout
         let key = publicKey
+        let defaults = defaults
         let environment = UpdateEnvironment(
             installedURL: installedURL, publicKey: key, processID: 4242,
             availableCapacity: { url in url.path == scratchRoot.path ? scratchCapacity : capacity },
@@ -273,12 +279,13 @@ final class InstallerRig {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 MainActor.assumeIsolated { self?.scratchFolders.append(folder) }
                 return folder
-            }
+            },
+            defaults: defaults
         )
         installer = UpdateInstaller(
             environment: environment, downloader: downloader, verifier: verifier, diskImage: diskImage,
             stager: stager, validator: validator, swapper: swapper, relauncher: relauncher,
-            installTimeout: timeout, stagingActivity: activity
+            rollback: rollback, installTimeout: timeout, stagingActivity: activity
         )
         subscription = installer.$phase.sink { [weak self] phase in self?.phases.append(phase) }
     }

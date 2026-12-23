@@ -233,8 +233,9 @@ enum UpdateAlertLayout {
     static let installWidth: CGFloat = 128
     static let buttonsRight: CGFloat = 336 - 173 - 128
     static let buttonTitleSize: CGFloat = 14
-    /// Later's capsule, grey 0.22; Install's is solid blue with white type, so
-    /// the default action stands apart (it was blue 0.22, as Later's).
+    /// Later's capsule, grey 0.22; Install's is solid blue
+    /// (`Theme.updateInstallFill`) with white type, so the default action
+    /// stands apart (it was blue 0.22, as Later's).
     static let buttonFillOpacity: Double = 0.22
     static let defaultFillOpacity: Double = 1
 

@@ -166,19 +166,6 @@ struct MediaPane: View {
             // top-left corner whatever they measure.
             Color.clear
 
-            if showsRest {
-                CoverAmbientWash(
-                    tint: coverTint,
-                    center: UnitPoint(x: 0.16, y: 0.36),
-                    startRadius: 8,
-                    endRadius: 210,
-                    peakOpacity: CoverAmbientWash.playerPeakOpacity,
-                    reduceTransparency: appearance.reduceTransparency,
-                    increaseContrast: appearance.increaseContrast,
-                    reduceMotion: reduceMotion
-                )
-            }
-
             coverButton(for: track)
                 .placedAt(layout.cover)
 
@@ -249,7 +236,7 @@ struct MediaPane: View {
         }
         .buttonStyle(PanelButtonStyle())
         .help(opensStage ? localized("Lyrics") : (media.sourceName ?? ""))
-        .accessibilityLabel(opensStage ? localized("Lyrics") : localized("Cover"))
+        .accessibilityLabel(opensStage ? localized("Lyrics") : localized("Album Cover"))
         .accessibilityHint(opensStage ? localized("Opens the full lyrics") : "")
     }
 
@@ -355,11 +342,11 @@ struct MediaPane: View {
         return MarqueeLine(room: layout.titleWidth, isActive: isLive && !reduceMotion, text: line) {
             HStack(spacing: 0) {
                 Text(track.title)
-                    .foregroundStyle(.white.opacity(Theme.playerTitleOpacity))
+                    .foregroundStyle(.white.opacity(Theme.playerTitleOpacity(increaseContrast: appearance.increaseContrast)))
                     .layoutPriority(1)
                 if let artist {
                     Text(Self.artistSeparator + artist)
-                        .foregroundStyle(.white.opacity(Theme.playerArtistOpacity))
+                        .foregroundStyle(.white.opacity(Theme.playerArtistOpacity(increaseContrast: appearance.increaseContrast)))
                 }
             }
         }
@@ -465,10 +452,12 @@ struct MediaPane: View {
                             )
                         },
                         reduceMotion: reduceMotion,
-                        accent: .white.opacity(Theme.playerSungOpacity),
+                        accent: .white.opacity(Theme.playerSungOpacity(
+                            isPlaying: media.shownIsPlaying(nowPlaying), increaseContrast: appearance.increaseContrast
+                        )),
                         font: .system(size: PlayerLayout.subtitleSize, weight: .semibold),
                         tracking: Theme.tracking(forSize: PlayerLayout.subtitleSize),
-                        base: .white.opacity(Theme.playerUnsungOpacity)
+                        base: .white.opacity(Theme.playerUnsungOpacity(increaseContrast: appearance.increaseContrast))
                     )
                     .italic(line.isCredit)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -497,7 +486,7 @@ struct MediaPane: View {
                 .buttonStyle(PanelButtonStyle())
                     .font(.system(size: PlayerLayout.subtitleSize, weight: .regular))
                     .tracking(Theme.tracking(forSize: PlayerLayout.subtitleSize))
-                    .foregroundStyle(.white.opacity(Theme.playerArtistOpacity))
+                    .foregroundStyle(.white.opacity(Theme.playerArtistOpacity(increaseContrast: appearance.increaseContrast)))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .help(track.artist)
@@ -509,9 +498,7 @@ struct MediaPane: View {
         }
         // Clipped, so a line turning out never crosses the title above it.
         .clipped()
-        .opacity(media.shownIsPlaying(nowPlaying) || !band.isOn ? 1 : Theme.playerPausedLyricOpacity)
         .animation(Theme.lyricScroll(reduceMotion: reduceMotion), value: band.index)
-        .animation(Theme.contentAnimation, value: media.shownIsPlaying(nowPlaying))
     }
 
     /// The band is drawn when the Lyric Band setting is on *and* the song has
@@ -536,7 +523,7 @@ struct MediaPane: View {
     /// `LyricSweep.resolve` as the stage and the lock card; the lyric lab calls
     /// this function rather than a copy of its arithmetic.
     ///
-    /// `readAhead` is "Show next line early" (`LyricSweep.readingMoment`): the
+    /// `readAhead` is "Show Next Line Early" (`LyricSweep.readingMoment`): the
     /// player's line is the one surface besides the island's caption that holds
     /// a single sung line, so it turns to the next a beat before the voice.
     static func captionResolution(
@@ -549,7 +536,7 @@ struct MediaPane: View {
     // MARK: - Times and progress
 
     /// The elapsed and remaining labels' font: SF Pro Rounded 11 medium,
-    /// tabular, white 0.40 (§19.6).
+    /// tabular, white 0.55 (§19.6).
     static let timeFont = Font.system(size: 11, weight: .medium, design: .rounded).monospacedDigit()
 
     /// The times either side of the bar (spec §19.6), or — for a stream with no
@@ -558,6 +545,8 @@ struct MediaPane: View {
     @ViewBuilder
     private var progressRow: some View {
         let layout = layout
+        let timeColor = Color.white.opacity(Theme.playerTimeOpacity(increaseContrast: appearance.increaseContrast))
+        let trackColor = Color.white.opacity(Theme.playerTrackOpacity(increaseContrast: appearance.increaseContrast))
         let timesBox = Self.textBox(
             x: layout.elapsedLeading, baseline: layout.timesTop + 11, width: 60, size: 11, weight: .medium
         )
@@ -573,14 +562,13 @@ struct MediaPane: View {
                 ?? media.shownSeconds(nowPlaying)
             Text(formatTime(TimeInterval(seconds.elapsed)))
                 .font(Self.timeFont)
-                .foregroundStyle(preview == nil
-                                 ? Color.white.opacity(Theme.playerTimeOpacity) : Color.white.opacity(0.9))
+                .foregroundStyle(preview == nil ? timeColor : Color.white.opacity(0.9))
                 .frame(width: timesBox.width, height: timesBox.height, alignment: .leading)
                 .offset(x: layout.elapsedLeading, y: layout.timesTop)
                 .accessibilityHidden(true)
             Text("-" + formatTime(TimeInterval(seconds.remaining)))
                 .font(Self.timeFont)
-                .foregroundStyle(.white.opacity(Theme.playerTimeOpacity))
+                .foregroundStyle(timeColor)
                 .frame(width: timesBox.width, height: timesBox.height, alignment: .trailing)
                 .offset(x: layout.timesTrailing - timesBox.width, y: layout.timesTop)
                 .accessibilityHidden(true)
@@ -590,7 +578,8 @@ struct MediaPane: View {
             PlaybackScrubber(
                 media: media, width: layout.progress.width, trackHeight: layout.progress.height,
                 radius: PlayerLayout.progressRadius,
-                track: .white.opacity(Theme.playerTrackOpacity), fill: .white.opacity(Theme.playerFillOpacity),
+                track: trackColor,
+                fill: .white.opacity(Theme.playerFillOpacity(increaseContrast: appearance.increaseContrast)),
                 nowPlaying: nowPlaying,
                 onPreviewChange: { previewFraction = $0 }
             )
@@ -602,10 +591,10 @@ struct MediaPane: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 4)
                 .frame(height: 12)
-                .background(Theme.accent, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
+                .background(Theme.liveBadgeFill, in: RoundedRectangle(cornerRadius: 3, style: .continuous))
                 .offset(x: layout.elapsedLeading, y: layout.progress.midY - 6)
             Capsule()
-                .fill(.white.opacity(Theme.playerTrackOpacity))
+                .fill(trackColor)
                 .placedAt(layout.progress)
                 .accessibilityHidden(true)
         }
@@ -669,7 +658,8 @@ struct MediaPane: View {
         if let output = layout.output {
             PlayerOutputButton(
                 audio: audio, target: PlayerLayout.hitTarget,
-                glyph: PlayerLayout.Control.output.glyph, color: .white.opacity(Theme.playerSecondaryControlOpacity)
+                glyph: PlayerLayout.Control.output.glyph,
+                color: .white.opacity(Theme.playerSecondaryControlOpacity(increaseContrast: appearance.increaseContrast))
             )
             .placedAt(output, alignment: .center)
         }
@@ -686,7 +676,7 @@ struct MediaPane: View {
         } label: {
             GlyphImage(favourite.isOn ? .starFilled : .star)
                 .frame(width: PlayerLayout.Control.favourite.glyph.width, height: PlayerLayout.Control.favourite.glyph.height)
-                .foregroundStyle(.white.opacity(Theme.playerSecondaryControlOpacity))
+                .foregroundStyle(.white.opacity(Theme.playerSecondaryControlOpacity(increaseContrast: appearance.increaseContrast)))
                 .symbolSwap(value: favourite.isOn, reduceMotion: reduceMotion)
                 // Until the library has answered, the star says it is asking
                 // rather than claiming the song is not saved.
@@ -734,8 +724,9 @@ struct MediaPane: View {
         /// live there and nowhere else: one failure surface (spec §4.8).
         var footnote: String? {
             switch self {
-            case .readerDown: return localized("Settings › Music says why, with Try Again.")
-            case .nothingPlaying, .hiddenByMusicOnly: return nil
+            case .readerDown: return localized("See why and try again in Settings › Music.")
+            case .nothingPlaying: return localized("Right-click the notch for timers.")
+            case .hiddenByMusicOnly: return nil
             }
         }
 

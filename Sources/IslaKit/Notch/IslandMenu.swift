@@ -60,8 +60,9 @@ enum IslandMenu {
     }
 
     /// The Timer submenu: the controls of what runs, then the presets and the
-    /// stopwatch (plan 2026-11-14 S3). The island has no timer surface — a
-    /// timer is set from here or from Shortcuts, and shown on the island.
+    /// stopwatch (plan 2026-11-14 S3). The island has no timer surface: a
+    /// timer is set from here, or by the same rows as named actions on the
+    /// shut island (`accessibilityRows`), and shown on the island.
     static func timerRows(countdown: IslandTimerState?, stopwatch: IslandTimerState?) -> [IslandMenuItem] {
         var rows: [IslandMenuItem] = []
         if let countdown {
@@ -83,6 +84,39 @@ enum IslandMenu {
         rows.append(IslandMenuItem(kind: .separator, title: ""))
         rows.append(IslandMenuItem(kind: .startStopwatch, title: localized("Stopwatch"), isEnabled: stopwatch == nil))
         return rows
+    }
+
+    /// The Timer submenu's rows as VoiceOver, Switch Control and Voice Control
+    /// find them: named actions on the shut island. The menu opens only at a
+    /// secondary click, so without these a timer could not be set by anyone
+    /// who does not use a pointer (accessibility review 2026-12-23, A3).
+    ///
+    /// Read from what stands on the island, so a running timer offers its own
+    /// Pause and Cancel here even while something above it holds the island.
+    /// In a menu under "Timer" a row can say "5 min"; alone in the Actions
+    /// rotor it has to say what it starts. Separators and dimmed rows are the
+    /// menu's furniture and are left out.
+    static func accessibilityRows(live: [LiveActivity]) -> [IslandMenuItem] {
+        var countdown: IslandTimerState?
+        var stopwatch: IslandTimerState?
+        for activity in live {
+            switch activity {
+            case .timer(let state): countdown = state
+            case .stopwatch(let state): stopwatch = state
+            case .recording, .downloads, .agent: break
+            }
+        }
+        return timerRows(countdown: countdown, stopwatch: stopwatch)
+            .filter { $0.kind != .separator && $0.isEnabled }
+            .map { row in
+                var row = row
+                switch row.kind {
+                case .startTimer(let minutes): row.title = localized("Start %d min Timer", minutes)
+                case .startStopwatch: row.title = localized("Start Stopwatch")
+                default: break
+                }
+                return row
+            }
     }
 
     /// What a secondary click — a right-click, or a click with Control held —

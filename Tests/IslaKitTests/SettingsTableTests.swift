@@ -101,11 +101,13 @@ final class SettingsTableTests: XCTestCase {
         // The default context: a Mac with a battery, nothing failing, every
         // switch at its default. Conditional rows are tested below.
         let expected: [SettingsSection: [SettingsRowID]] = [
-            // R5 (spec §12) turns Volume and Brightness on: last in "The island shows", off by default.
+            // R5 (spec §12) turns Volume and Brightness on, off by default. Agents and Scripts and
+            // Quiet in Full Screen follow it, each with a footnote of its own (2026-12-23).
             // 2026-11-14 (plan islandcn-activities): the battery alerts sit
             // with the charger, Microphone and Camera and Downloads after New Tracks.
-            .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .panelWidth, .charging, .lowBattery, .lowPowerFromAlert, .fullBattery,
+            .general: [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .fullBattery, .lowBattery, .lowPowerFromAlert,
                        .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
+                       .agents, .quietInFullScreen,
                        // The shortcuts joined General in the design target.
                        .shortcutOpenPanel, .shortcutClipboard, .shortcutLyrics, .shortcutTranslate],
             .music: [
@@ -141,10 +143,10 @@ final class SettingsTableTests: XCTestCase {
                 if case .header(let title) = $0 { return title } else { return nil }
             }
         }
-        XCTAssertEqual(headers(.general), ["General", "The island shows", "Keyboard Shortcuts"])
+        XCTAssertEqual(headers(.general), ["General", "The Island Shows", "Keyboard Shortcuts"])
         XCTAssertEqual(
             headers(.music),
-            ["Music", "In the player", "Lyrics", "Translation", "Online", "Local Lyrics Library", "Connections"]
+            ["Music", "In the Player", "Lyrics", "Translation", "Online", "Local Lyrics Library", "Connections"]
         )
         XCTAssertEqual(headers(.lockScreen), ["Lock Screen", "Card Style"])
         XCTAssertEqual(headers(.tools), ["Clipboard", "Translate", "Screenshots"])
@@ -163,8 +165,8 @@ final class SettingsTableTests: XCTestCase {
         var hover = SettingsContext()
         hover.opensOnHover = true
         XCTAssertEqual(
-            SettingsTable.rows(for: .general, context: hover).prefix(6),
-            [.launchAtLogin, .openOnHover, .hoverDelay, .swipeToOpen, .quietInFullScreen, .panelWidth],
+            SettingsTable.rows(for: .general, context: hover).prefix(5),
+            [.launchAtLogin, .openOnHover, .hoverDelay, .swipeToOpen, .panelWidth],
             "the delay is only a row while a hover is what opens the panel"
         )
         XCTAssertFalse(SettingsTable.rows(for: .general).contains(.hoverDelay))
@@ -328,7 +330,7 @@ final class SettingsTableTests: XCTestCase {
             .group([.installedPlayers]),
             .footnote(localized("These players always show. Any other app shows when it says it is playing audio.")),
         ])
-        XCTAssertEqual(blocks[(start + 6)...].first, .header("In the player"))
+        XCTAssertEqual(blocks[(start + 6)...].first, .header("In the Player"))
         XCTAssertEqual(SettingsRowID.installedPlayers.kind, .custom, "drawn by a view of its own")
         XCTAssertEqual(SettingsRowID.installedPlayers.title, "Players on This Mac")
         XCTAssertNil(SettingsRowID.installedPlayers.key, "a statement about the Mac, not a setting")
@@ -400,10 +402,10 @@ final class SettingsTableTests: XCTestCase {
         XCTAssertEqual(SettingsRowID.volumeAndBrightness.defaultValue, .off, "off until chosen")
         XCTAssertEqual(SettingsRowID.volumeAndBrightness.kind, .toggle)
 
-        // Visible in General, last in "The island shows", and nowhere else.
+        // Visible in General, last of its group in "The Island Shows", and nowhere else.
         XCTAssertEqual(
-            Array(SettingsTable.rows(for: .general, context: SettingsContext()).prefix(14)),
-            [.launchAtLogin, .openOnHover, .swipeToOpen, .quietInFullScreen, .panelWidth, .charging, .lowBattery, .lowPowerFromAlert, .fullBattery,
+            Array(SettingsTable.rows(for: .general, context: SettingsContext()).prefix(13)),
+            [.launchAtLogin, .openOnHover, .swipeToOpen, .panelWidth, .charging, .fullBattery, .lowBattery, .lowPowerFromAlert,
              .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness]
         )
         for section in SettingsSection.allCases where section != .general {
@@ -517,7 +519,7 @@ final class SettingsTableTests: XCTestCase {
             .openOnHover: .off,
             // Local, and only over the island's own hit region (owner, 2026-10-25).
             .swipeToOpen: .on,
-            .quietInFullScreen: .on,
+            .quietInFullScreen: .on, .agents: .on,
             .charging: .on, .headphones: .on, .newTracks: .on,
             .volumeAndBrightness: .off,
             .clipboardHistory: .on, .includeImages: .on, .keepPinned: .off,
@@ -741,13 +743,13 @@ final class SettingsTableTests: XCTestCase {
         XCTAssertEqual(SettingsRowID.headphones.title, "Headphones Connecting")
         XCTAssertEqual(SettingsRowID.newTracks.title, "New Tracks")
         let blocks = SettingsTable.blocks(for: .general)
-        XCTAssertTrue(blocks.contains(.header("The island shows")))
+        XCTAssertTrue(blocks.contains(.header("The Island Shows")))
         // R5 added Volume and Brightness to the group (spec §12).
-        // Low Power Mode from the Alert put the battery rows in a group of
-        // their own, under which its footnote sits.
-        XCTAssertTrue(blocks.contains(.group([.charging, .lowBattery, .lowPowerFromAlert])))
+        // Click Alert for Low Power Mode put the battery rows in a group of
+        // their own, all four, under which its footnote sits.
+        XCTAssertTrue(blocks.contains(.group([.charging, .fullBattery, .lowBattery, .lowPowerFromAlert])))
         XCTAssertTrue(blocks.contains(.group([
-            .fullBattery, .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
+            .headphones, .newTracks, .recording, .downloads, .volumeAndBrightness,
         ])))
         LabLocalization.use("ru")
         XCTAssertEqual(SettingsRowID.charging.title, "Подключение зарядки", "spec §19.14")
@@ -806,7 +808,7 @@ final class SettingsTableTests: XCTestCase {
             ("Lyric Band", .lyricBand, .music),
             ("Show Lyrics", .showLyrics, .music),
             ("Word Karaoke", .wordKaraoke, .music),
-            ("Show next line early", .showNextLineEarly, .music),
+            ("Show Next Line Early", .showNextLineEarly, .music),
             ("Lyric Delay (slider, Earlier, Later, preview)", .lyricDelay, .music),
             ("Reset Lyric Delay", .resetLyricDelay, .music),
             ("Look Up Lyrics Online", .lookUpLyricsOnline, .music),
@@ -818,7 +820,7 @@ final class SettingsTableTests: XCTestCase {
             ("Rescan Local Lyrics", .rescanLocalLyrics, .music),
             ("Open Lyrics Folder", .openLyricsFolder, .music),
             ("Clear Imported Lyrics", .clearImportedLyrics, .music),
-            ("Clear Bindings and Timing Corrections", .clearBindings, .music),
+            ("Reset Matches and Timing…", .clearBindings, .music),
             ("Dismiss <correction>", .unassignedCorrections, .music),
             ("Show on Lock Screen", .showOnLockScreen, .lockScreen),
             ("Rest as Banner", .restAsBanner, .lockScreen),
@@ -867,7 +869,8 @@ final class SettingsTableTests: XCTestCase {
             XCTAssertNotNil(IslandGlyph(rawValue: icon), "\(row): \(icon)")
         }
         // Four more since 2026-11-14: the battery alerts, Microphone and Camera, Downloads.
-        XCTAssertEqual(SettingsRowID.allCases.filter { $0.icon != nil }.count, 11)
+        // Agents and Scripts since 2026-12-23.
+        XCTAssertEqual(SettingsRowID.allCases.filter { $0.icon != nil }.count, 12)
     }
 
     /// A row's kind decides what it draws; a switch has a default, a slider a

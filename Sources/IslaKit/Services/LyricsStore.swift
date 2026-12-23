@@ -60,7 +60,7 @@ final class LyricsStore: ObservableObject {
     }
     static let wordKaraokeEnabledKey = "lyrics.wordKaraokeEnabled"
 
-    /// "Show next line early": how long before it is sung the island's
+    /// "Show Next Line Early": how long before it is sung the island's
     /// one-line lyric turns to the next line, so a singer can read it first.
     /// Auto until chosen (ly/READ-02), which sizes the lead to the line about
     /// to be read. Stored under `readAheadKey` as the fixed number of seconds

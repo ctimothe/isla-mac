@@ -98,7 +98,7 @@ final class AmbientWatchSequenceTests: XCTestCase {
         XCTAssertEqual(rig.events, [.charging(level: 57, isCharging: true, port: .usbC, watts: 61, hold: nil)])
     }
 
-    /// Every arrival of the adapter reaches Low Power Mode from the Alert,
+    /// Every arrival of the adapter reaches Click Alert for Low Power Mode,
     /// a return within the blip included; a reading on the adapter is not one.
     func testEveryArrivalOfTheAdapterIsReported() {
         let rig = rig()

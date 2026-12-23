@@ -42,6 +42,16 @@ final class NotchController {
     private var liveCancellables = Set<AnyCancellable>()
     /// Folds a timer's controls a few seconds after the last touch.
     var timerControlsFold: DispatchWorkItem?
+    /// Agents, by id, whose request came while the island could not show its
+    /// card, and those VoiceOver has not been told of: raised and spoken when
+    /// it can (`raiseOwedAgentRequest`).
+    var owedAgentCards = Set<String>()
+    var owedAgentWords = Set<String>()
+    /// Asks again while only a full-screen app or a presentation holds an
+    /// owed request back; neither says when it ends.
+    var agentRequestRetry: DispatchWorkItem?
+    /// Whether VoiceOver is running, for how long a card stays. A test's own.
+    var voiceOverIsRunning: () -> Bool = { NSWorkspace.shared.isVoiceOverEnabled }
     /// Held so `teardown` can actually undo `install`. Discarding the tokens
     /// left the registrations permanent by construction, which was harmless
     /// only for as long as `install` was called exactly once.
@@ -235,6 +245,7 @@ final class NotchController {
         stores.live.onTimerFinished = { [weak self] duration in self?.timerFinished(duration) }
         stores.live.onDownloadEvent = { [weak self] event in self?.downloadEvent(event) }
         stores.live.onAgentNeedsAttention = { [weak self] state in self?.agentNeedsAttention(state) }
+        stores.live.onAgentFinished = { [weak self] state in self?.agentFinished(state) }
         stores.promises.onBatch = { [weak self] urls in
             self?.promisedFilesArrived(urls)
         }
@@ -278,7 +289,10 @@ final class NotchController {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.activeSpaceChanged() }
+            MainActor.assumeIsolated {
+                self?.activeSpaceChanged()
+                self?.considerAgentRequest()
+            }
         })
         // A dark display has no hover to watch and no clipboard anybody can
         // change, so every poll stops with it — the pointer sampler, the
@@ -344,6 +358,7 @@ final class NotchController {
                 // An update offer the dark display took down, or found while
                 // it was dark, is owed at the first idle moment after it.
                 self.considerUpdateOffer()
+                self.considerAgentRequest()
             }
         })
         // Locking replaces the desktop with the shield, and the pill stays on
@@ -351,18 +366,26 @@ final class NotchController {
         // the two sides of the transition are this controller's verbs: fold,
         // stop the sampler, raise the level; then put all three back.
         lockPresence.onLock = { [weak self] in self?.screenLocked() }
-        lockPresence.onUnlock = { [weak self] in self?.screenUnlocked() }
+        lockPresence.onUnlock = { [weak self] in
+            self?.screenUnlocked()
+            // Asked here and not only of the model: with Show on Lock Screen
+            // off the model never hears of the lock.
+            self?.considerAgentRequest()
+        }
         lockPresence.start()
         // Two ways nobody sees the island that are not a lock: the screen
-        // saver inside its password grace, and another user switched in. Only
-        // the update alert asks — it is the one alert an unseen fold answers
-        // (spec §19.5 f) — so these are watched for it alone.
+        // saver inside its password grace, and another user switched in. The
+        // update alert asks, because an unseen fold answers it (spec §19.5 f),
+        // and so does an agent's request, which is raised only once.
         let distributed = DistributedNotificationCenter.default()
         for (name, running) in [("com.apple.screensaver.didstart", true), ("com.apple.screensaver.didstop", false)] {
             observerTokens.append(distributed.addObserver(
                 forName: Notification.Name(name), object: nil, queue: .main
             ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.screenSaverChanged(running: running) }
+                MainActor.assumeIsolated {
+                    self?.screenSaverChanged(running: running)
+                    self?.considerAgentRequest()
+                }
             })
         }
         for (name, active) in [
@@ -372,7 +395,10 @@ final class NotchController {
             observerTokens.append(NSWorkspace.shared.notificationCenter.addObserver(
                 forName: name, object: nil, queue: .main
             ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.sessionActiveChanged(active) }
+                MainActor.assumeIsolated {
+                    self?.sessionActiveChanged(active)
+                    self?.considerAgentRequest()
+                }
             })
         }
         startGeometryWatchdog()
@@ -545,6 +571,7 @@ final class NotchController {
         vm.onTimerControl = { [weak self] in self?.timerControl($0) }
         vm.onMicrophoneControl = { [weak self] in self?.microphoneControl($0) }
         vm.onAgentControl = { [weak self] in self?.agentControl($0) }
+        vm.onIslandMenuAction = { [weak self] kind in self?.performMenu(kind, fromOpenPanel: false) }
         vm.onUpdateAction = { [weak self] in self?.updateAlertAction($0) }
         vm.onConfirmation = { [weak self] in self?.presentConfirmation($0) }
         vm.onStripClosed = { [weak self] in self?.stripClosed($0) }
@@ -979,6 +1006,8 @@ final class NotchController {
         wirePageTravelCuts(vm)
 
         wireAlertPromotion(vm)
+        // After it, so an alert that waited takes the free island first.
+        wireAgentRequests(vm)
 
         // Sneak peek: a new track shows itself, then gets out of the way.
         //

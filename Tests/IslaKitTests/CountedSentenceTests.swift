@@ -35,7 +35,7 @@ final class CountedSentenceTests: XCTestCase {
         let sources = try files.map {
             try SourceText.of("Sources/IslaKit/UI/\($0)")
         }.joined()
-        for key in ["localized(\"Remove all %d items?", "localized(\"Clear %d entries?", "localized(\"Shelf, %d items\""] {
+        for key in ["localized(\"Remove all %d items? Files are untouched", "localized(\"Clear %d entries?", "localized(\"Shelf, %d items\""] {
             XCTAssertEqual(sources.components(separatedBy: key).count - 1, 1, "\(key) is built in one place")
         }
     }

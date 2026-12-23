@@ -371,8 +371,8 @@ final class NotchViewModel: ObservableObject {
             if surface != .tray { shelfClear.cancel() }
             if surface != .clipboard { clipboardClear.cancel() }
             // Leaving a surface that types gives the keyboard straight back —
-            // unless ⌃Tab is what left it, which carries the keyboard with it
-            // (`turnPageByKey`).
+            // unless a key is what left it, which carries the keyboard with it
+            // (`isTurningByKey`).
             if !surface.takesKeyboard, !isTurningByKey { wantsKeyboard = false }
         }
     }
@@ -394,9 +394,32 @@ final class NotchViewModel: ObservableObject {
     /// Set while the pages turn `surface` themselves, so their own turn does
     /// not end their travel.
     var isTurningByTravel = false
-    /// Set while ⌃Tab turns the page, which keeps the keyboard where a swipe
-    /// or a dot gives it back.
-    var isTurningByKey = false
+    /// A key, not the pointer, is changing the surface, so a panel that has
+    /// the keyboard keeps it where a swipe or a dot gives it back. Set while
+    /// ⌃Tab turns the page and while a summons lands (`summon`); true by
+    /// itself for a press of Space on a focused button, or ⌘, — somebody
+    /// tabbing to the gear must not lose the keyboard to the Settings it
+    /// opens (accessibility review 2026-12-23, A2).
+    var isTurningByKey: Bool {
+        get { turnsByKey || (keyPressIsActing() && navigatesByKeyboard()) }
+        set { turnsByKey = newValue }
+    }
+    private var turnsByKey = false
+    /// Whether this person moves between controls with the keyboard: Keyboard
+    /// navigation in System Settings, or VoiceOver. Read at each use, since
+    /// both are switched mid-session. A seam, so a test does not follow the
+    /// host's own settings.
+    var navigatesByKeyboard: () -> Bool = {
+        NSApplication.shared.isFullKeyboardAccessEnabled || NSWorkspace.shared.isVoiceOverEnabled
+    }
+    /// Whether the event being handled is a key press. A seam for a test,
+    /// which has no event loop.
+    var keyPressIsActing: () -> Bool = {
+        switch NSApplication.shared.currentEvent?.type {
+        case .keyDown, .keyUp: return true
+        default: return false
+        }
+    }
     /// The page last shown since launch: what the bare notch with no song, and
     /// ⌃⌥⌘I with nothing live, open (§19.16). Held for the launch only — a
     /// page somebody looked at yesterday is not where they are now.
@@ -465,7 +488,8 @@ final class NotchViewModel: ObservableObject {
             // going — but a section change is not a surface change, so
             // nothing took it: the panel stayed key on General, swallowing
             // every key meant for the app in front until it was closed.
-            if surface == .settings, wantsKeyboard { wantsKeyboard = false }
+            // A section chosen with a key keeps it, as a page does.
+            if surface == .settings, wantsKeyboard, !isTurningByKey { wantsKeyboard = false }
         }
     }
 
@@ -640,6 +664,11 @@ final class NotchViewModel: ObservableObject {
     var onIslandClick: (() -> Void)?
     /// The same for the Shelf's bubble (spec §19.7).
     var onBubbleClick: (() -> Void)?
+    /// A row of the island's right-click menu, asked for without the menu:
+    /// VoiceOver's actions on the island, which cannot right-click. The
+    /// controller plays it out as the menu's own row (`performMenu`), the lock
+    /// refusal and the pin included.
+    var onIslandMenuAction: ((IslandMenuItem.Kind) -> Void)?
 
     /// The live activity under any alert: what the island goes back to when
     /// the alert folds (spec §19.1).
@@ -660,9 +689,15 @@ final class NotchViewModel: ObservableObject {
     /// a summons (`open(_:)`), a press into the field (`pressClaimsKeyboard`)
     /// or focus moving into it (VoiceOver) raises it, so looking through the
     /// pages never takes typing from the app in front (§19.16, R8b review
-    /// F1). The one way it outlives a surface that types is ⌃Tab, which
-    /// carries it onto the Shelf and Music (`turnPageByKey`).
-    @Published var wantsKeyboard = false
+    /// F1). A surface with no field has it only when a key brought it there:
+    /// ⌃Tab (`turnPageByKey`), or a summons from somebody who moves between
+    /// controls with the keyboard (`summon`).
+    @Published var wantsKeyboard = false {
+        didSet { if !wantsKeyboard { recordingRaisedKeyboard = false } }
+    }
+    /// The keyboard is here only because a Settings shortcut field records;
+    /// see `claimKeyboardForRecording(_:)`.
+    var recordingRaisedKeyboard = false
 
     let geometry: NotchGeometry
     let media: MediaController
@@ -675,7 +710,7 @@ final class NotchViewModel: ObservableObject {
     let lyricsCoordinator: LyricsCoordinator
     /// Shared by every pane that shows something worth not showing.
     let privacy: PrivacyMode
-    /// Low Power Mode from the Alert, read by Battery Low's line and by
+    /// Click Alert for Low Power Mode, read by Battery Low's line and by
     /// Settings › General.
     var lowPower: LowPowerApproval { stores.lowPower }
     /// The colour the cover lends the island's equalizer (spec §3.4). The

@@ -36,6 +36,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             handOver(to: older)
             return
         }
+        // After the hand-over, never before it: a second copy that is about to
+        // quit would read the running one as a run that did not end.
+        RunMark.began(in: .standard)
         // The other half of that: a copy launched after this one asks for the
         // panel and quits. `.deliverImmediately`, because an accessory app is
         // almost never the active one, and a distributed notification held
@@ -104,13 +107,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .rehearsal(let folder):
             // Loud on purpose: in this mode Update Now takes its release from a
             // folder, not from GitHub, and nobody should forget it is on.
-            Log.updates.notice("UPDATE REHEARSAL MODE IS ON: releases come from \(folder.path, privacy: .public), not from GitHub")
+            Log.updates.notice("UPDATE REHEARSAL MODE IS ON: releases come from \(folder.path, privacy: .private), not from GitHub")
         case .localFeed(let folder):
             // The owner's Mac, following every change as it is published
             // (plan 2026-10-19): the folder is watched, and read once soon
             // after launch, so a build published while Isla was restarting is
             // offered too. Nothing here reaches the network.
-            Log.updates.notice("updates come from the local feed at \(folder.path, privacy: .public)")
+            Log.updates.notice("updates come from the local feed at \(folder.path, privacy: .private)")
             let watcher = UpdateFeedWatcher(folder: folder) { UpdateCheck.shared.check() }
             watcher.start()
             feedWatcher = watcher
@@ -220,7 +223,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller?.translateCommanded(pasteboard.string(forType: .string))
     }
 
+    /// Entry point for the "Add to Isla Shelf" service, beside the one above:
+    /// the files selected in Finder, or in any app that offers its files to
+    /// services. A drag was the only way onto the Shelf, so nobody working by
+    /// keyboard, switch or VoiceOver could put a file there (accessibility
+    /// review 2026-12-23, A9).
+    @objc func addToShelf(
+        _ pasteboard: NSPasteboard,
+        userData: String?,
+        error: AutoreleasingUnsafeMutablePointer<NSString>?
+    ) {
+        controller?.addFilesToShelf(Self.files(on: pasteboard))
+    }
+
+    /// The files a service was handed, on the pasteboard macOS made for that
+    /// one request, never the clipboard. Read the way a drop reads its own
+    /// (`NotchRootView`), so a selection and a drag of it make the same cards.
+    static func files(on pasteboard: NSPasteboard) -> [URL] {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
+        return pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        RunMark.endedCleanly(in: .standard)
         DistributedNotificationCenter.default().removeObserver(self)
         controller?.teardown()
         // The clipboard history is memory-only, so the files behind its pictures

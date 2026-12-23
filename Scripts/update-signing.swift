@@ -11,6 +11,9 @@
 //   swift Scripts/update-signing.swift sign --stdin <file>  < private-key-base64
 //   swift Scripts/update-signing.swift generate
 //       for tests: prints "private <base64>" and "public <base64>"
+//   swift Scripts/update-signing.swift public-key
+//       prints the public half of the keychain's key, to compare a restored
+//       backup with what is committed
 //   swift Scripts/update-signing.swift verify <public-key-file> <file> <signature-file>
 //       exits 0 when the signature is valid, 1 when it is not
 //
@@ -19,6 +22,12 @@
 // dev build with: a day of dev builds then never reads the release key, and a
 // dev build's signature installs nowhere but from the feed
 // (UpdateSignature.trustedKey).
+//
+// With --backup, create-key and public-key use the backup update key (service
+// "Isla Backup Update Signing"; Scripts/make-update-key.sh --backup). Its
+// create-key takes no file: the public half is only printed, to be pasted into
+// UpdateSignature.backupPublicKey. It cannot sign: it stays offline until it
+// takes the release key's place, and is then stored under that key's name.
 //
 // The private key never appears on a command line, where `ps` would show it to
 // every process on the Mac: it goes from CryptoKit into the keychain inside this
@@ -30,7 +39,8 @@ import Foundation
 import Security
 
 let isDev = CommandLine.arguments.dropFirst().contains("--dev")
-let service = isDev ? "Isla Dev Update Signing" : "Isla Update Signing"
+let isBackup = CommandLine.arguments.dropFirst().contains("--backup")
+let service = isDev ? "Isla Dev Update Signing" : isBackup ? "Isla Backup Update Signing" : "Isla Update Signing"
 let account = "ed25519"
 
 func fail(_ message: String, code: Int32 = 2) -> Never {
@@ -65,7 +75,9 @@ func keychainKey() -> String? {
     return String(decoding: data, as: UTF8.self)
 }
 
-let arguments = Array(CommandLine.arguments.dropFirst().filter { $0 != "--dev" })
+let arguments = Array(CommandLine.arguments.dropFirst().filter { $0 != "--dev" && $0 != "--backup" })
+// The feed's key must never be handed over as the backup, or the reverse.
+if isDev && isBackup { fail("--dev and --backup are different keys; name one") }
 switch arguments.first {
 case "generate":
     let key = Curve25519.Signing.PrivateKey()
@@ -73,7 +85,9 @@ case "generate":
     print("public \(key.publicKey.rawRepresentation.base64EncodedString())")
 
 case "create-key":
-    guard arguments.count == 2 else { fail("usage: create-key <public-key-file>") }
+    guard arguments.count == (isBackup ? 1 : 2) else {
+        fail("usage: [--dev] create-key <public-key-file> | --backup create-key")
+    }
     if keychainKey() != nil { fail("the login keychain already holds \"\(service)\"") }
     let key = Curve25519.Signing.PrivateKey()
     let item: [CFString: Any] = [
@@ -81,18 +95,30 @@ case "create-key":
         kSecAttrService: service,
         kSecAttrAccount: account,
         kSecAttrLabel: service,
-        kSecAttrDescription: isDev ? "Ed25519 private key, local update feed" : "Ed25519 private key",
+        kSecAttrDescription: isDev ? "Ed25519 private key, local update feed"
+            : isBackup ? "Ed25519 private key, backup, keep offline" : "Ed25519 private key",
         kSecValueData: Data(key.rawRepresentation.base64EncodedString().utf8),
     ]
     let status = SecItemAdd(item as CFDictionary, nil)
     guard status == errSecSuccess else { fail("could not store the key in the login keychain (\(status))") }
-    let publicLine = key.publicKey.rawRepresentation.base64EncodedString() + "\n"
-    guard FileManager.default.createFile(atPath: arguments[1], contents: Data(publicLine.utf8)) else {
-        fail("stored the private key but could not write \(arguments[1])")
+    if !isBackup {
+        let publicLine = key.publicKey.rawRepresentation.base64EncodedString() + "\n"
+        guard FileManager.default.createFile(atPath: arguments[1], contents: Data(publicLine.utf8)) else {
+            fail("stored the private key but could not write \(arguments[1])")
+        }
+    }
+    print("public \(key.publicKey.rawRepresentation.base64EncodedString())")
+
+case "public-key":
+    guard arguments.count == 1 else { fail("usage: [--dev | --backup] public-key") }
+    guard let stored = keychainKey() else { fail("no \"\(service)\" key in the login keychain") }
+    guard let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: readKey(stored, what: "private")) else {
+        fail("the private key is not a valid Ed25519 key")
     }
     print("public \(key.publicKey.rawRepresentation.base64EncodedString())")
 
 case "sign":
+    if isBackup { fail("the backup key signs nothing until it takes the release key's place (docs/runbook.md §8)") }
     let fromStdin = arguments.count == 3 && arguments[1] == "--stdin"
     guard arguments.count == 2 || fromStdin else { fail("usage: sign [--stdin] <file>") }
     let keyText: String
@@ -134,5 +160,5 @@ case "verify":
     print("signature ok")
 
 default:
-    fail("usage: update-signing.swift generate | [--dev] create-key <public-key-file> | [--dev] sign <file> | verify <public-key-file> <file> <signature-file>")
+    fail("usage: update-signing.swift generate | [--dev] create-key <public-key-file> | --backup create-key | [--dev | --backup] public-key | [--dev] sign <file> | verify <public-key-file> <file> <signature-file>")
 }

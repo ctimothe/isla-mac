@@ -141,7 +141,7 @@ struct ClipboardPane: View {
         case .empty:
             EmptyPage(
                 glyph: .clipboardListFilled, title: localized("Clipboard History"),
-                line: localized("Copied text and images will appear here.")
+                line: localized("What you copy will appear here.")
             )
         case .historyOff:
             // An empty list with history off is not "nothing copied yet",
@@ -296,7 +296,10 @@ struct ClipboardPane: View {
                                 )
                             }
                         }
-                        Text(localized("Images are kept in memory, like the rest of the history."))
+                        // Not "kept in memory", as it said until 2026-12-23:
+                        // each picture is a file of `ClipImageSpool`, gone with
+                        // its entry or at quit.
+                        Text(localized("Images are saved in temporary files on this Mac and deleted when Isla quits."))
                             .islandFont(.body, weight: .regular)
                             .foregroundStyle(Theme.tertiary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -497,7 +500,7 @@ struct ClipRow: View {
         .accessibilityAction(named: Text(localized("Remove Entry"))) { clipboard.remove(item) }
         .accessibilityActions {
             if item.kind.isText {
-                Button(localized("Translate")) { translate(item.text ?? "") }
+                Button(localized("Translate Text")) { translate(item.text ?? "") }
             }
         }
         .accessibilityActions {
@@ -877,7 +880,7 @@ struct ClipImageTile: View {
 // MARK: - The right-click menu (§9.2)
 
 /// Copy ⌘C · Copy as Plain Text (text kinds) · — · Pin / Unpin · Translate
-/// (text kinds) · — · Remove Entry · Clear Everything… (destructive). A covered
+/// (text kinds) · — · Remove Entry · Clear History… (destructive). A covered
 /// pane adds Show or Hide after Copy, as it did.
 ///
 /// "Copy as Plain Text", not the spec's "Paste as Plain Text ⌥⇧⌘V" (review
@@ -908,9 +911,11 @@ struct ClipEntryMenu: View {
             case .showOrHide(let hidden): return hidden ? localized("Show") : localized("Hide")
             case .divider: return nil
             case .pin(let isPinned): return isPinned ? localized("Unpin") : localized("Pin")
-            case .translate: return localized("Translate")
+            // A key of its own: "Translate" is also the page's name, a noun
+            // in Russian, and a menu command has to be a verb.
+            case .translate: return localized("Translate Text")
             case .removeEntry: return localized("Remove Entry")
-            case .clearEverything: return localized("Clear Everything…")
+            case .clearEverything: return localized("Clear History…")
             }
         }
     }

@@ -11,8 +11,22 @@ public enum IslaApplication {
     /// door to what the panel already does.
     static let activationPolicy: NSApplication.ActivationPolicy = .accessory
 
+    /// For the length of the run: it holds the observers and the 30 s clock.
+    @MainActor private static var health: UpdateHealth?
+
     @MainActor public static func run() {
+        // The shell that watches a new version runs the previous one's binary
+        // like this, to put it back (`UpdateRollback`). Before `NSApplication`,
+        // so it is never an app: it does that one thing and ends.
+        if let status = UpdateRollback.exitStatus(forArguments: CommandLine.arguments) { exit(status) }
+        // Before AppKit and everything of ours, so that a version that dies in
+        // its own launch has at least said which process it was.
+        health = UpdateHealth(
+            installed: Bundle.main.bundleURL, processID: ProcessInfo.processInfo.processIdentifier,
+            version: ProductIdentity.version, defaults: .standard
+        )
         let app = NSApplication.shared
+        health?.watch()
         let delegate = AppDelegate()
         app.delegate = delegate
         app.setActivationPolicy(activationPolicy)

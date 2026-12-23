@@ -20,3 +20,17 @@ case "$BUILD" in
 esac
 test "$BUILD" = "$(sed -n 's/^BUILD=//p' "$ROOT/Scripts/version")"
 test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$PLIST")" = "$(sed -n 's/^VERSION=//p' "$ROOT/Scripts/version")"
+# The two Services items. A method name that drifts from AppDelegate, or a file
+# type that is not a uniform type identifier, leaves a menu item that does
+# nothing or never appears, and the app runs without a word about either.
+# NSRequiredContext has to be there even empty: without it macOS registers the
+# service and does not show it.
+test "$(/usr/libexec/PlistBuddy -c 'Print NSServices:0:NSMessage' "$PLIST")" = "translateSelection"
+test "$(/usr/libexec/PlistBuddy -c 'Print NSServices:1:NSMessage' "$PLIST")" = "addToShelf"
+test "$(/usr/libexec/PlistBuddy -c 'Print NSServices:1:NSSendFileTypes:0' "$PLIST")" = "public.item"
+/usr/libexec/PlistBuddy -c 'Print NSServices:1:NSRequiredContext' "$PLIST" >/dev/null
+# The Siri and Spotlight phrases, in every language the sources carry them in.
+for table in "$ROOT"/Resources/*.lproj/AppShortcuts.strings; do
+    [ -f "$table" ] || continue
+    test -f "$APP/Contents/Resources/$(basename "$(dirname "$table")")/AppShortcuts.strings"
+done

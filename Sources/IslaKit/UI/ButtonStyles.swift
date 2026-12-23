@@ -1,5 +1,38 @@
 import SwiftUI
 
+extension View {
+    /// The mark of the control Tab has reached, in `shape`.
+    ///
+    /// The panel's buttons are drawn by hand and had none, so on a panel that
+    /// is key Tab moved a focus nobody could see (accessibility review
+    /// 2026-12-23, A2). White, like Increase Contrast's outlines, because the
+    /// panel is black and an accent chosen as Graphite all but vanishes on it.
+    /// The system's own effect is given the same shape, so where macOS draws
+    /// its ring the two are one outline rather than a box round a circle.
+    ///
+    /// For a button style's label. Only a button that has the keyboard's focus
+    /// shows it, and only a panel that is key has one, so nothing is drawn for
+    /// the pointer.
+    func panelFocusRing<S: InsettableShape>(_ shape: S) -> some View {
+        modifier(PanelFocusRing(shape: shape))
+    }
+}
+
+private struct PanelFocusRing<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.isFocused) private var isFocused
+
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isFocused {
+                    shape.strokeBorder(Color.white, lineWidth: 2).allowsHitTesting(false)
+                }
+            }
+            .contentShape(.focusEffect, shape)
+    }
+}
+
 /// The pressed state `.plain` does not give.
 ///
 /// Apple's rule is feedback on press-down, not on release: a control that
@@ -13,6 +46,7 @@ struct PanelButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.55 : 1)
+            .panelFocusRing(RoundedRectangle(cornerRadius: 6, style: .continuous))
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 }
@@ -68,6 +102,7 @@ struct ToolbarPushButtonStyle: ButtonStyle {
                 )
                 .contentShape(RoundedRectangle(cornerRadius: ToolbarPushButtonStyle.radius, style: .continuous))
                 .opacity(isEnabled ? (configuration.isPressed ? 0.55 : 1) : 0.4)
+                .panelFocusRing(RoundedRectangle(cornerRadius: ToolbarPushButtonStyle.radius, style: .continuous))
                 .animation(Theme.contentAnimation, value: configuration.isPressed)
         }
     }
@@ -108,6 +143,7 @@ struct OfferButtonStyle: ButtonStyle {
             .background(fill, in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.55 : 1)
+            .panelFocusRing(Capsule())
             .animation(Theme.contentAnimation, value: configuration.isPressed)
     }
 }
@@ -236,6 +272,7 @@ struct NotchButtonStyle: ButtonStyle {
             )
             .opacity(configuration.isPressed ? 0.55 : 1)
             .contentShape(Circle())
+            .panelFocusRing(Circle())
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }

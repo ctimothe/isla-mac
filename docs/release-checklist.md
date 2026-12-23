@@ -57,7 +57,10 @@ pass.
   the island's offer (or Check for Updates → Update Now), kept its
   Accessibility permission, and relaunched as the new version.
 - [ ] The release commit is clean, reviewed, pushed, and has no existing version
-  tag.
+  tag. Its number was never used before, withdrawn releases included
+  (`bash Scripts/next-release.sh --check` prints nothing).
+- [ ] The release job did not warn that dmgbuild was missing, and the image
+  opens into its laid-out window.
 - [ ] On a Developer ID release, the stapled DMG passes Gatekeeper on a second
   clean Mac.
 - [ ] `Scripts/release.sh` produced the tag, checksum, and GitHub release URL.
@@ -67,5 +70,8 @@ pass.
   update is a new binary to macOS. Suggested line: "macOS treats each Isla
   update as a new app until Isla is signed with a Developer ID, so it asks once
   more for the folders and players Isla had access to."
+
+If a release turns out bad after it shipped, never delete its tag: follow
+[Withdraw a bad release](runbook.md#withdraw-a-bad-release).
 
 Verdict: **GO** / **NO-GO**, and why.

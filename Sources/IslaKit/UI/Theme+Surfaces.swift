@@ -84,21 +84,23 @@ extension Theme {
 
     // MARK: - The player (spec §4)
 
-    /// The owner's red, `#FF453A` (spec §2.1): the LIVE mark and the circle under
-    /// the output that is playing. Fixed rather than the system accent — it is
-    /// a mark of Isla's own — and white on it holds the 3:1 non-text floor
-    /// (3.4:1), which is all a glyph in a circle is asked for.
+    /// The owner's red, `#FF453A` (spec §2.1): the circle under the output that
+    /// is playing. Fixed rather than the system accent — it is a mark of Isla's
+    /// own — and white on it holds the 3:1 non-text floor (3.4:1), which is all
+    /// a glyph in a circle is asked for. Words need `liveBadgeFill`.
     static let accent = Color(red: 255.0 / 255, green: 69.0 / 255, blue: 58.0 / 255)
     static let accentNSColor = NSColor(srgbRed: 255.0 / 255, green: 69.0 / 255, blue: 58.0 / 255, alpha: 1)
+
+    /// The LIVE mark's plate: `#D70015`, the system red's own accessible
+    /// variant. It was `accent`, on which white is 3.41:1, and LIVE is 9 pt
+    /// type and not a glyph: this is 5.38:1, and 3.90:1 on the island's black.
+    static let liveBadgeFill = Color(red: 215.0 / 255, green: 0, blue: 21.0 / 255)
 
     /// A paused cover in the player dims to 0.8 of itself (spec §4.2) — the
     /// island's 0.55 is for a 24 pt thumbnail that has to read as asleep; a 132
     /// pt picture only needs to say so. Applied with `colorMultiply`, never
     /// SwiftUI's `.brightness`, which is additive and would lift the black.
     static let playerPausedCoverBrightness: Double = 0.8
-
-    /// The sung line while paused (spec §4.2): 0.7 of itself.
-    static let playerPausedLyricOpacity: Double = 0.7
 
     /// White 0.30 (0.50 with Increase Contrast): placeholders and glyphs nobody
     /// has to read (spec §2.1 `quaternary`) — the note in a missing cover's well.
@@ -119,33 +121,90 @@ extension Theme {
     static let playerCoverNoteSize: CGFloat = 35
     // MARK: - The player, activities first (spec §19.6)
 
+    // Functions of Increase Contrast, as the ramp in `Theme+Colour` is. They
+    // were flat constants, so the setting strengthened every label in Settings
+    // and nothing at all on the player. `PlayerContrastTests` measures them.
+
     /// The title, white 0.80 at 16 medium; the artist under it, white 0.50 at
     /// 14 regular — and the same 0.50 for the artist after "–" while the sung
     /// line has the subtitle.
-    static let playerTitleOpacity: Double = 0.80
-    static let playerArtistOpacity: Double = 0.50
-    /// The sung line's sweep: the part sung at 0.82, the rest at 0.45.
-    static let playerSungOpacity: Double = 0.82
-    static let playerUnsungOpacity: Double = 0.45
+    static func playerTitleOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 1.0 : 0.80
+    }
+    static func playerArtistOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 0.75 : 0.50
+    }
+
+    /// The sung line's sweep: the part sung at 0.82, and at 0.70 while paused.
+    ///
+    /// Paused, the whole line used to be drawn at 0.7 of itself, which took the
+    /// words still to come to 2.62:1. Only the sung part steps back now; it
+    /// stays far enough above the rest to say where the voice stopped.
+    static func playerSungOpacity(isPlaying: Bool, increaseContrast: Bool) -> Double {
+        if increaseContrast { return isPlaying ? 1.0 : 0.90 }
+        return isPlaying ? 0.82 : 0.70
+    }
+    /// The words still to come, playing or paused. 0.50, the floor for small
+    /// text: it was 0.45, 4.41:1.
+    static func playerUnsungOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 0.65 : 0.50
+    }
+
     /// The times either side of the bar: SF Pro Rounded 11 medium at 0.55 (it
     /// was 0.40: small text never goes under 0.50).
-    static let playerTimeOpacity: Double = 0.55
-    /// The progress bar's track and fill.
-    static let playerTrackOpacity: Double = 0.15
-    static let playerFillOpacity: Double = 0.50
+    static func playerTimeOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 0.75 : 0.55
+    }
+
+    /// The progress bar's track and fill. With Increase Contrast the empty
+    /// track is itself 3:1 on the black, as the lock card's is.
+    static func playerTrackOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 0.36 : 0.15
+    }
+    static func playerFillOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 0.90 : 0.50
+    }
+
     /// Previous, Play / Pause and Next at 0.90; Favourite and Output, the
     /// controls either side that are not the transport, at 0.50.
-    static let playerTransportOpacity: Double = 0.90
-    static let playerSecondaryControlOpacity: Double = 0.50
+    static func playerTransportOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 1.0 : 0.90
+    }
+    static func playerSecondaryControlOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 0.75 : 0.50
+    }
+
+    /// The two the lyric stage and the lock card draw their buttons with too,
+    /// at the setting as it is now.
+    @MainActor static var playerTransportOpacity: Double {
+        playerTransportOpacity(increaseContrast: SystemAppearance.shared.increaseContrast)
+    }
+    @MainActor static var playerSecondaryControlOpacity: Double {
+        playerSecondaryControlOpacity(increaseContrast: SystemAppearance.shared.increaseContrast)
+    }
 
     // MARK: - The lyrics stage's foot (spec §19.6)
 
-    /// The hairline over the foot, white 0.12.
-    static let stageHairline = Color.white.opacity(0.12)
+    /// The hairline over the foot, white 0.12; the panel's own stronger
+    /// hairline with Increase Contrast.
+    static func stageHairlineOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? hairlineOpacity(increaseContrast: true) : 0.12
+    }
     /// The artist under the title, white 0.55.
-    static let stageArtistOpacity: Double = 0.55
+    static func stageArtistOpacity(increaseContrast: Bool) -> Double {
+        secondaryOpacity(increaseContrast: increaseContrast)
+    }
     /// The progress's track, white 0.18; its fill is the cover's tint.
-    static let stageTrack = Color.white.opacity(0.18)
+    static func stageTrackOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? playerTrackOpacity(increaseContrast: true) : 0.18
+    }
+
+    @MainActor static var stageHairline: Color {
+        Color.white.opacity(stageHairlineOpacity(increaseContrast: SystemAppearance.shared.increaseContrast))
+    }
+    @MainActor static var stageTrack: Color {
+        Color.white.opacity(stageTrackOpacity(increaseContrast: SystemAppearance.shared.increaseContrast))
+    }
 
     /// The mark on a hairline round the player's cover (spec §4.1): white 0.14.
     static let coverEdge = Color.white.opacity(0.14)
@@ -221,7 +280,7 @@ extension Theme {
 
     // MARK: - The update alert (spec §19.5 f)
 
-    /// The glyph's gradient, Install's solid capsule and the install's bar: the
+    /// The glyph's gradient and the install's bar: the
     /// system's blue, as the Shelf's is.
     static var updateBlue: Color { SettingsTint.blue.color }
     /// The Settings update card's progress bar: the person's accent, as every
@@ -287,10 +346,16 @@ extension Theme {
     // MARK: - Pages (spec §19.16)
 
     /// The row of dots under a page: the current page's dot white 0.90, the
-    /// others white 0.30, and 0.45 while the pointer is over the row.
-    static let pageDotCurrent: Double = 0.90
-    static let pageDotOther: Double = 0.30
-    static let pageDotOtherHovered: Double = 0.45
+    /// others white 0.40, and 0.55 while the pointer is over the row. The
+    /// others were 0.30, 2.46:1, under the 3:1 a control has to show; 0.40 is
+    /// 3.66:1, and the hovered step rose with it to stay a step.
+    static func pageDotCurrentOpacity(increaseContrast: Bool) -> Double {
+        increaseContrast ? 1.0 : 0.90
+    }
+    static func pageDotOtherOpacity(hovering: Bool, increaseContrast: Bool) -> Double {
+        if increaseContrast { return hovering ? 0.75 : 0.60 }
+        return hovering ? 0.55 : 0.40
+    }
 
     /// How far a list fades into an edge that cuts it (`scrollEdgeFade`,
     /// H-017). Ten points: enough to read as "continues" at a 26 pt row, and
